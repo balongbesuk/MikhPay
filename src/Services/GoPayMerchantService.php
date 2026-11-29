@@ -56,9 +56,7 @@ class GoPayMerchantService {
             'last_sync_timestamp' => $lastSync,
             'sync_interval' => $syncInterval > 0 ? $syncInterval : 30,
             'auth_mode' => $authMode,
-            'token_preview' => !empty($token) ? substr($token, 0, 10) . '...' . substr($token, -6) : '',
-            'login_email' => $this->settings->get('gopay_login_email', ''),
-            'has_login_password' => !empty($this->settings->get('gopay_login_password_enc', ''))
+            'token_preview' => !empty($token) ? substr($token, 0, 10) . '...' . substr($token, -6) : ''
         ];
     }
 
@@ -327,9 +325,6 @@ class GoPayMerchantService {
         $this->settings->set('gopay_merchant_id', '');
         $this->settings->set('gopay_merchant_name', '');
         $this->settings->set('gopay_sync_enabled', false);
-        $this->settings->set('gopay_login_email', '');
-        $this->settings->set('gopay_login_password_enc', '');
-        $this->settings->set('gopay_auto_relogin_last_try', 0);
 
         if (function_exists('writeAppLog')) {
             writeAppLog('GOPAY_AUTH', 'Akun GoPay Merchant (' . $phone . ') diputuskan dari MikhPay.');
@@ -362,7 +357,7 @@ class GoPayMerchantService {
             'Origin: https://portal.gofoodmerchant.co.id',
             'Referer: https://portal.gofoodmerchant.co.id/',
             'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36',
-            'X-AppVersion: platform-v3.107.0-94ce5d57',
+            'X-AppVersion: platform-v3.131.0-93e290ae',
             'X-Platform: Web',
             'X-User-Type: merchant',
             'x-appId: go-biz-web-dashboard',
@@ -413,7 +408,7 @@ class GoPayMerchantService {
             'Origin: https://portal.gofoodmerchant.co.id',
             'Referer: https://portal.gofoodmerchant.co.id/',
             'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36',
-            'X-AppVersion: platform-v3.107.0-94ce5d57',
+            'X-AppVersion: platform-v3.131.0-93e290ae',
             'X-Platform: Web',
             'X-User-Type: merchant',
             'x-appId: go-biz-web-dashboard',
@@ -445,8 +440,7 @@ class GoPayMerchantService {
     public function tryRefreshAccessToken() {
         $refreshToken = $this->settings->get('gopay_refresh_token', '');
         if (empty($refreshToken)) {
-            $relogin = $this->tryAutoReloginWithEmail(false);
-            return !empty($relogin['success']);
+            return false;
         }
 
         $uniqueId = $this->getUniqueId();
@@ -465,7 +459,7 @@ class GoPayMerchantService {
             'Authentication-Type: go-id',
             'Origin: https://portal.gofoodmerchant.co.id',
             'Referer: https://portal.gofoodmerchant.co.id/',
-            'X-AppVersion: platform-v3.107.0-94ce5d57',
+            'X-AppVersion: platform-v3.131.0-93e290ae',
             'X-Platform: Web',
             'X-User-Type: merchant',
             'x-appId: go-biz-web-dashboard',
@@ -518,140 +512,7 @@ class GoPayMerchantService {
             }
         }
 
-        $relogin = $this->tryAutoReloginWithEmail(false);
-        return !empty($relogin['success']);
-    }
-
-    /**
-     * Simpan kredensial Email & Password GoBiz terenkripsi untuk Auto-Relogin cadangan
-     */
-    public function saveEmailCredentials($email, $password = '') {
-        $email = trim($email);
-        if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return ['success' => false, 'message' => 'Format Email GoBiz tidak valid.'];
-        }
-
-        if (!function_exists('encrypt')) {
-            @include_once dirname(__FILE__) . '/../../lib/routeros_api.class.php';
-        }
-
-        $this->settings->set('gopay_login_email', $email);
-        if (!empty($password)) {
-            $encPass = function_exists('encrypt') ? encrypt($password) : base64_encode($password);
-            $this->settings->set('gopay_login_password_enc', $encPass);
-        } elseif (empty($this->settings->get('gopay_login_password_enc', ''))) {
-            return ['success' => false, 'message' => 'Password GoBiz wajib diisi untuk pertama kali.'];
-        }
-
-        $this->settings->set('gopay_auto_relogin_last_try', 0);
-        return $this->tryAutoReloginWithEmail(true);
-    }
-
-    /**
-     * Fallback terakhir: login ulang otomatis ke GoBiz menggunakan Email & Password
-     * Dilengkapi cooldown 6 jam agar akun tidak terkunci jika OTP/Captcha muncul.
-     */
-    public function tryAutoReloginWithEmail($force = false) {
-        $email = $this->settings->get('gopay_login_email', '');
-        $encPass = $this->settings->get('gopay_login_password_enc', '');
-        if (empty($email) || empty($encPass)) {
-            return ['success' => false, 'message' => 'Email/Password GoBiz belum dikonfigurasi.'];
-        }
-
-        $lastTry = (int)$this->settings->get('gopay_auto_relogin_last_try', 0);
-        if (!$force && (time() - $lastTry) < 21600) {
-            return ['success' => false, 'message' => 'Auto-relogin dalam masa cooldown 6 jam.'];
-        }
-
-        $this->settings->set('gopay_auto_relogin_last_try', time());
-
-        if (!function_exists('decrypt')) {
-            @include_once dirname(__FILE__) . '/../../lib/routeros_api.class.php';
-        }
-        $password = function_exists('decrypt') ? decrypt($encPass) : base64_decode($encPass);
-
-        $uniqueId = $this->getUniqueId();
-        $headers = [
-            'Content-Type: application/json',
-            'Accept: application/json, text/plain, */*',
-            'Authentication-Type: go-id',
-            'Origin: https://portal.gofoodmerchant.co.id',
-            'Referer: https://portal.gofoodmerchant.co.id/',
-            'X-AppVersion: platform-v3.107.0-94ce5d57',
-            'X-Platform: Web',
-            'X-User-Type: merchant',
-            'x-appId: go-biz-web-dashboard',
-            'x-uniqueid: ' . $uniqueId,
-            'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36'
-        ];
-
-        $payload = [
-            'client_id' => 'go-biz-web-dashboard',
-            'grant_type' => 'password',
-            'data' => [
-                'email' => $email,
-                'password' => $password,
-                'user_type' => 'merchant'
-            ]
-        ];
-
-        $resp = $this->makeHttpRequest('https://api.gobiz.co.id/goid/token', 'POST', $payload, $headers);
-
-        if (!function_exists('sendTelegramNotification')) {
-            @include_once dirname(__FILE__) . '/../../include/env_config.php';
-        }
-
-        if ($resp['success'] && !empty($resp['data'])) {
-            $data = $resp['data'];
-            $newAccess = $data['data']['access_token'] ?? ($data['access_token'] ?? '');
-            $newRefresh = $data['data']['refresh_token'] ?? ($data['refresh_token'] ?? '');
-
-            if (!empty($newAccess)) {
-                $this->settings->set('gopay_access_token', $newAccess);
-                if (!empty($newRefresh)) {
-                    $this->settings->set('gopay_refresh_token', $newRefresh);
-                }
-                $this->settings->set('gopay_auth_mode', 'email_auto');
-                $this->settings->set('gopay_sync_enabled', true);
-                $this->settings->set('gopay_token_status', 'active');
-                $this->settings->set('gopay_token_updated_at', time());
-                $this->settings->set('gopay_token_alert_sent', 0);
-
-                $mInfo = $this->getMerchantDetails($newAccess, true);
-                $merchantLabel = ($mInfo && !empty($mInfo['name'])) ? $mInfo['name'] : $email;
-
-                if (function_exists('writeAppLog')) {
-                    writeAppLog('GOPAY_AUTH', "Auto-Relogin GoBiz via Email ($email) berhasil! Token baru disimpan.");
-                }
-                if (function_exists('sendTelegramNotification')) {
-                    sendTelegramNotification(
-                        "✅ <b>[MikhPay Auto-Relogin Berhasil]</b>\n\n"
-                        . "Sistem berhasil login ulang ke akun GoBiz <b>" . htmlspecialchars($merchantLabel) . "</b> menggunakan Email &amp; Password.\n"
-                        . "Token sesi telah diperbarui otomatis dan layanan QRIS kembali aktif."
-                    );
-                }
-
-                return ['success' => true, 'message' => 'Login GoBiz via Email berhasil! Token diperbarui dan Auto-Sync aktif.'];
-            }
-        }
-
-        $errMsg = $resp['data']['errors'][0]['message']
-            ?? ($resp['data']['error_description']
-            ?? ($resp['data']['message'] ?? 'HTTP ' . ($resp['code'] ?: '0') . ' - Gagal login (kemungkinan meminta OTP/Captcha).'));
-
-        if (function_exists('writeAppLog')) {
-            writeAppLog('GOPAY_AUTH_ERROR', "Auto-Relogin GoBiz via Email ($email) gagal: " . $errMsg);
-        }
-        if (function_exists('sendTelegramNotification')) {
-            sendTelegramNotification(
-                "❌ <b>[MikhPay Auto-Relogin Gagal]</b>\n\n"
-                . "Percobaan login otomatis GoBiz untuk akun <code>" . htmlspecialchars($email) . "</code> <b>GAGAL</b>.\n"
-                . "Alasan: <i>" . htmlspecialchars($errMsg) . "</i>\n\n"
-                . "Silakan login manual di MikhPay Mobile atau perbarui token di dashboard."
-            );
-        }
-
-        return ['success' => false, 'message' => 'Login otomatis GoBiz gagal: ' . $errMsg];
+        return false;
     }
 
     /**
@@ -810,7 +671,7 @@ class GoPayMerchantService {
             'Origin: https://portal.gofoodmerchant.co.id',
             'Referer: https://portal.gofoodmerchant.co.id/',
             'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36',
-            'X-AppVersion: platform-v3.107.0-94ce5d57',
+            'X-AppVersion: platform-v3.131.0-93e290ae',
             'X-Platform: Web',
             'X-User-Type: merchant',
             'x-appId: go-biz-web-dashboard',
