@@ -193,10 +193,47 @@ Sistem akan otomatis menghubungi server GoBiz, memvalidasi sesi, mendeteksi nama
      * * * * * php /var/www/html/process/gopay_sync.php >/dev/null 2>&1
      ```
 
-3. **Di Komputer Windows Lokal (Mikhmon Server bawaan)**:
-   - Buka **Task Scheduler** &gt; Create Basic Task &gt; Trigger: Daily/Repeating &gt; Action: Start a Program:
-     - Program: `"D:\mikhmonv3ws\Mikhmon Server\php\m-php.exe"`
-     - Argument: `"D:\mikhmonv3ws\Mikhmon Server\mikhmon\process\gopay_sync.php"`
+3. **Di Komputer Windows Lokal (Mikhmon Server / XAMPP / Laragon)**:
+
+   **A. Cara Membuat Task di Windows Task Scheduler:**
+   1. Tekan tombol `Windows + R`, ketik `taskschd.msc`, lalu tekan **Enter**.
+   2. Di panel sebelah kanan, klik **Create Task** (disarankan memilih *Create Task*, bukan *Basic Task*, agar pengaturan perulangan menit muncul lengkap).
+   3. **Tab General**:
+      - Nama: `MikhPay GoPay Sync`
+      - Centang: **Run with highest privileges**.
+      - Centang: **Hidden** (agar jendela konsol CMD tidak berkedip di layar setiap menit).
+   4. **Tab Triggers**:
+      - Klik **New...** &gt; Pada bagian *Begin the task*, pilih **At log on** (atau *Daily*).
+      - Di bagian *Advanced settings*, centang **Repeat task every**: pilih **1 minute** (atau **5 minutes**).
+      - Pada opsi *for a duration of*, pilih **Indefinitely**.
+      - Pastikan kotak **Enabled** tercentang, lalu klik **OK**.
+   5. **Tab Actions**:
+      - Klik **New...** &gt; Action: **Start a program**.
+      - **Program/script**: Arahkan ke file binary PHP Anda, contoh pada Mikhmon Server bawaan:
+        `"D:\mikhmonv3ws\Mikhmon Server\php\m-php.exe"`
+        *(Jika memakai XAMPP gunakan `"C:\xampp\php\php.exe"`)*.
+      - **Add arguments**: `process\gopay_sync.php`
+      - **Start in (Wajib Diisi)**: Masukkan folder kerja `mikhmon` Anda:
+        `D:\mikhmonv3ws\Mikhmon Server\mikhmon`
+      - Klik **OK**.
+   6. **Tab Conditions**:
+      - Hilangkan centang pada *Start the task only if the computer is on AC power* (terutama jika menggunakan laptop server agar task tetap hidup saat daya baterai).
+   7. Klik **OK** untuk menyimpan task.
+
+   **B. Cara Memastikan & Menguji Bahwa Cron Benar-Benar Berjalan:**
+   - **Metode 1: Uji Manual dari Task Scheduler**:
+     - Klik kanan nama task `MikhPay GoPay Sync` di daftar task, lalu klik **Run**.
+     - Periksa kolom **Last Run Result**: jika menampilkan **`The operation completed successfully. (0x0)`**, artinya script berhasil dieksekusi tanpa error.
+   - **Metode 2: Uji Langsung via Terminal / Command Prompt**:
+     - Buka Terminal / CMD di dalam folder `mikhmon`, lalu jalankan:
+       ```cmd
+       ..\php\m-php.exe process\gopay_sync.php
+       ```
+     - Output sukses saat tidak ada transaksi:
+       `[GOPAY_SYNC] Antrean bersih. Tidak ada transaksi pending di MikhPay.`
+   - **Metode 3: Pantau dari Web Admin MikhPay**:
+     - Buka menu **MikhPay Billing > GoPay Merchant**.
+     - Perhatikan baris **Terakhir Sinkronisasi (Last Sync)**: tanggal dan jam akan terus terbarui secara otomatis sesuai interval cron Anda.
 
 > [!NOTE]
 > **Privasi & Keamanan Git**: Token sesi, kredensial router, nomor HP, dan log mutasi GoPay Anda disimpan di dalam berkas lokal `data/database.php`, `data/gopay_processed.php`, dan `voucher/activity_logs.php` yang telah dimasukkan ke dalam `.gitignore`. Data sensitif Anda aman dan **TIDAK AKAN PERNAH** terunggah ke repositori Git publik.
