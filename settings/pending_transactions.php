@@ -38,6 +38,10 @@ if ($gopayStatus['is_connected'] && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     if ($gopayFetch['success']) {
         $gopayTransactions = $gopayFetch['transactions'];
     }
+    $gopayStatus = $gopayService->getStatus();
+}
+if ($gopayStatus['is_connected'] && $gopayStatus['enabled'] && $gopayStatus['token_status'] === 'expired' && empty($error_msg)) {
+    $error_msg = "⚠️ Token GoPay Merchant KEDALUWARSA! Pembuatan QRIS otomatis sementara dinonaktifkan. Silakan perbarui token di tab GoPay Merchant atau aplikasi MikhPay Mobile.";
 }
 
 // Helper to generate backup ZIP file
@@ -1236,7 +1240,11 @@ uasort($profileSales, function($a, $b) {
                                 <!-- Status Akun & Tombol Aksi -->
                                 <div class="gopay-info-card">
                                     <h4 style="margin: 0 0 14px 0; font-size: 15px; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
-                                        <i class="fa fa-check-circle" style="color: #10B981;"></i> Status Akun GoPay Merchant
+                                        <?php if ($gopayStatus['token_status'] === 'expired'): ?>
+                                            <i class="fa fa-exclamation-triangle" style="color: #EF4444;"></i> Status Akun GoPay Merchant
+                                        <?php else: ?>
+                                            <i class="fa fa-check-circle" style="color: #10B981;"></i> Status Akun GoPay Merchant
+                                        <?php endif; ?>
                                     </h4>
                                     <?php if (!empty($gopayStatus['merchant_name'])): ?>
                                     <div class="gopay-stat-item">
@@ -1251,6 +1259,12 @@ uasort($profileSales, function($a, $b) {
                                     <div class="gopay-stat-item">
                                         <span class="gopay-stat-label">Metode Otentikasi:</span>
                                         <span class="gopay-stat-val"><?= ($gopayStatus['auth_mode'] === 'otp') ? 'Login OTP Otomatis' : 'Manual Bearer Token' ?></span>
+                                    </div>
+                                    <div class="gopay-stat-item">
+                                        <span class="gopay-stat-label">Status Token:</span>
+                                        <span class="gopay-stat-val">
+                                            <?= ($gopayStatus['token_status'] === 'expired') ? '<span class="badge bg-red">Kedaluwarsa (Perlu Refresh)</span>' : '<span class="badge bg-green">Aktif</span>' ?>
+                                        </span>
                                     </div>
                                     <div class="gopay-stat-item">
                                         <span class="gopay-stat-label">Status Auto-Sync:</span>

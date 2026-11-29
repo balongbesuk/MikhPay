@@ -775,10 +775,18 @@ class GoPayMerchantService {
                 $this->checkTokenHealth();
             }
 
+            if ($this->settings->get('gopay_token_status', 'active') === 'expired') {
+                return [
+                    'success' => false,
+                    'matched' => 0,
+                    'message' => 'Antrean bersih, NAMUN Token GoPay KEDALUWARSA! Silakan perbarui token.'
+                ];
+            }
+
             return [
                 'success' => true,
                 'matched' => 0,
-                'message' => 'Antrean bersih. Tidak ada transaksi pending di MikhPay.'
+                'message' => 'Antrean bersih. Tidak ada transaksi pending di MikhPay (Token Aktif).'
             ];
         }
 
