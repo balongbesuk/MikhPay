@@ -745,11 +745,30 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
         </div>
 
         <?php if (!empty($error_msg)): ?>
-            <div class="alert-bar">
+            <div class="alert-bar" style="flex-wrap: wrap;">
                 <i class="fa-solid fa-triangle-exclamation"></i>
-                <div>
+                <div style="flex: 1; min-width: 220px;">
                     <strong>Pemberitahuan Sistem:</strong> <?= htmlspecialchars($error_msg) ?><br>
-                    <small>Pembelian sementara dinonaktifkan hingga router terhubung kembali. Untuk detail harga & produk tetap dapat dilihat di bawah ini.</small>
+                    <small>
+                        <?= !$router_online ? 'Pembelian sementara dinonaktifkan hingga router terhubung kembali. ' : '' ?>
+                        Untuk detail harga &amp; produk tetap dapat dilihat di bawah ini.
+                    </small>
+                    <?php if (!empty($portal_support_wa)):
+                        $clean_wa = preg_replace('/[^0-9]/', '', $portal_support_wa);
+                        if (strpos($clean_wa, '08') === 0) {
+                            $clean_wa = '62' . substr($clean_wa, 1);
+                        }
+                        $wa_manual_msg = "Halo Admin, saya ingin membeli voucher hotspot secara manual"
+                            . (!empty($_POST['buy_profile']) ? " (Paket: " . $_POST['buy_profile'] . ")" : "")
+                            . " karena pembayaran QRIS otomatis sedang maintenance.";
+                        $wa_manual_url = "https://api.whatsapp.com/send?phone=" . urlencode($clean_wa) . "&text=" . urlencode($wa_manual_msg);
+                    ?>
+                        <div style="margin-top: 10px;">
+                            <a href="<?= htmlspecialchars($wa_manual_url) ?>" target="_blank" style="display: inline-flex; align-items: center; gap: 6px; background: #10b981; color: #ffffff; padding: 7px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700; text-decoration: none;">
+                                <i class="fa-brands fa-whatsapp" style="font-size: 15px;"></i> Beli Manual via WhatsApp (<?= htmlspecialchars($portal_support_wa) ?>)
+                            </a>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
         <?php endif; ?>
