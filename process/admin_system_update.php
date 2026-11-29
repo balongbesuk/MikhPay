@@ -65,6 +65,45 @@ if ($action === 'check') {
         $releaseDate = isset($matches[2]) ? $matches[2] : '';
         $hasUpdate = version_compare($latestVersion, $currentVersion, '>');
 
+        // Ambil info push/commit terakhir dari GitHub API
+        $remoteCommitHash = '';
+        $remoteCommitDate = '';
+        $remoteCommitMsg = '';
+        $commitRaw = fetchRemoteUrl('https://api.github.com/repos/balongbesuk/MikhPay/commits/main', 8);
+        if ($commitRaw) {
+            $commitJson = json_decode($commitRaw, true);
+            if (is_array($commitJson) && !empty($commitJson['sha'])) {
+                $remoteCommitHash = substr($commitJson['sha'], 0, 7);
+                if (!empty($commitJson['commit']['committer']['date'])) {
+                    $ts = strtotime($commitJson['commit']['committer']['date']);
+                    if ($ts) {
+                        $dt = new DateTime('@' . $ts);
+                        $dt->setTimezone(new DateTimeZone('Asia/Jakarta'));
+                        $remoteCommitDate = $dt->format('d M Y H:i') . ' WIB';
+                    }
+                }
+                if (!empty($commitJson['commit']['message'])) {
+                    $firstLine = strtok($commitJson['commit']['message'], "\r\n");
+                    $remoteCommitMsg = mb_strimwidth($firstLine, 0, 90, '...');
+                }
+            }
+        }
+
+        // Cek commit lokal jika menggunakan Git
+        $localCommitHash = '';
+        $rootDir = realpath(__DIR__ . '/..');
+        $canShell = function_exists('shell_exec') && !in_array('shell_exec', array_map('trim', explode(',', ini_get('disable_functions'))));
+        if ($canShell && is_dir($rootDir . '/.git')) {
+            $localOut = trim((string)@shell_exec('cd ' . escapeshellarg($rootDir) . ' && git log -1 --format="%h" 2>&1'));
+            if (preg_match('/^[a-f0-9]{7,12}$/i', $localOut)) {
+                $localCommitHash = $localOut;
+            }
+        }
+
+        if (!$hasUpdate && !empty($remoteCommitHash) && !empty($localCommitHash) && strcasecmp($remoteCommitHash, $localCommitHash) !== 0) {
+            $hasUpdate = true;
+        }
+
         // Ambil kutipan changelog rilis terbaru
         $notes = '';
         $parts = preg_split('/^###\s+\[MikhPay\s+v[0-9.]+\]/m', $remoteChangelog);
@@ -78,6 +117,10 @@ if ($action === 'check') {
             'latest_version' => $latestVersion,
             'release_date' => $releaseDate,
             'has_update' => $hasUpdate,
+            'remote_commit_hash' => $remoteCommitHash,
+            'remote_commit_date' => $remoteCommitDate,
+            'remote_commit_msg' => $remoteCommitMsg,
+            'local_commit_hash' => $localCommitHash,
             'notes' => $notes,
             'git_detected' => is_dir(__DIR__ . '/../.git')
         ]);

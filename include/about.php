@@ -205,6 +205,7 @@ if (file_exists($changelogPath)) {
             <div id="updateStatusMsg" style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
               <i class="fa fa-circle-o-notch fa-spin"></i> Memeriksa versi terbaru...
             </div>
+            <div id="updateLastPush" style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px; display: none;"></div>
           </div>
           <div style="display: flex; gap: 8px;">
             <button type="button" id="btnCheckUpdate" onclick="checkMikhpayUpdate()" class="btn-update-subtle">
@@ -266,11 +267,13 @@ var updateCsrfToken = "<?= csrf_token() ?>";
 
 function checkMikhpayUpdate() {
     var statusMsg = document.getElementById("updateStatusMsg");
+    var lastPushEl = document.getElementById("updateLastPush");
     var btnCheck = document.getElementById("btnCheckUpdate");
     var btnApply = document.getElementById("btnApplyUpdate");
     var notesBox = document.getElementById("updateNotesPreview");
 
     statusMsg.innerHTML = '<i class="fa fa-circle-o-notch fa-spin"></i> Menghubungi GitHub...';
+    lastPushEl.style.display = "none";
     btnCheck.disabled = true;
 
     fetch("./process/admin_system_update.php?action=check")
@@ -278,10 +281,22 @@ function checkMikhpayUpdate() {
         .then(function(data) {
             btnCheck.disabled = false;
             if (data.status === "success") {
+                if (data.remote_commit_hash) {
+                    var escMsg = (data.remote_commit_msg || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    var pushInfo = '<i class="fa fa-git-square"></i> Push terakhir: <strong>' + data.remote_commit_hash + '</strong>';
+                    if (data.remote_commit_date) pushInfo += ' &bull; ' + data.remote_commit_date;
+                    if (escMsg) pushInfo += '<br><span style="opacity:0.85;">"' + escMsg + '"</span>';
+                    lastPushEl.innerHTML = pushInfo;
+                    lastPushEl.style.display = "block";
+                }
+
                 if (data.has_update) {
-                    statusMsg.innerHTML = '<span style="color: #10b981; font-weight: 700;"><i class="fa fa-arrow-circle-up"></i> Versi baru tersedia: v' + data.latest_version + ' (' + (data.release_date || 'terbaru') + ')</span>';
+                    var label = (data.latest_version !== data.current_version)
+                        ? 'Versi baru tersedia: v' + data.latest_version + ' (' + (data.release_date || 'terbaru') + ')'
+                        : 'Pembaruan commit baru tersedia (' + (data.remote_commit_hash || 'terbaru') + ')';
+                    statusMsg.innerHTML = '<span style="color: #10b981; font-weight: 700;"><i class="fa fa-arrow-circle-up"></i> ' + label + '</span>';
                     btnApply.style.display = "inline-flex";
-                    btnApply.innerHTML = '<i class="fa fa-cloud-download"></i> Update ke v' + data.latest_version;
+                    btnApply.innerHTML = '<i class="fa fa-cloud-download"></i> Update Sekarang';
                     if (data.notes) {
                         notesBox.style.display = "block";
                         notesBox.innerHTML = '<strong>Catatan Rilis Baru:</strong><br><pre style="white-space: pre-wrap; margin: 4px 0 0 0; font-family: inherit;">' + data.notes.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</pre>';
