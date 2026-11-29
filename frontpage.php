@@ -494,6 +494,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy_profile'])) {
                         $snap_order_id = "MK-" . preg_replace('/[^a-zA-Z0-9]/', '', $selected_session) . "-" . preg_replace('/[^a-zA-Z0-9]/', '', $profile_to_buy) . "-" . time() . "-" . $rand_suffix;
                         
                         if ($qris_mode && !empty($qris_static_string)) {
+                            // Cek status gateway GoPay jika auto-sync aktif
+                            $gopaySyncActive = $dbSettings->get('gopay_sync_enabled', false) && !empty($dbSettings->get('gopay_access_token', ''));
+                            if ($gopaySyncActive) {
+                                $tokenStatus = $dbSettings->get('gopay_token_status', 'active');
+                                if ($tokenStatus === 'expired') {
+                                    $gopaySvc = new \App\Services\GoPayMerchantService();
+                                    if ($gopaySvc->tryRefreshAccessToken()) {
+                                        $tokenStatus = 'active';
+                                    }
+                                }
+                                if ($tokenStatus === 'expired') {
+                                    $snap_order_id = "";
+                                    $error_msg = "Pembayaran QRIS otomatis sedang dalam pemeliharaan berkala. Silakan hubungi Admin WhatsApp untuk pembelian manual.";
+                                    writeAppLog("QRIS_BLOCKED", "Pembuatan QRIS dicegah untuk paket '$profile_to_buy' karena token GoPay expired.");
+                                }
+                            }
+
+                            if (!empty($snap_order_id)) {
                             // MODE QRIS MANDIRI
                             include_once(__DIR__ . '/lib/qris.php');
 
@@ -574,6 +592,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy_profile'])) {
                                     flock($lockFp, LOCK_UN);
                                     fclose($lockFp);
                                 }
+                            }
                             }
                         } else {
                             $error_msg = "Sistem QRIS Mandiri belum dikonfigurasi.";

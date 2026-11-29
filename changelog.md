@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.1] - 2026-11-29
+
+### Ditambahkan & Ditingkatkan
+- **Gatekeeper Proteksi Transaksi QRIS (`frontpage.php`)**: Sistem memvalidasi status token gateway GoPay sebelum membuat QRIS. Jika sesi token terdeteksi `expired`, pembuatan QRIS otomatis dibatalkan, pembeli ditampilkan pesan pemeliharaan yang ramah, dan insiden dicatat di log audit (`QRIS_BLOCKED`). Mencegah uang pembeli masuk saat sistem tidak siap menerbitkan voucer.
+- **Proactive Heartbeat Pemeriksaan Token GoBiz (`src/Services/GoPayMerchantService.php`)**: Menambahkan fungsi `checkTokenHealth()` yang berjalan otomatis setiap 15 menit saat antrean transaksi kosong. Sistem secara proaktif memverifikasi keaktifan sesi ke GoBiz di latar belakang, memicu auto-refresh token, dan langsung mengirimkan peringatan Telegram ke Admin jika token mati sebelum ada transaksi dari pelanggan.
+
 ### [MikhPay v3.2.0] - 2026-11-07
 
 ### Ditambahkan

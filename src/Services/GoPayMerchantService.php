@@ -372,6 +372,7 @@ class GoPayMerchantService {
             $mName = isset($resp['data']['hits'][0]['merchant_name']) ? (string)$resp['data']['hits'][0]['merchant_name'] : 'GoPay Merchant';
             $this->settings->set('gopay_merchant_id', $mId);
             $this->settings->set('gopay_merchant_name', $mName);
+            $this->settings->set('gopay_token_status', 'active');
             return ['id' => $mId, 'name' => $mName];
         }
 
@@ -387,6 +388,50 @@ class GoPayMerchantService {
         }
 
         return null;
+    }
+
+    /**
+     * Heartbeat proaktif untuk memvalidasi token sesi ke GoBiz di background
+     */
+    public function checkTokenHealth() {
+        $token = $this->settings->get('gopay_access_token', '');
+        if (empty($token)) {
+            return false;
+        }
+
+        $uniqueId = $this->getUniqueId();
+        $headers = [
+            'Accept: application/json, text/plain, */*',
+            'Authentication-Type: go-id',
+            'Authorization: Bearer ' . $token,
+            'Content-Type: application/json',
+            'Origin: https://portal.gofoodmerchant.co.id',
+            'Referer: https://portal.gofoodmerchant.co.id/',
+            'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36',
+            'X-AppVersion: platform-v3.107.0-94ce5d57',
+            'X-Platform: Web',
+            'X-User-Type: merchant',
+            'x-appId: go-biz-web-dashboard',
+            'x-uniqueid: ' . $uniqueId
+        ];
+
+        $payload = ['from' => 0, 'to' => 1, '_source' => ['id']];
+        $resp = $this->makeHttpRequest('https://api.gobiz.co.id/v1/merchants/search', 'POST', $payload, $headers);
+
+        if ($resp['success'] && isset($resp['data']['hits'][0]['id'])) {
+            $this->settings->set('gopay_token_status', 'active');
+            return true;
+        }
+
+        if ($resp['code'] === 401 || (isset($resp['data']['code']) && $resp['data']['code'] == 401)) {
+            if ($this->tryRefreshAccessToken()) {
+                return true;
+            }
+            $this->notifyTokenExpired();
+            return false;
+        }
+
+        return false;
     }
 
     /**
@@ -722,6 +767,14 @@ class GoPayMerchantService {
 
         if (empty($pendingFiles)) {
             $this->settings->set('gopay_last_sync', $now);
+
+            // Proactive Heartbeat: Jika antrean kosong, verifikasi token ke GoBiz setiap 15 menit
+            $lastHeartbeat = (int)$this->settings->get('gopay_last_heartbeat', 0);
+            if (($now - $lastHeartbeat) >= 900) {
+                $this->settings->set('gopay_last_heartbeat', $now);
+                $this->checkTokenHealth();
+            }
+
             return [
                 'success' => true,
                 'matched' => 0,
