@@ -26,6 +26,7 @@ if (!isset($_SESSION["mikhmon"])) {
 
 // Parse local changelog.md safely to display in the about page
 include_once(__DIR__ . '/version.php');
+include_once(__DIR__ . '/csrf.php');
 $changelogHtml = '';
 $changelogPath = __DIR__ . '/../changelog.md';
 if (file_exists($changelogPath)) {
@@ -45,10 +46,9 @@ if (file_exists($changelogPath)) {
     $htmlContent = preg_replace('/\*\*(.*?)\*\*/', '<strong style="color: var(--text-bright);">$1</strong>', $htmlContent);
     
     // Convert lists: - item -> <li>item</li>
-    // Note: To properly wrap them in <ul>, we do simple replacement or handle them list-style
     $htmlContent = preg_replace('/^- (.*)$/m', '<li style="margin-bottom: 6px; line-height: 1.6; color: var(--text-main);">$1</li>', $htmlContent);
     
-    // Wrap consecutive list items in ul if needed, but since browser handles <li> nicely inside div, we can just apply padding/margin
+    // Wrap consecutive list items in ul
     $htmlContent = preg_replace('/((?:<li.*?>.*?<\/li>\s*)+)/s', '<ul style="padding-left: 20px; margin: 10px 0;">$1</ul>', $htmlContent);
     
     // Convert horizontal line: --- -> <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 20px 0;">
@@ -140,6 +140,48 @@ if (file_exists($changelogPath)) {
     text-decoration: none;
     font-weight: 700;
 }
+.update-box {
+    margin-top: 16px;
+    margin-bottom: 8px;
+    padding: 14px 16px;
+    background: var(--bg-body) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 14px;
+}
+.btn-update-subtle {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-update-subtle:hover {
+    background: var(--border-color);
+}
+.btn-update-action {
+    background: #10b981;
+    border: none;
+    color: #ffffff;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    animation: updatePulse 2s infinite;
+}
+.btn-update-action:hover {
+    background: #059669;
+}
+@keyframes updatePulse {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+    70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
 </style>
 
 <div class="about-row-flex">
@@ -152,6 +194,29 @@ if (file_exists($changelogPath)) {
       <p style="color: var(--text-muted); font-size: 13.5px; line-height: 1.6; margin: 0;">
         Billing Hotspot & Router Manager dengan sistem pembayaran QRIS Dinamis Mandiri. Aplikasi ini merupakan modifikasi modern dari basis MIKHMON v3 untuk mendukung transaksi asinkron bebas biaya gateway admin.
       </p>
+
+      <!-- Widget Update In-App -->
+      <div class="update-box">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <div style="font-weight: 700; font-size: 13.5px; color: var(--text-bright); display: flex; align-items: center; gap: 6px;">
+              <i class="fa fa-refresh" style="color: var(--primary);"></i> Pembaruan Sistem
+            </div>
+            <div id="updateStatusMsg" style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+              <i class="fa fa-circle-o-notch fa-spin"></i> Memeriksa versi terbaru...
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="btnCheckUpdate" onclick="checkMikhpayUpdate()" class="btn-update-subtle">
+              <i class="fa fa-refresh"></i> Cek Ulang
+            </button>
+            <button type="button" id="btnApplyUpdate" onclick="applyMikhpayUpdate()" class="btn-update-action" style="display: none;">
+              <i class="fa fa-cloud-download"></i> Perbarui Sekarang
+            </button>
+          </div>
+        </div>
+        <div id="updateNotesPreview" style="display: none; margin-top: 10px; padding: 10px 12px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; font-size: 12px; max-height: 120px; overflow-y: auto;"></div>
+      </div>
       
       <ul class="about-list">
         <li>
@@ -195,3 +260,96 @@ if (file_exists($changelogPath)) {
     </div>
   </div>
 </div>
+
+<script>
+var updateCsrfToken = "<?= csrf_token() ?>";
+
+function checkMikhpayUpdate() {
+    var statusMsg = document.getElementById("updateStatusMsg");
+    var btnCheck = document.getElementById("btnCheckUpdate");
+    var btnApply = document.getElementById("btnApplyUpdate");
+    var notesBox = document.getElementById("updateNotesPreview");
+
+    statusMsg.innerHTML = '<i class="fa fa-circle-o-notch fa-spin"></i> Menghubungi GitHub...';
+    btnCheck.disabled = true;
+
+    fetch("./process/admin_system_update.php?action=check")
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            btnCheck.disabled = false;
+            if (data.status === "success") {
+                if (data.has_update) {
+                    statusMsg.innerHTML = '<span style="color: #10b981; font-weight: 700;"><i class="fa fa-arrow-circle-up"></i> Versi baru tersedia: v' + data.latest_version + ' (' + (data.release_date || 'terbaru') + ')</span>';
+                    btnApply.style.display = "inline-flex";
+                    btnApply.innerHTML = '<i class="fa fa-cloud-download"></i> Update ke v' + data.latest_version;
+                    if (data.notes) {
+                        notesBox.style.display = "block";
+                        notesBox.innerHTML = '<strong>Catatan Rilis Baru:</strong><br><pre style="white-space: pre-wrap; margin: 4px 0 0 0; font-family: inherit;">' + data.notes.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</pre>';
+                    }
+                } else {
+                    statusMsg.innerHTML = '<span style="color: #10b981;"><i class="fa fa-check-circle"></i> Sistem sudah mutakhir (v' + data.current_version + ').</span>';
+                    btnApply.style.display = "none";
+                    notesBox.style.display = "none";
+                }
+            } else {
+                statusMsg.innerHTML = '<span style="color: #ef4444;"><i class="fa fa-exclamation-triangle"></i> ' + (data.message || 'Gagal memeriksa') + '</span>';
+            }
+        })
+        .catch(function(err) {
+            btnCheck.disabled = false;
+            statusMsg.innerHTML = '<span style="color: #ef4444;"><i class="fa fa-exclamation-triangle"></i> Gagal koneksi ke server updater.</span>';
+        });
+}
+
+function applyMikhpayUpdate() {
+    if (!confirm("Apakah Anda yakin ingin memperbarui MikhPay sekarang?\n\nProses ini akan memperbarui file sistem ke versi rilis terbaru tanpa mengubah file konfigurasi (.env.php), database sesi router, atau data transaksi.")) {
+        return;
+    }
+
+    var statusMsg = document.getElementById("updateStatusMsg");
+    var btnCheck = document.getElementById("btnCheckUpdate");
+    var btnApply = document.getElementById("btnApplyUpdate");
+
+    btnCheck.disabled = true;
+    btnApply.disabled = true;
+    btnApply.innerHTML = '<i class="fa fa-circle-o-notch fa-spin"></i> Memperbarui...';
+    statusMsg.innerHTML = '<i class="fa fa-circle-o-notch fa-spin"></i> Sedang mengunduh dan menerapkan pembaruan sistem...';
+
+    var formData = new FormData();
+    formData.append("_csrf_token", updateCsrfToken);
+    formData.append("action", "apply");
+
+    fetch("./process/admin_system_update.php?action=apply", {
+        method: "POST",
+        body: formData
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        if (data.status === "success") {
+            statusMsg.innerHTML = '<span style="color: #10b981; font-weight: 700;"><i class="fa fa-check-circle"></i> ' + data.message + '</span>';
+            btnApply.style.display = "none";
+            setTimeout(function() {
+                window.location.reload();
+            }, 2000);
+        } else {
+            btnCheck.disabled = false;
+            btnApply.disabled = false;
+            btnApply.innerHTML = '<i class="fa fa-cloud-download"></i> Coba Lagi';
+            statusMsg.innerHTML = '<span style="color: #ef4444;"><i class="fa fa-times-circle"></i> ' + (data.message || 'Pembaruan gagal') + '</span>';
+            if (data.log) {
+                alert("Detail Log: " + data.log);
+            }
+        }
+    })
+    .catch(function(err) {
+        btnCheck.disabled = false;
+        btnApply.disabled = false;
+        btnApply.innerHTML = '<i class="fa fa-cloud-download"></i> Coba Lagi';
+        statusMsg.innerHTML = '<span style="color: #ef4444;"><i class="fa fa-times-circle"></i> Terjadi kesalahan jaringan saat proses pembaruan.</span>';
+    });
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    checkMikhpayUpdate();
+});
+</script>

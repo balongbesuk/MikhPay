@@ -30,6 +30,10 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
    - **Penyimpanan Berpelindung PHP & Atomic Write**: Database (`data/database.php`), mutasi (`data/gopay_processed.php`), dan log (`voucher/activity_logs.php`) dilindungi header `<?php exit; ?>` dengan penulisan atomik.
    - **Konfigurasi Aman `.env.php`**: Mengisolasi semua kunci API dan `MIKHMON_CRYPTO_KEY` ke dalam berkas `.env.php` terproteksi eksekusi PHP.
 
+5. **Pembaruan Sistem 1-Klik via Aplikasi (In-App One-Click Updater)**
+   - **Bebas Login SSH / Terminal VPS**: Admin dapat memeriksa versi baru dan memperbarui sistem langsung dari menu **About / Tentang** di panel web admin cukup dengan satu klik tombol.
+   - **Perlindungan Data**: Proses pembaruan otomatis mengecualikan berkas kredensial (`.env.php`), database sesi router (`data/`), dan riwayat transaksi (`voucher/`) sehingga data penting Anda dijamin aman 100%.
+
 ---
 
 ## 📦 Persyaratan Sistem (System Requirements)
