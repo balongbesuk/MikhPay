@@ -190,11 +190,12 @@ Sistem akan otomatis menghubungi server GoBiz, memvalidasi sesi, mendeteksi nama
      ```
 
 2. **Di aaPanel / VPS Linux (Ubuntu / Debian)**:
-   - Di aaPanel: Buka menu **Cron** &gt; Type of Task: **Shell Script** &gt; Execution cycle: **Every 1 Minute** &gt; Script Content:
+   - Di aaPanel: Buka menu **Cron** &gt; Type of Task: **Shell Script** &gt; Execution cycle: **N Minutes (1 Minute)** &gt; Execute user: **`www`** &gt; Script Content:
      ```bash
-     php /www/wwwroot/domainanda.com/process/gopay_sync.php >/dev/null 2>&1
+     php /www/wwwroot/domainanda.com/process/gopay_sync.php
      ```
-   - Di Terminal SSH: Ketik `crontab -e`, lalu tambahkan baris berikut di paling bawah:
+     *(Jangan tambahkan `>/dev/null 2>&1` di aaPanel agar hasil eksekusi tetap bisa dipantau lewat tombol **Log** aaPanel).*
+   - Di Terminal SSH (`crontab -e`): Tambahkan baris berikut di paling bawah:
      ```bash
      * * * * * php /var/www/html/process/gopay_sync.php >/dev/null 2>&1
      ```
