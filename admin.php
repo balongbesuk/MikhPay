@@ -141,6 +141,15 @@ if ($id == 'pending-transactions' && isset($_POST['action']) && strpos($_POST['a
             } else {
                 $_SESSION['mikhtrans_error_msg'] = $res['message'];
             }
+        } elseif ($_POST['action'] === 'gopay_save_email_credentials') {
+            $email = isset($_POST['gopay_login_email']) ? trim($_POST['gopay_login_email']) : '';
+            $password = isset($_POST['gopay_login_password']) ? (string)$_POST['gopay_login_password'] : '';
+            $res = $gopaySvc->saveEmailCredentials($email, $password);
+            if ($res['success']) {
+                $_SESSION['mikhtrans_success_msg'] = $res['message'];
+            } else {
+                $_SESSION['mikhtrans_error_msg'] = $res['message'];
+            }
         } elseif ($_POST['action'] === 'gopay_disconnect') {
             $res = $gopaySvc->disconnect();
             $_SESSION['mikhtrans_success_msg'] = $res['message'];

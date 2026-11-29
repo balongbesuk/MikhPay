@@ -1342,6 +1342,33 @@ uasort($profileSales, function($a, $b) {
                                 </div>
                             </div>
 
+                            <!-- Auto-Relogin Cadangan (Email & Password GoBiz) -->
+                            <div class="gopay-info-card" style="margin-bottom: 20px;">
+                                <h4 style="margin: 0 0 6px 0; font-size: 15px; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                                    <i class="fa fa-key" style="color: #F59E0B;"></i> Auto-Relogin Cadangan (Email &amp; Password GoBiz)
+                                </h4>
+                                <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 14px 0;">
+                                    Jika token kedaluwarsa dan <code>refresh_token</code> gagal, sistem akan mencoba login otomatis (maks. 1x per 6 jam) via Email &amp; Password terenkripsi dan mengirim laporan berhasil/gagal ke Telegram.
+                                </p>
+                                <form method="post" action="./admin.php?id=pending-transactions&tab=tab-gopay" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="gopay_save_email_credentials" />
+                                    <div style="flex: 1; min-width: 200px;">
+                                        <label style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 4px;">Email GoBiz:</label>
+                                        <input type="email" name="gopay_login_email" class="form-control" value="<?= htmlspecialchars($gopayStatus['login_email'] ?? '') ?>" placeholder="contoh@email.com" required style="height: 38px; font-size: 13px;" />
+                                    </div>
+                                    <div style="flex: 1; min-width: 200px;">
+                                        <label style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 4px;">Password GoBiz:</label>
+                                        <input type="password" name="gopay_login_password" class="form-control" placeholder="<?= !empty($gopayStatus['has_login_password']) ? '•••••••• (kosongkan jika tetap)' : 'Masukkan password GoBiz' ?>" <?= empty($gopayStatus['has_login_password']) ? 'required' : '' ?> style="height: 38px; font-size: 13px;" />
+                                    </div>
+                                    <div>
+                                        <button type="submit" class="btn" style="height: 38px; padding: 0 18px; font-weight: bold; border-radius: 8px; background: #F59E0B; color: #fff; border: none;">
+                                            <i class="fa fa-sign-in"></i> Simpan &amp; Uji Login
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
                             <!-- Tabel Mutasi GoPay Terkini -->
                             <div class="card" style="margin-top: 10px;">
                                 <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
