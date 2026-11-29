@@ -163,11 +163,13 @@ Untuk mengaktifkan pembacaan mutasi otomatis langsung dari server tanpa membutuh
 
 Sistem akan otomatis menghubungi server GoBiz, memvalidasi sesi, mendeteksi nama toko Anda (contoh: *Toko Anda - ID: G123456789*), dan mengaktifkan fitur auto-sync.
 
-#### Langkah 3: Otomatisasi 24 Jam di Server (Background Cron)
+#### Langkah 3: Otomatisasi 24 Jam di Server (Background Cron / Task Scheduler - WAJIB)
 
-**Apa fungsinya?**
-- **Di Halaman Pembeli (Otomatis & Real-Time)**: Saat pembeli sedang membuka halaman QRIS di HP-nya, sistem otomatis memeriksa mutasi GoPay setiap interval ~5 detik (*Smart On-Demand Sync*). Begitu dana masuk, voucher langsung terbit di layar seketika tanpa perlu cron!
-- **Background Cron (Jaring Pengaman Jika Pembeli Menutup Browser)**: Jika pembeli membayar lalu langsung menutup browser/HP-nya mati, tidak ada browser yang memicu sync. Di sinilah background cron bertugas mengecek mutasi GoPay di belakang layar setiap menit agar voucher tetap terbuat di MikroTik.
+> [!IMPORTANT]
+> **WAJIB DIAKTIFKAN AGAR TOKEN TIDAK KEDALUWARSA**:
+> Background Cron (Linux/Hosting) atau Windows Task Scheduler (PC Lokal) ini **wajib** dipasang dan berjalan 24 jam nonstop karena:
+> 1. **Mencegah Token GoBiz Sering Kedaluwarsa**: Sistem menjalankan *Proactive Heartbeat* setiap 15 menit di background untuk memverifikasi keaktifan sesi dan me-refresh token secara mandiri. Tanpa cron ini, saat tidak ada transaksi sistem akan *idle* dan token GoBiz Anda akan mati diam-diam setelah 24 jam.
+> 2. **Jaring Pengaman Transaksi**: Jika pembeli membayar lalu langsung menutup browser/HP-nya mati, background worker inilah yang otomatis mencocokkan mutasi uang masuk dan menerbitkan voucher di MikroTik.
 
 **Cara Memasang di Hosting / VPS:**
 
