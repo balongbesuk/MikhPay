@@ -1619,6 +1619,23 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 </div>
                 
                 <button type="button" onclick="if(confirm('PERHATIAN: Jangan batalkan pesanan jika Anda SUDAH melakukan transfer!\n\nJika sudah transfer namun voucher belum muncul, tunggu beberapa menit lalu cek di menu Ambil Voucher.\n\nTetap batalkan pesanan?')) window.location.href='index.php?cancel_order=<?= urlencode($snap_order_id) ?>&session=<?= urlencode($selected_session) ?>'" class="btn-cancel-qris-new">Batalkan Pesanan (Jika Belum Bayar)</button>
+                <?php if (!empty($portal_support_wa)):
+                    $clean_wa_qris = preg_replace('/[^0-9]/', '', $portal_support_wa);
+                    if (strpos($clean_wa_qris, '08') === 0) {
+                        $clean_wa_qris = '62' . substr($clean_wa_qris, 1);
+                    }
+                    $wa_qris_msg = "Halo Admin, saya butuh bantuan pembayaran QRIS.\n"
+                        . "- Order ID: " . $snap_order_id . "\n"
+                        . "- Nominal: Rp " . number_format($total_harga_unik, 0, ',', '.');
+                    $wa_qris_url = "https://api.whatsapp.com/send?phone=" . urlencode($clean_wa_qris) . "&text=" . urlencode($wa_qris_msg);
+                ?>
+                    <div style="margin-top: 14px; font-size: 11.5px; color: #64748b; line-height: 1.4;">
+                        Sudah transfer tapi lama / ada kendala?<br>
+                        <a href="<?= htmlspecialchars($wa_qris_url) ?>" target="_blank" style="color: #10b981; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;">
+                            <i class="fa-brands fa-whatsapp"></i> Hubungi Admin (<?= htmlspecialchars($portal_support_wa) ?>)
+                        </a>
+                    </div>
+                <?php endif; ?>
             </div>
         </div>
 
