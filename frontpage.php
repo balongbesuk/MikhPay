@@ -1618,7 +1618,23 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                     </button>
                 </div>
                 
-                <button type="button" onclick="if(confirm('PERHATIAN: Jangan batalkan pesanan jika Anda SUDAH melakukan transfer!\n\nJika sudah transfer namun voucher belum muncul, tunggu beberapa menit lalu cek di menu Ambil Voucher.\n\nTetap batalkan pesanan?')) window.location.href='index.php?cancel_order=<?= urlencode($snap_order_id) ?>&session=<?= urlencode($selected_session) ?>'" class="btn-cancel-qris-new">Batalkan Pesanan (Jika Belum Bayar)</button>
+                <button type="button" id="btnShowCancelConfirm" onclick="document.getElementById('btnShowCancelConfirm').style.display='none'; document.getElementById('cancelConfirmBox').style.display='block';" class="btn-cancel-qris-new">Batalkan Pesanan (Jika Belum Bayar)</button>
+                <div id="cancelConfirmBox" style="display: none; background: #fef2f2; border: 1px solid #fecaca; border-radius: 14px; padding: 14px; text-align: center; margin-top: 4px;">
+                    <div style="color: #dc2626; font-weight: 800; font-size: 13px; margin-bottom: 4px;">
+                        <i class="fa fa-exclamation-triangle"></i> Jangan batalkan jika SUDAH transfer!
+                    </div>
+                    <div style="color: #7f1d1d; font-size: 11.5px; line-height: 1.4; margin-bottom: 12px;">
+                        Jika sudah transfer namun voucher belum muncul, tunggu beberapa menit lalu cek via Order ID.
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" onclick="document.getElementById('cancelConfirmBox').style.display='none'; document.getElementById('btnShowCancelConfirm').style.display='block';" style="flex: 1; background: #ffffff; color: #475569; border: 1px solid #cbd5e1; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer;">
+                            Kembali
+                        </button>
+                        <button type="button" onclick="window.location.href='index.php?cancel_order=<?= urlencode($snap_order_id) ?>&session=<?= urlencode($selected_session) ?>'" style="flex: 1; background: #ef4444; color: #ffffff; border: none; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer;">
+                            Ya, Batalkan
+                        </button>
+                    </div>
+                </div>
                 <?php if (!empty($portal_support_wa)):
                     $clean_wa_qris = preg_replace('/[^0-9]/', '', $portal_support_wa);
                     if (strpos($clean_wa_qris, '08') === 0) {
