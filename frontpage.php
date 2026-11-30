@@ -1611,8 +1611,11 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                     <span style="display:inline-block; margin-top:4px;">Jika sudah transfer namun popup tertutup atau menunggu verifikasi bank, catat <b>Order ID</b> Anda untuk klaim voucher di halaman utama.</span>
                 </div>
                 
-                <div style="font-size: 11px; color: #94a3b8; margin-bottom: 20px;">
-                    Order ID: <strong style="color: #475569;"><?= htmlspecialchars($snap_order_id) ?></strong>
+                <div style="font-size: 11px; color: #94a3b8; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;">
+                    <span>Order ID: <strong id="qrisOrderIdText" style="color: #475569;"><?= htmlspecialchars($snap_order_id) ?></strong></span>
+                    <button type="button" onclick="(function(btn){ var t=document.getElementById('qrisOrderIdText').innerText; if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t);}else{var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();document.execCommand('copy');document.body.removeChild(a);} btn.innerHTML='<i class=\'fa fa-check\'></i> Disalin!'; btn.style.background='#10b981'; btn.style.color='#fff'; btn.style.borderColor='#10b981'; setTimeout(function(){btn.innerHTML='<i class=\'fa fa-copy\'></i> Salin'; btn.style.background='#f1f5f9'; btn.style.color='#475569'; btn.style.borderColor='#cbd5e1';},1800); })(this)" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all 0.2s;">
+                        <i class="fa fa-copy"></i> Salin
+                    </button>
                 </div>
                 
                 <button type="button" onclick="if(confirm('PERHATIAN: Jangan batalkan pesanan jika Anda SUDAH melakukan transfer!\n\nJika sudah transfer namun voucher belum muncul, tunggu beberapa menit lalu cek di menu Ambil Voucher.\n\nTetap batalkan pesanan?')) window.location.href='index.php?cancel_order=<?= urlencode($snap_order_id) ?>&session=<?= urlencode($selected_session) ?>'" class="btn-cancel-qris-new">Batalkan Pesanan (Jika Belum Bayar)</button>
