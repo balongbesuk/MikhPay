@@ -142,7 +142,12 @@ if (isset($_GET['cancel_order'])) {
         if ($tData && isset($tData['status']) && $tData['status'] === 'pending') {
             $sess_ok = !isset($tData['session_id']) || $tData['session_id'] === session_id();
             if ($sess_ok) {
-                @unlink($filepath);
+                $tData['status'] = 'cancelled';
+                $tData['cancelled_at'] = time();
+                writeTransactionFile(__DIR__ . "/voucher/trans-" . $cancel_id . ".php", $tData);
+                if (substr($filepath, -5) === '.json') {
+                    @unlink($filepath);
+                }
                 writeAppLog("TRANSACTION_CANCELLED", "Order ID: " . $cancel_id . " dibatalkan oleh pengguna.");
             }
         }
@@ -264,6 +269,66 @@ $error_msg = "";
 $success_voucher = null;
 $pending_voucher = null;
 $router_online = false;
+$snap_token = "";
+$snap_order_id = "";
+
+// Klaim / Cek Status Voucher via Order ID (untuk pembeli yang popup-nya tertutup atau beda browser)
+if (isset($_GET['claim_order']) && !empty(trim($_GET['claim_order']))) {
+    $claim_id = preg_replace('/[^a-zA-Z0-9\-]/', '', trim($_GET['claim_order']));
+    $filepath = __DIR__ . "/voucher/trans-" . $claim_id . ".php";
+    if (!file_exists($filepath)) {
+        $filepath = __DIR__ . "/voucher/trans-" . $claim_id . ".json";
+    }
+    if (file_exists($filepath)) {
+        $trans = readTransactionFile($filepath);
+        // Jika masih pending dan auto-sync GoPay aktif, picu pengecekan langsung ke GoBiz
+        if ($trans && isset($trans['status']) && $trans['status'] === 'pending') {
+            $orderCreated = isset($trans['created_at']) ? (int)$trans['created_at'] : 0;
+            if ($orderCreated === 0 || (time() - $orderCreated) <= 1800) {
+                try {
+                    if ($dbSettings->get('gopay_sync_enabled', false) && !empty($dbSettings->get('gopay_access_token', ''))) {
+                        $lastSync = (int)$dbSettings->get('gopay_last_sync', 0);
+                        if ((time() - $lastSync) >= 5) {
+                            $gopaySvc = new \App\Services\GoPayMerchantService();
+                            $gopaySvc->syncPendingOrders();
+                            $trans = readTransactionFile($filepath);
+                        }
+                    }
+                } catch (\Throwable $e) {}
+            }
+        }
+
+        if ($trans && isset($trans['status']) && $trans['status'] === 'settlement' && !empty($trans['username'])) {
+            $show_voucher_id = $claim_id;
+            $success_voucher = [
+                'username' => $trans['username'],
+                'password' => isset($trans['password']) ? $trans['password'] : $trans['username'],
+                'profile' => $trans['profile'],
+                'price' => $trans['price'],
+                'validity' => isset($trans['validity']) ? $trans['validity'] : ''
+            ];
+            $currency = isset($data[$selected_session]) ? explode('&', $data[$selected_session][6])[1] : 'Rp';
+        } elseif ($trans && isset($trans['status']) && ($trans['status'] === 'paid_pending_generate' || ($trans['status'] === 'settlement' && empty($trans['username'])))) {
+            $pending_voucher = [
+                'order_id' => $claim_id,
+                'profile' => isset($trans['profile']) ? $trans['profile'] : '',
+                'price' => isset($trans['price']) ? $trans['price'] : 0,
+                'validity' => isset($trans['validity']) ? $trans['validity'] : ''
+            ];
+            $currency = isset($data[$selected_session]) ? explode('&', $data[$selected_session][6])[1] : 'Rp';
+        } elseif ($trans && isset($trans['status']) && $trans['status'] === 'pending') {
+            $snap_order_id = $claim_id;
+            $snap_token = isset($trans['qris_string']) ? $trans['qris_string'] : '';
+            $transData = $trans;
+            $_SESSION['active_order_id'] = $snap_order_id;
+            $_SESSION['active_snap_token'] = $snap_token;
+        } elseif ($trans && isset($trans['status']) && $trans['status'] === 'cancelled') {
+            $error_msg = "Pesanan {$claim_id} berstatus dibatalkan. Jika Anda sudah terlanjur transfer, silakan hubungi Admin WhatsApp dengan menyertakan Order ID ini.";
+        }
+    } else {
+        $error_msg = "Order ID '{$claim_id}' tidak ditemukan atau sudah kedaluwarsa.";
+    }
+}
 
 // Tampilkan voucher sukses jika redirect kembali dari pembayaran
 $show_voucher_id = isset($_GET['order_id']) ? preg_replace('/[^a-zA-Z0-9\-]/', '', $_GET['order_id']) : '';
@@ -418,8 +483,6 @@ $fallback_profiles = [
 ];
 
 // Proses Pembuatan Transaksi QRIS Snap
-$snap_token = "";
-$snap_order_id = "";
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy_profile'])) {
     // CSRF verification
     csrf_verify();
@@ -444,7 +507,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy_profile'])) {
                     $tData = readTransactionFile($file);
                     if ($tData && isset($tData['status']) && $tData['status'] === 'pending'
                         && isset($tData['session_id']) && $tData['session_id'] === $current_session_id
-                        && ($now - $tData['created_at']) < 600) {
+                        && ($now - $tData['created_at']) < 1200) {
                         $found_existing = $tData;
                         break;
                     }
@@ -784,6 +847,20 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             <div class="history-card-body" id="voucherHistoryList">
                 <!-- Diisi secara dinamis via JavaScript -->
             </div>
+        </div>
+
+        <!-- Cek Status / Ambil Voucher via Order ID -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px 16px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
+            <div style="font-size: 12.5px; color: #475569; font-weight: 600;">
+                <i class="fa fa-search" style="color: var(--primary);"></i> Sudah transfer namun popup tertutup? Ambil voucher via Order ID:
+            </div>
+            <form method="get" action="index.php" style="display: flex; gap: 8px; flex: 1; max-width: 380px; min-width: 240px;">
+                <input type="hidden" name="session" value="<?= htmlspecialchars($selected_session) ?>" />
+                <input type="text" name="claim_order" value="<?= isset($_GET['claim_order']) ? htmlspecialchars($_GET['claim_order']) : '' ?>" placeholder="Masukkan Order ID (contoh: MK-...)" required style="flex: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; outline: none;" />
+                <button type="submit" style="background: var(--primary); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                    Cek / Ambil
+                </button>
+            </form>
         </div>
 
         <?php if ($success_voucher): ?>
@@ -1492,11 +1569,11 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 <p class="qris-header-desc">Scan atau unduh QRIS di bawah ini</p>
                 
                 <?php
-                // Hitung sisa waktu pembayaran (10 menit = 600 detik)
-                $remaining_seconds = 600;
+                // Hitung sisa waktu pembayaran (20 menit = 1200 detik)
+                $remaining_seconds = 1200;
                 if (isset($transData['created_at'])) {
                     $elapsed = time() - $transData['created_at'];
-                    $remaining_seconds = 600 - $elapsed;
+                    $remaining_seconds = 1200 - $elapsed;
                     if ($remaining_seconds < 0) $remaining_seconds = 0;
                 }
                 
@@ -1509,7 +1586,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 ?>
                 
                 <div class="timer-badge">
-                    <i class="fa fa-clock"></i> Bayar sebelum: <span id="countdownTimer">10:00</span>
+                    <i class="fa fa-clock"></i> Bayar sebelum: <span id="countdownTimer">20:00</span>
                 </div>
                 
                 <div class="qris-qr-container" style="width: 100%; max-width: 280px; box-sizing: border-box; display: inline-flex; flex-direction: column; align-items: center;">
@@ -1530,14 +1607,15 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 </div>
                 
                 <div class="qris-info-box">
-                    <i class="fa fa-info-circle"></i> Angka unik sebesar <b>Rp <?= $kode_unik_harga ?></b> ditambahkan sebagai verifikasi otomatis oleh sistem. Jaminan 100% uang Anda tetap utuh untuk aktivasi voucher.
+                    <i class="fa fa-info-circle"></i> Angka unik sebesar <b>Rp <?= $kode_unik_harga ?></b> ditambahkan sebagai verifikasi otomatis oleh sistem.<br>
+                    <span style="display:inline-block; margin-top:4px;">Jika sudah transfer namun popup tertutup atau menunggu verifikasi bank, catat <b>Order ID</b> Anda untuk klaim voucher di halaman utama.</span>
                 </div>
                 
                 <div style="font-size: 11px; color: #94a3b8; margin-bottom: 20px;">
-                    Order ID: <?= htmlspecialchars($snap_order_id) ?>
+                    Order ID: <strong style="color: #475569;"><?= htmlspecialchars($snap_order_id) ?></strong>
                 </div>
                 
-                <button type="button" onclick="window.location.href='index.php?cancel_order=<?= urlencode($snap_order_id) ?>&session=<?= urlencode($selected_session) ?>'" class="btn-cancel-qris-new">Batalkan Pesanan</button>
+                <button type="button" onclick="if(confirm('PERHATIAN: Jangan batalkan pesanan jika Anda SUDAH melakukan transfer!\n\nJika sudah transfer namun voucher belum muncul, tunggu beberapa menit lalu cek di menu Ambil Voucher.\n\nTetap batalkan pesanan?')) window.location.href='index.php?cancel_order=<?= urlencode($snap_order_id) ?>&session=<?= urlencode($selected_session) ?>'" class="btn-cancel-qris-new">Batalkan Pesanan (Jika Belum Bayar)</button>
             </div>
         </div>
 
