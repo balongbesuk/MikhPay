@@ -559,11 +559,11 @@ uasort($profileSales, function($a, $b) {
             <div class="dash-welcome-content">
                 <div>
                     <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
-                        <div class="dash-welcome-tag" style="margin-bottom: 0 !important;">System Status</div>
+                        <div class="dash-welcome-tag" style="margin-bottom: 0 !important;"><?= $_system_status ?></div>
                         <?php if (!empty($telegram_bot_token) && !empty($telegram_chat_id)): ?>
-                            <div class="sync-status connected"><span class="status-dot connected"></span> Telegram Bot Active</div>
+                            <div class="sync-status connected"><span class="status-dot connected"></span> <?= $_telegram_bot_active ?></div>
                         <?php else: ?>
-                            <div class="sync-status disconnected"><span class="status-dot disconnected"></span> Telegram Config Required</div>
+                            <div class="sync-status disconnected"><span class="status-dot disconnected"></span> <?= $_telegram_config_required ?></div>
                         <?php endif; ?>
                     </div>
                     <h2>MikhPay Billing Manager</h2>
@@ -790,10 +790,10 @@ uasort($profileSales, function($a, $b) {
                                     <i class="fa fa-filter"></i> Filter Status:
                                 </label>
                                 <select id="historyStatusFilter" class="form-control" onchange="filterHistoryTable()" style="padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer;">
-                                    <option value="all"><?= ($langid == 'id') ? 'Semua Status' : 'All Statuses' ?></option>
-                                    <option value="success"><?= ($langid == 'id') ? 'Lunas (Success)' : 'Paid (Success)' ?></option>
-                                    <option value="pending">Pending</option>
-                                    <option value="failed"><?= ($langid == 'id') ? 'Gagal (Failed/Expired)' : 'Failed/Expired' ?></option>
+                                    <option value="all"><?= $_all_statuses ?></option>
+                                    <option value="success"><?= $_paid_success ?></option>
+                                    <option value="pending"><?= $_pending ?></option>
+                                    <option value="failed"><?= $_failed_expired ?></option>
                                 </select>
                             </div>
                             
@@ -815,19 +815,19 @@ uasort($profileSales, function($a, $b) {
                                             <?php
                                             $stVal = isset($ht['status']) ? $ht['status'] : 'pending';
                                             $badgeClass = 'pending';
-                                            $badgeLabel = 'Pending';
+                                            $badgeLabel = $_pending;
                                             
                                             $txTime = isset($ht['paid_at']) ? $ht['paid_at'] : (isset($ht['created_at']) ? $ht['created_at'] : $ht['file_time']);
                                             
                                             if ($stVal === 'settlement' || $stVal === 'capture') {
                                                 $badgeClass = 'success';
-                                                $badgeLabel = 'Lunas';
+                                                $badgeLabel = $_paid;
                                             } elseif ($stVal === 'failed') {
                                                 $badgeClass = 'failed';
-                                                $badgeLabel = 'Gagal';
+                                                $badgeLabel = $_failed;
                                             } elseif ($stVal === 'pending' && (time() - $txTime > 600)) {
                                                 $badgeClass = 'failed';
-                                                $badgeLabel = 'Expired';
+                                                $badgeLabel = $_expired;
                                             }
                                             ?>
                                             <tr data-status="<?= $badgeClass ?>">
@@ -870,7 +870,7 @@ uasort($profileSales, function($a, $b) {
                                     <option value="all">Semua Level</option>
                                     <option value="success">Sukses / Settlement</option>
                                     <option value="error">Error / Gagal</option>
-                                    <option value="info">Info / Pending</option>
+                                    <option value="info">Info / <?= $_pending ?></option>
                                 </select>
                                 <button type="button" class="btn bg-grey" onclick="clearConsoleLogUI()" style="margin: 0; padding: 4px 10px; font-size: 12px;">
                                     <i class="fa fa-trash-o"></i> Clear UI

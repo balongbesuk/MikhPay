@@ -74,11 +74,28 @@ if (!isset($_SESSION["mikhmon"])) {
   if ($livereport == "disable") {
     $logh = "457px";
     $lreport = "style='display:none;'";
-    $col_class = "col-6";
   } else {
     $logh = "350px";
-    $lreport = "style='display:block;'";
-    $col_class = "col-4";
+    $lreport = "style='display:contents;'";
+  }
+
+  // Antrean Tertunda (Billing) — hitungan yang sama seperti
+  // settings/pending_transactions.php: berkas voucher/trans-* dengan status
+  // paid_pending_generate, atau processing yang sudah > 60 detik.
+  $pendingCount = 0;
+  $transFiles = array_merge(glob(__DIR__ . '/../voucher/trans-*.json') ?: [], glob(__DIR__ . '/../voucher/trans-*.php') ?: []);
+  if (is_array($transFiles)) {
+    foreach ($transFiles as $transFile) {
+      $transContent = @file_get_contents($transFile);
+      if ($transContent === false) continue;
+      $transData = json_decode(preg_replace('/^<\?php.*?\?>\s*/s', '', $transContent), true);
+      if (!$transData) continue;
+      $transStatus = isset($transData['status']) ? $transData['status'] : 'pending';
+      $transPaidAt = isset($transData['paid_at']) ? (int)$transData['paid_at'] : (isset($transData['created_at']) ? (int)$transData['created_at'] : filemtime($transFile));
+      if ($transStatus === 'paid_pending_generate' || ($transStatus === 'processing' && (time() - $transPaidAt) > 60)) {
+        $pendingCount++;
+      }
+    }
   }
 
   // Calculate resource percentages & define UI variables
@@ -110,8 +127,8 @@ if (!isset($_SESSION["mikhmon"])) {
       <div class="dash-welcome-content">
         <div>
           <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
-            <div class="dash-welcome-tag" style="margin-bottom: 0 !important;">Active Connection</div>
-            <div id="sync-status-badge" class="sync-status connected"><span class="status-dot connected"></span> Connected</div>
+            <div class="dash-welcome-tag" style="margin-bottom: 0 !important;"><?= $_active_connection ?></div>
+            <div id="sync-status-badge" class="sync-status connected"><span class="status-dot connected"></span> <?= $_connected ?></div>
           </div>
           <h2><?= $board_name ?></h2>
           <div class="dash-welcome-badges">
@@ -127,84 +144,86 @@ if (!isset($_SESSION["mikhmon"])) {
       </div>
     </div>
 
-    <!-- ═══ System Resource Row (r_1) ═══ -->
-    <div class="row" style="display: flex !important; flex-wrap: wrap !important;">
-      <div id="r_1">
-        <!-- Card 1: System Resources (CPU & RAM) -->
-        <div class="<?= $col_class ?>">
-          <div class="box bmh-75 box-bordered">
-            <div class="box-group">
-              <div class="box-group-icon icon-cyan"><i class="fa fa-microchip"></i></div>
-              <div class="box-group-area">
-                <div class="stat-title">System Resources</div>
-                <div class="sys-metric">
-                  <div class="metric-info">
-                    <span>CPU <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong></span>
-                    <canvas id="cpuSparkline" width="60" height="14"></canvas>
-                  </div>
-                  <div class="metric-bar"><div class="metric-bar-fill" style="width: <?= is_numeric($cpu_load) ? $cpu_load : 0 ?>%;"></div></div>
-                </div>
-                <div class="sys-metric" style="margin-top: 10px;">
-                  <div class="metric-info">
-                    <span>RAM <strong id="memVal" data-val="<?= $mem_pct ?>"><?= $mem_pct ?><?= is_numeric($mem_pct) ? '%' : '' ?></strong></span>
-                    <canvas id="memorySparkline" width="60" height="14"></canvas>
-                  </div>
-                  <div class="metric-bar"><div class="metric-bar-fill bg-emerald" style="width: <?= is_numeric($mem_pct) ? $mem_pct : 0 ?>%;"></div></div>
-                </div>
-              </div>
-            </div>
+    <!-- ═══ Kartu Atas (Fase 4) ═══ -->
+    <div class="row" id="mpTopCards" style="display: flex !important; flex-wrap: wrap !important;">
+      <!-- Pendapatan Hari Ini + Bulan Ini (r_4: dimuat ulang live dari report/livereport.php) -->
+      <div id="r_4" <?= $lreport; ?>>
+        <div class="col-3 col-box-6">
+          <div class="box bg-green-modern">
+            <div class="action-card-icon"><i class="fa fa-money"></i></div>
+            <?php if ($_SESSION[$session.'sdate'] == $_SESSION[$session.'idhr']): ?>
+            <div class="action-card-val"><?= $currency ?> <?= $_SESSION[$session.'dincome'] ?></div>
+            <div class="action-card-label"><?= $_income_today ?></div>
+            <div class="stat-sub-val"><?= $_SESSION[$session.'totalHr'] ?> voucher</div>
+            <?php else: ?>
+            <div id='loader'><i><span><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?></span></i></div>
+            <?php endif; ?>
           </div>
         </div>
-        <!-- Card 2: Storage & Memory -->
-        <div class="<?= $col_class ?>">
-          <div class="box bmh-75 box-bordered">
-            <div class="box-group">
-              <div class="box-group-icon icon-violet"><i class="fa fa-hdd-o"></i></div>
-              <div class="box-group-area">
-                <div class="stat-title">Storage & Memory</div>
-                <div class="stat-main-val"><?= $free_mem_bytes ?> <span style="font-size:13px;color:var(--text-muted);font-weight:600;">free RAM</span></div>
-                <div class="sys-metric" style="margin-top: 8px;">
-                  <div class="metric-info">
-                    <span>HDD <?= $hdd_pct ?><?= is_numeric($hdd_pct) ? '%' : '' ?></span>
-                    <span style="color:var(--text-muted);"><?= $free_hdd_bytes ?> free</span>
-                  </div>
-                  <div class="metric-bar"><div class="metric-bar-fill bg-amber" style="width: <?= is_numeric($hdd_pct) ? $hdd_pct : 0 ?>%;"></div></div>
-                </div>
-              </div>
-            </div>
+        <div class="col-3 col-box-6">
+          <div class="box bg-green-modern">
+            <div class="action-card-icon"><i class="fa fa-line-chart"></i></div>
+            <?php if ($_SESSION[$session.'sdate'] == $_SESSION[$session.'idhr']): ?>
+            <div class="action-card-val"><?= $currency ?> <?= $_SESSION[$session.'mincome'] ?></div>
+            <div class="action-card-label"><?= $_income_month ?></div>
+            <div class="stat-sub-val"><?= $_SESSION[$session.'totalBl'] ?> voucher</div>
+            <?php else: ?>
+            <div id='loader'><i><span><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?></span></i></div>
+            <?php endif; ?>
           </div>
         </div>
       </div>
-      <!-- Card 3: Income -->
-      <div id="r_4" class="<?= $col_class ?>" <?= $lreport; ?>>
-        <div class="box bmh-75 box-bordered mp-card" style="height: 100%;">
-          <div class="box-group">
-            <div class="box-group-icon icon-emerald"><i class="fa fa-money"></i></div>
-            <div class="box-group-area" style="width: 100%;">
-              <div class="stat-title"><?= $_income ?></div>
-              <div id="reloadLreport">
-                <?php 
-                if ($_SESSION[$session.'sdate'] == $_SESSION[$session.'idhr']){
-                ?>
-                  <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 6px;">
-                    <!-- Today -->
-                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
-                      <span style="font-size: 12px; font-weight: 600; color: var(--text-muted);"><?= $_today ?></span>
-                      <span style="font-size: 14px; font-weight: 800; color: var(--text-bright);"><?= $currency ?> <?= $_SESSION[$session.'dincome'] ?> <span style="font-size: 10px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 2px 8px; border-radius: 10px; margin-left: 8px;"><?= $_SESSION[$session.'totalHr'] ?> voucher</span></span>
-                    </div>
-                    <!-- This Month -->
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 2px;">
-                      <span style="font-size: 12px; font-weight: 600; color: var(--text-muted);"><?= $_this_month ?></span>
-                      <span style="font-size: 14px; font-weight: 800; color: var(--primary);"><?= $currency ?> <?= $_SESSION[$session.'mincome'] ?> <span style="font-size: 10px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 2px 8px; border-radius: 10px; margin-left: 8px;"><?= $_SESSION[$session.'totalBl'] ?> voucher</span></span>
-                    </div>
-                  </div>
-                <?php 
-                } else {
-                  echo "<div id='loader'><i><span><i class='fa fa-circle-o-notch fa-spin'></i> " . $_processing . "</span></i></div>";
-                }
-                ?>                       
-              </div>
+      <!-- Pengguna Aktif -->
+      <div class="col-3 col-box-6">
+        <div class="box bg-blue-modern">
+          <a onclick="cancelPage()" href="./?hotspot=active&session=<?= $session; ?>">
+            <div class="action-card-icon"><i class="fa fa-laptop"></i></div>
+            <div class="action-card-val"><?= $counthotspotactive; ?></div>
+            <div class="action-card-label"><?= $_hotspot_active ?></div>
+          </a>
+        </div>
+      </div>
+      <!-- Antrean Tertunda (Billing) -->
+      <div class="col-3 col-box-6">
+        <div class="box bg-red-modern">
+          <a onclick="cancelPage()" href="./admin.php?id=pending-transactions&tab=tab-pending">
+            <div class="action-card-icon"><i class="fa fa-clock-o"></i></div>
+            <div class="action-card-val"><?= $pendingCount; ?></div>
+            <div class="action-card-label"><?= $_pending_queue ?></div>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ Status Router (r_1 — Fase 4: dua kartu lama digabung jadi satu) ═══ -->
+    <div id="r_1">
+      <div class="mp-card" id="mpRouterStatus">
+        <div class="mp-card-header">
+          <h3><i class="fa fa-microchip"></i> <?= $_system_resources ?></h3>
+        </div>
+        <div class="mp-card-body">
+          <div class="sys-metric">
+            <div class="metric-info">
+              <span>CPU <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong></span>
+              <canvas id="cpuSparkline" width="60" height="14"></canvas>
             </div>
+            <div class="metric-bar"><div class="metric-bar-fill" style="width: <?= is_numeric($cpu_load) ? $cpu_load : 0 ?>%;"></div></div>
+          </div>
+          <div class="sys-metric" style="margin-top: 10px;">
+            <div class="metric-info">
+              <span>RAM <strong id="memVal" data-val="<?= $mem_pct ?>"><?= $mem_pct ?><?= is_numeric($mem_pct) ? '%' : '' ?></strong></span>
+              <canvas id="memorySparkline" width="60" height="14"></canvas>
+            </div>
+            <div class="metric-bar"><div class="metric-bar-fill bg-emerald" style="width: <?= is_numeric($mem_pct) ? $mem_pct : 0 ?>%;"></div></div>
+          </div>
+          <div class="sys-metric" style="margin-top: 14px;">
+            <div class="stat-title" style="margin-bottom: 6px;"><?= $_storage_memory ?></div>
+            <div class="stat-main-val"><?= $free_mem_bytes ?> <span style="font-size:13px;color:var(--text-muted);font-weight:600;"><?= $_free_memory ?></span></div>
+            <div class="metric-info" style="margin-top: 8px;">
+              <span>HDD <?= $hdd_pct ?><?= is_numeric($hdd_pct) ? '%' : '' ?></span>
+              <span style="color:var(--text-muted);"><?= $free_hdd_bytes ?> <?= $_free_hdd ?></span>
+            </div>
+            <div class="metric-bar"><div class="metric-bar-fill bg-amber" style="width: <?= is_numeric($hdd_pct) ? $hdd_pct : 0 ?>%;"></div></div>
           </div>
         </div>
       </div>
@@ -212,11 +231,11 @@ if (!isset($_SESSION["mikhmon"])) {
 
     <!-- ═══ Main Content Row ═══ -->
     <div class="row">
-      <div class="col-8">
+      <div class="col-12">
         <!-- Hotspot Overview (r_2) -->
         <div id="r_2" class="mp-card card-hotspot-panel">
           <div class="mp-card-header">
-            <h3><i class="fa fa-wifi"></i> Hotspot Overview</h3>
+            <h3><i class="fa fa-wifi"></i> <?= $_hotspot_overview ?></h3>
           </div>
           <div class="mp-card-body">
             <div class="row">
@@ -243,7 +262,7 @@ if (!isset($_SESSION["mikhmon"])) {
                   <a onclick="cancelPage()" href="./?hotspot-user=add&session=<?= $session; ?>">
                     <div class="action-card-icon"><i class="fa fa-user-plus"></i></div>
                     <div class="action-card-val"><i class="fa fa-plus"></i></div>
-                    <div class="action-card-label">Add User</div>
+                    <div class="action-card-label"><?= $_add_user ?></div>
                   </a>
                 </div>
               </div>
@@ -252,7 +271,7 @@ if (!isset($_SESSION["mikhmon"])) {
                   <a onclick="cancelPage()" href="./?hotspot-user=generate&session=<?= $session; ?>">
                     <div class="action-card-icon"><i class="fa fa-ticket"></i></div>
                     <div class="action-card-val"><i class="fa fa-magic"></i></div>
-                    <div class="action-card-label">Generate</div>
+                    <div class="action-card-label"><?= $_generate ?></div>
                   </a>
                 </div>
               </div>
@@ -391,7 +410,7 @@ if (!isset($_SESSION["mikhmon"])) {
                             s.push("<span style=\"color:" + this.series.color + "; font-size: 1.5em;\">" + this.series.symbolUnicode + "</span><b>" + this.series.name + ":</b> " + parseFloat((y / Math.pow(1024, unitIndex)).toFixed(2)) + " " + units[unitIndex]);
                           }
                         });
-                        return "<b>MikhPay Traffic Monitor</b><br /><br /><b>Time: </b>" + Highcharts.dateFormat("%H:%M:%S", new Date(this.x)) + "<br />" + s.join(" <br/> ");
+                        return "<b>MikhPay <?= $_traffic_monitor ?></b><br /><br /><b><?= $_time ?>: </b>" + Highcharts.dateFormat("%H:%M:%S", new Date(this.x)) + "<br />" + s.join(" <br/> ");
                       },
                       shared: true                                                      
                     },
@@ -405,12 +424,12 @@ if (!isset($_SESSION["mikhmon"])) {
         <!-- Monthly Sales Performance Chart -->
         <div class="mp-card" id="salesCard">
           <div class="mp-card-header">
-            <h3><i class="fa fa-line-chart"></i> Monthly Sales Performance (12 Months)</h3>
+            <h3><i class="fa fa-line-chart"></i> <?= $_monthly_sales ?></h3>
           </div>
           <div class="mp-card-body">
             <div id="incomeChartLoader" class="text-center" style="padding: 40px 0; color: var(--text-muted);">
               <i class="fa fa-circle-o-notch fa-spin" style="font-size: 24px;"></i><br/>
-              <span style="font-size: 12px; margin-top: 8px; display: inline-block;">Loading chart data...</span>
+              <span style="font-size: 12px; margin-top: 8px; display: inline-block;"><?= $_loading_chart ?></span>
             </div>
             <div id="incomeChartContainer" style="display: none;"></div>
           </div>
@@ -484,7 +503,7 @@ if (!isset($_SESSION["mikhmon"])) {
                 },
                 yAxis: [{
                   title: {
-                    text: window.innerWidth < 500 ? null : 'Total Income',
+                    text: window.innerWidth < 500 ? null : '<?= $_income ?>',
                     style: {
                       color: 'var(--text-muted)'
                     }
@@ -509,7 +528,7 @@ if (!isset($_SESSION["mikhmon"])) {
                   gridLineColor: 'var(--border-color)'
                 }, {
                   title: {
-                    text: window.innerWidth < 500 ? null : 'Vouchers Sold',
+                    text: window.innerWidth < 500 ? null : '<?= $_vouchers_sold ?>',
                     style: {
                       color: 'var(--text-muted)'
                     }
@@ -552,14 +571,14 @@ if (!isset($_SESSION["mikhmon"])) {
                   }
                 },
                 series: [{
-                  name: 'Income (Rupiah)',
+                  name: '<?= $_income ?> (Rupiah)',
                   data: data.income,
                   color: 'var(--primary)',
                   tooltip: {
                     valuePrefix: 'Rp '
                   }
                 }, {
-                  name: 'Vouchers',
+                  name: '<?= $_vouchers ?>',
                   data: data.vouchers,
                   color: '#34d399',
                   yAxis: 1,
@@ -571,41 +590,38 @@ if (!isset($_SESSION["mikhmon"])) {
                 }]
               });
             }).fail(function() {
-              $('#incomeChartLoader').html('<span class="text-danger"><i class="fa fa-warning"></i> Failed to load chart data</span>');
+              $('#incomeChartLoader').html('<span class="text-danger"><i class="fa fa-warning"></i> <?= $_failed_load_chart ?></span>');
             });
           });
         </script>
       </div>  
 
-      <!-- ═══ Right Sidebar Column ═══ -->
-      <div class="col-4">
+    </div>
 
-        <!-- Hotspot Log (r_3) -->
-        <div id="r_3" class="row">
-          <div class="mp-card">
-            <div class="mp-card-header">
-              <h3><a onclick="cancelPage()" href="./?hotspot=log&session=<?= $session; ?>" title="Open Hotspot Log"><i class="fa fa-align-justify"></i> <?= $_hotspot_log ?></a></h3>
-            </div>
-            <div class="mp-card-body">
-              <div style="padding: 0; height: <?= $logh; ?>;" class="mr-t-10 overflow" style="border:none !important; box-shadow:none !important;">
-                <table class="table table-sm table-hover card-table-modern" style="font-size: 12px;">
-                  <thead>
-                    <tr>
-                      <th><?= $_time ?></th>
-                      <th><?= $_users ?> (IP)</th>
-                      <th><?= $_messages ?></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td colspan="3" class="text-center">
-                        <div id="loader"><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
+    <!-- ═══ Hotspot Log (r_3) — lebar penuh di bawah grafik (Fase 4) ═══ -->
+    <div id="r_3" class="row">
+      <div class="mp-card">
+        <div class="mp-card-header">
+          <h3><a onclick="cancelPage()" href="./?hotspot=log&session=<?= $session; ?>" title="Open Hotspot Log"><i class="fa fa-align-justify"></i> <?= $_hotspot_log ?></a></h3>
+        </div>
+        <div class="mp-card-body">
+          <div style="padding: 0; height: <?= $logh; ?>;" class="mr-t-10 overflow" style="border:none !important; box-shadow:none !important;">
+            <table class="table table-sm table-hover card-table-modern" style="font-size: 12px;">
+              <thead>
+                <tr>
+                  <th><?= $_time ?></th>
+                  <th><?= $_users ?> (IP)</th>
+                  <th><?= $_messages ?></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="3" class="text-center">
+                    <div id="loader"><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>

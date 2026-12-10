@@ -108,12 +108,6 @@ include('../lang/'.$langid.'.php');
 }
 ?>
             <div id="r_4_inner" style="height: 100%;">
-              <div class="box bmh-75 box-bordered mp-card" style="height: 100%;">
-                <div class="box-group">
-                  <div class="box-group-icon icon-emerald"><i class="fa fa-money"></i></div>
-                  <div class="box-group-area" style="width: 100%;">
-                    <div class="stat-title"><?= $_income ?></div>
-                    <div id="reloadLreport">
                       <?php 
                         if ($currency == in_array($currency, $cekindo['indo'])) {
                           $dincome = number_format((float)$tHr, 0, ",", ".");
@@ -127,21 +121,21 @@ include('../lang/'.$langid.'.php');
                           $_SESSION[$session.'mincome'] = $mincome;
                         }
                       ?>
-                      <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px;">
-                        <!-- Today -->
-                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">
-                          <span style="font-size: 11px; font-weight: 600; color: var(--text-muted);"><?= $_today ?></span>
-                          <span style="font-size: 12px; font-weight: 700; color: var(--text-bright);"><?= $currency ?> <?= $dincome ?> <span style="font-size: 10px; font-weight: 600; color: #10b981; background: rgba(16, 185, 129, 0.1); padding: 1px 5px; border-radius: 10px; margin-left: 8px;"><?= $TotalRHr ?> voucher</span></span>
-                        </div>
-                        <!-- This Month -->
-                        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 2px;">
-                          <span style="font-size: 11px; font-weight: 600; color: var(--text-muted);"><?= $_this_month ?></span>
-                          <span style="font-size: 12px; font-weight: 700; color: var(--primary);"><?= $currency ?> <?= $mincome ?> <span style="font-size: 10px; font-weight: 600; color: #10b981; background: rgba(16, 185, 129, 0.1); padding: 1px 5px; border-radius: 10px; margin-left: 8px;"><?= $TotalRBl ?> voucher</span></span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+              <!-- Pendapatan Hari Ini + Bulan Ini (Fase 4: kartu atas, isi sama seperti home.php) -->
+              <div class="col-3 col-box-6">
+                <div class="box bg-green-modern">
+                  <div class="action-card-icon"><i class="fa fa-money"></i></div>
+                  <div class="action-card-val"><?= $currency ?> <?= $dincome ?></div>
+                  <div class="action-card-label"><?= $_income_today ?></div>
+                  <div class="stat-sub-val"><?= $TotalRHr ?> voucher</div>
+                </div>
+              </div>
+              <div class="col-3 col-box-6">
+                <div class="box bg-green-modern">
+                  <div class="action-card-icon"><i class="fa fa-line-chart"></i></div>
+                  <div class="action-card-val"><?= $currency ?> <?= $mincome ?></div>
+                  <div class="action-card-label"><?= $_income_month ?></div>
+                  <div class="stat-sub-val"><?= $TotalRBl ?> voucher</div>
                 </div>
               </div>
             </div>
-            

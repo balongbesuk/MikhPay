@@ -109,7 +109,7 @@ if (!isset($_SESSION["mikhmon"])) {
                     <div class="session-status-badge">
                       <span class="status-indicator">
                         <span class="dot-pulse" style="width: 8px; height: 8px; border-radius: 50%; background: #9CA3AF; display: inline-block;"></span>
-                        <span class="status-text">Checking...</span>
+                        <span class="status-text"><?= $_checking ?></span>
                       </span>
                     </div>
                   </div>
@@ -118,7 +118,7 @@ if (!isset($_SESSION["mikhmon"])) {
                     <div class="metric-pill">
                       <div class="metric-pill-icon cpu-icon"><i class="fa fa-microchip"></i></div>
                       <div class="metric-pill-info">
-                        <span class="metric-pill-label">CPU Load</span>
+                        <span class="metric-pill-label"><?= $_cpu_load ?></span>
                         <strong class="metric-cpu">-</strong>
                       </div>
                     </div>
@@ -126,7 +126,7 @@ if (!isset($_SESSION["mikhmon"])) {
                     <div class="metric-pill">
                       <div class="metric-pill-icon users-icon"><i class="fa fa-users"></i></div>
                       <div class="metric-pill-info">
-                        <span class="metric-pill-label">Active Users</span>
+                        <span class="metric-pill-label"><?= $_hotspot_active ?></span>
                         <strong class="metric-active">-</strong>
                       </div>
                     </div>
@@ -134,7 +134,7 @@ if (!isset($_SESSION["mikhmon"])) {
                     <div class="metric-pill">
                       <div class="metric-pill-icon uptime-icon"><i class="fa fa-clock-o"></i></div>
                       <div class="metric-pill-info">
-                        <span class="metric-pill-label">Uptime</span>
+                        <span class="metric-pill-label"><?= $_uptime ?></span>
                         <strong class="metric-uptime">-</strong>
                       </div>
                     </div>

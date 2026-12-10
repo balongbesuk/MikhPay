@@ -2094,14 +2094,17 @@ span, p, div, label, small, b, strong, i, em {
 }
 
 /* 4. Dashboard Card Ordering (Mobile) */
+/* Fase 4: susunan baru — #r_1/#r_4 lama (dua kartu sistem + kartu INCOME)
+   diganti kartu atas (#mpTopCards) + satu kartu status router
+   (#mpRouterStatus); urutan relatif dipertahankan: ringkasan, sambutan,
+   kartu atas, status router, grafik, log. */
 @media (max-width: 750px) {
     #reloadHome {
         display: flex !important;
         flex-direction: column !important;
     }
     #reloadHome > .row,
-    #reloadHome > .row > .col-8,
-    #reloadHome > .row > .col-4:not(#r_4) {
+    #reloadHome > .row > .col-12 {
         display: contents !important;
     }
     #r_2 {
@@ -2110,23 +2113,20 @@ span, p, div, label, small, b, strong, i, em {
     .dash-welcome {
         order: 2 !important;
     }
-    #r_1 > div:nth-child(1) {
+    #mpTopCards .col-3 {
         order: 3 !important;
     }
-    #r_1 > div:nth-child(2) {
+    #mpRouterStatus {
         order: 4 !important;
     }
-    #r_4 {
+    #trafficCard {
         order: 5 !important;
     }
-    #trafficCard {
+    #salesCard {
         order: 6 !important;
     }
-    #salesCard {
-        order: 7 !important;
-    }
     #r_3 {
-        order: 8 !important;
+        order: 7 !important;
     }
 }
 
@@ -4599,3 +4599,29 @@ body.login-page input.login-input {
     border-color: var(--primary) !important;
     box-shadow: 0 0 0 3.5px var(--primary-glow) !important;
 }
+
+/* ─── Fase 4 (v3.2.20): bahasa baku + dashboard baru ───
+   Kartu atas (#mpTopCards) memakai pola kotak aksi yang sama seperti
+   #r_2 (Hotspot Overview): padding/tengah/hover disalin dari aturan
+   #r_2 .box (nilai sama persis) karena aturan itu dilingkupi #r_2;
+   flex: 1 membuat keempat kartu sama tinggi dalam satu baris. */
+#mpTopCards {
+    margin-bottom: 20px !important;
+}
+#mpTopCards .box {
+    border-radius: var(--radius) !important;
+    padding: 24px 14px !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    border: 1px solid transparent !important;
+    overflow: hidden;
+    height: auto !important;
+    box-sizing: border-box;
+    text-align: center;
+    margin: 4px !important;
+    flex: 1 !important;
+}
+#mpTopCards .box:hover {
+    transform: translateY(-3px);
+}
+#mpTopCards .box a { text-decoration: none !important; }
+

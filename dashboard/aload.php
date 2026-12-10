@@ -89,55 +89,36 @@ include('../lang/'.$langid.'.php');
     $hdd_pct = (isset($resource['free-hdd-space']) && isset($resource['total-hdd-space'])) ? round((($total_hdd - $resource['free-hdd-space']) / $total_hdd) * 100) : '-';
     $free_hdd_bytes = isset($resource['free-hdd-space']) ? formatBytes($resource['free-hdd-space'], 1) : '-';
 
-    if ($livereport == "disable") {
-      $col_class = "col-6";
-    } else {
-      $col_class = "col-4";
-    }
     ?>
     
     <div id="r_1_inner" style="display: contents;">
-      <!-- Card 1: System Resources (CPU & RAM) -->
-      <div class="<?= $col_class ?>">
-        <div class="box bmh-75 box-bordered">
-          <div class="box-group">
-            <div class="box-group-icon icon-cyan"><i class="fa fa-microchip"></i></div>
-            <div class="box-group-area">
-              <div class="stat-title">System Resources</div>
-              <div class="sys-metric">
-                <div class="metric-info">
-                  <span>CPU <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong></span>
-                  <canvas id="cpuSparkline" width="60" height="14"></canvas>
-                </div>
-                <div class="metric-bar"><div class="metric-bar-fill" style="width: <?= is_numeric($cpu_load) ? $cpu_load : 0 ?>%;"></div></div>
-              </div>
-              <div class="sys-metric" style="margin-top: 8px;">
-                <div class="metric-info">
-                  <span>RAM <strong id="memVal" data-val="<?= $mem_pct ?>"><?= $mem_pct ?><?= is_numeric($mem_pct) ? '%' : '' ?></strong></span>
-                  <canvas id="memorySparkline" width="60" height="14"></canvas>
-                </div>
-                <div class="metric-bar"><div class="metric-bar-fill bg-emerald" style="width: <?= is_numeric($mem_pct) ? $mem_pct : 0 ?>%;"></div></div>
-              </div>
-            </div>
-          </div>
+      <div class="mp-card" id="mpRouterStatus">
+        <div class="mp-card-header">
+          <h3><i class="fa fa-microchip"></i> <?= $_system_resources ?></h3>
         </div>
-      </div>
-      <!-- Card 2: Storage & Memory -->
-      <div class="<?= $col_class ?>">
-        <div class="box bmh-75 box-bordered">
-          <div class="box-group">
-            <div class="box-group-icon icon-violet"><i class="fa fa-hdd-o"></i></div>
-            <div class="box-group-area">
-              <div class="stat-title">Storage & Memory</div>
-              <div class="stat-main-val"><?= $free_mem_bytes ?> <span style="font-size:12px;color:#6b7280;font-weight:600;">free RAM</span></div>
-              <div class="sys-metric" style="margin-top: 6px;">
-                <div class="metric-info">
-                  <span>HDD <?= $hdd_pct ?><?= is_numeric($hdd_pct) ? '%' : '' ?></span>
-                  <span style="color:#6b7280;"><?= $free_hdd_bytes ?> free</span>
-                </div>
-                <div class="metric-bar"><div class="metric-bar-fill bg-amber" style="width: <?= is_numeric($hdd_pct) ? $hdd_pct : 0 ?>%;"></div></div>
-              </div>
+        <div class="mp-card-body">
+          <div class="sys-metric">
+            <div class="metric-info">
+              <span>CPU <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong></span>
+              <canvas id="cpuSparkline" width="60" height="14"></canvas>
             </div>
+            <div class="metric-bar"><div class="metric-bar-fill" style="width: <?= is_numeric($cpu_load) ? $cpu_load : 0 ?>%;"></div></div>
+          </div>
+          <div class="sys-metric" style="margin-top: 10px;">
+            <div class="metric-info">
+              <span>RAM <strong id="memVal" data-val="<?= $mem_pct ?>"><?= $mem_pct ?><?= is_numeric($mem_pct) ? '%' : '' ?></strong></span>
+              <canvas id="memorySparkline" width="60" height="14"></canvas>
+            </div>
+            <div class="metric-bar"><div class="metric-bar-fill bg-emerald" style="width: <?= is_numeric($mem_pct) ? $mem_pct : 0 ?>%;"></div></div>
+          </div>
+          <div class="sys-metric" style="margin-top: 14px;">
+            <div class="stat-title" style="margin-bottom: 6px;"><?= $_storage_memory ?></div>
+            <div class="stat-main-val"><?= $free_mem_bytes ?> <span style="font-size:13px;color:var(--text-muted);font-weight:600;"><?= $_free_memory ?></span></div>
+            <div class="metric-info" style="margin-top: 8px;">
+              <span>HDD <?= $hdd_pct ?><?= is_numeric($hdd_pct) ? '%' : '' ?></span>
+              <span style="color:var(--text-muted);"><?= $free_hdd_bytes ?> <?= $_free_hdd ?></span>
+            </div>
+            <div class="metric-bar"><div class="metric-bar-fill bg-amber" style="width: <?= is_numeric($hdd_pct) ? $hdd_pct : 0 ?>%;"></div></div>
           </div>
         </div>
       </div>
@@ -174,7 +155,7 @@ include('../lang/'.$langid.'.php');
     
         <div id="r_2" class="card card-hotspot-panel">
           <div class="card-header">
-            <h3><i class="fa fa-wifi"></i> Hotspot Overview</h3>
+            <h3><i class="fa fa-wifi"></i> <?= $_hotspot_overview ?></h3>
           </div>
           <div class="card-body">
             <div class="row">
@@ -201,7 +182,7 @@ include('../lang/'.$langid.'.php');
                   <a onclick="cancelPage()" href="./?hotspot-user=add&session=<?= $session; ?>">
                     <div class="action-card-icon"><i class="fa fa-user-plus"></i></div>
                     <div class="action-card-val"><i class="fa fa-plus"></i></div>
-                    <div class="action-card-label">Add User</div>
+                    <div class="action-card-label"><?= $_add_user ?></div>
                   </a>
                 </div>
               </div>
@@ -210,7 +191,7 @@ include('../lang/'.$langid.'.php');
                   <a onclick="cancelPage()" href="./?hotspot-user=generate&session=<?= $session; ?>">
                     <div class="action-card-icon"><i class="fa fa-ticket"></i></div>
                     <div class="action-card-val"><i class="fa fa-magic"></i></div>
-                    <div class="action-card-label">Generate</div>
+                    <div class="action-card-label"><?= $_generate ?></div>
                   </a>
                 </div>
               </div>
@@ -320,17 +301,17 @@ include('../lang/'.$langid.'.php');
       
       $status_html = '';
       if (strpos($msg_lower, 'logged in') !== false) {
-          $status_html = '<span class="log-status success"><i class="fa fa-sign-in"></i> Logged In</span>';
+          $status_html = '<span class="log-status success"><i class="fa fa-sign-in"></i> ' . $_logged_in . '</span>';
       } elseif (strpos($msg_lower, 'logged out') !== false) {
-          $status_html = '<span class="log-status danger"><i class="fa fa-sign-out"></i> Logged Out</span>';
+          $status_html = '<span class="log-status danger"><i class="fa fa-sign-out"></i> ' . $_logged_out . '</span>';
       } elseif (strpos($msg_lower, 'trying') !== false || strpos($msg_lower, 'login') !== false) {
           if (strpos($msg_lower, 'failed') !== false) {
-              $status_html = '<span class="log-status warning"><i class="fa fa-warning"></i> Failed</span>';
+              $status_html = '<span class="log-status warning"><i class="fa fa-warning"></i> ' . $_failed . '</span>';
           } else {
-              $status_html = '<span class="log-status info"><i class="fa fa-spinner fa-spin"></i> Trying...</span>';
+              $status_html = '<span class="log-status info"><i class="fa fa-spinner fa-spin"></i> ' . $_trying . '</span>';
           }
       } elseif (strpos($msg_lower, 'timeout') !== false) {
-          $status_html = '<span class="log-status dark"><i class="fa fa-clock-o"></i> Timeout</span>';
+          $status_html = '<span class="log-status dark"><i class="fa fa-clock-o"></i> ' . $_timeout . '</span>';
       } else {
           $status_html = '<span class="log-status default"><i class="fa fa-info-circle"></i> ' . htmlspecialchars($action_msg) . '</span>';
       }
@@ -398,54 +379,35 @@ include('../lang/'.$langid.'.php');
     $hdd_pct = (isset($resource['free-hdd-space']) && isset($resource['total-hdd-space'])) ? round((($total_hdd - $resource['free-hdd-space']) / $total_hdd) * 100) : '-';
     $free_hdd_bytes = isset($resource['free-hdd-space']) ? formatBytes($resource['free-hdd-space'], 1) : '-';
 
-    if ($livereport == "disable") {
-      $col_class = "col-6";
-    } else {
-      $col_class = "col-4";
-    }
     ?>
     <div id="r_1_inner" style="display: contents;">
-      <!-- Card 1: System Resources (CPU & RAM) -->
-      <div class="<?= $col_class ?>">
-        <div class="box bmh-75 box-bordered">
-          <div class="box-group">
-            <div class="box-group-icon icon-cyan"><i class="fa fa-microchip"></i></div>
-            <div class="box-group-area">
-              <div class="stat-title">System Resources</div>
-              <div class="sys-metric">
-                <div class="metric-info">
-                  <span>CPU <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong></span>
-                  <canvas id="cpuSparkline" width="60" height="14"></canvas>
-                </div>
-                <div class="metric-bar"><div class="metric-bar-fill" style="width: <?= is_numeric($cpu_load) ? $cpu_load : 0 ?>%;"></div></div>
-              </div>
-              <div class="sys-metric" style="margin-top: 8px;">
-                <div class="metric-info">
-                  <span>RAM <strong id="memVal" data-val="<?= $mem_pct ?>"><?= $mem_pct ?><?= is_numeric($mem_pct) ? '%' : '' ?></strong></span>
-                  <canvas id="memorySparkline" width="60" height="14"></canvas>
-                </div>
-                <div class="metric-bar"><div class="metric-bar-fill bg-emerald" style="width: <?= is_numeric($mem_pct) ? $mem_pct : 0 ?>%;"></div></div>
-              </div>
-            </div>
-          </div>
+      <div class="mp-card" id="mpRouterStatus">
+        <div class="mp-card-header">
+          <h3><i class="fa fa-microchip"></i> <?= $_system_resources ?></h3>
         </div>
-      </div>
-      <!-- Card 2: Storage & Memory -->
-      <div class="<?= $col_class ?>">
-        <div class="box bmh-75 box-bordered">
-          <div class="box-group">
-            <div class="box-group-icon icon-violet"><i class="fa fa-hdd-o"></i></div>
-            <div class="box-group-area">
-              <div class="stat-title">Storage & Memory</div>
-              <div class="stat-main-val"><?= $free_mem_bytes ?> <span style="font-size:12px;color:#6b7280;font-weight:600;">free RAM</span></div>
-              <div class="sys-metric" style="margin-top: 6px;">
-                <div class="metric-info">
-                  <span>HDD <?= $hdd_pct ?><?= is_numeric($hdd_pct) ? '%' : '' ?></span>
-                  <span style="color:#6b7280;"><?= $free_hdd_bytes ?> free</span>
-                </div>
-                <div class="metric-bar"><div class="metric-bar-fill bg-amber" style="width: <?= is_numeric($hdd_pct) ? $hdd_pct : 0 ?>%;"></div></div>
-              </div>
+        <div class="mp-card-body">
+          <div class="sys-metric">
+            <div class="metric-info">
+              <span>CPU <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong></span>
+              <canvas id="cpuSparkline" width="60" height="14"></canvas>
             </div>
+            <div class="metric-bar"><div class="metric-bar-fill" style="width: <?= is_numeric($cpu_load) ? $cpu_load : 0 ?>%;"></div></div>
+          </div>
+          <div class="sys-metric" style="margin-top: 10px;">
+            <div class="metric-info">
+              <span>RAM <strong id="memVal" data-val="<?= $mem_pct ?>"><?= $mem_pct ?><?= is_numeric($mem_pct) ? '%' : '' ?></strong></span>
+              <canvas id="memorySparkline" width="60" height="14"></canvas>
+            </div>
+            <div class="metric-bar"><div class="metric-bar-fill bg-emerald" style="width: <?= is_numeric($mem_pct) ? $mem_pct : 0 ?>%;"></div></div>
+          </div>
+          <div class="sys-metric" style="margin-top: 14px;">
+            <div class="stat-title" style="margin-bottom: 6px;"><?= $_storage_memory ?></div>
+            <div class="stat-main-val"><?= $free_mem_bytes ?> <span style="font-size:13px;color:var(--text-muted);font-weight:600;"><?= $_free_memory ?></span></div>
+            <div class="metric-info" style="margin-top: 8px;">
+              <span>HDD <?= $hdd_pct ?><?= is_numeric($hdd_pct) ? '%' : '' ?></span>
+              <span style="color:var(--text-muted);"><?= $free_hdd_bytes ?> <?= $_free_hdd ?></span>
+            </div>
+            <div class="metric-bar"><div class="metric-bar-fill bg-amber" style="width: <?= is_numeric($hdd_pct) ? $hdd_pct : 0 ?>%;"></div></div>
           </div>
         </div>
       </div>
@@ -477,7 +439,7 @@ include('../lang/'.$langid.'.php');
     ?>
     <div id="r_2" class="card card-hotspot-panel">
       <div class="card-header">
-        <h3><i class="fa fa-wifi"></i> Hotspot Overview</h3>
+        <h3><i class="fa fa-wifi"></i> <?= $_hotspot_overview ?></h3>
       </div>
       <div class="card-body">
         <div class="row">
@@ -504,7 +466,7 @@ include('../lang/'.$langid.'.php');
               <a onclick="cancelPage()" href="./?hotspot-user=add&session=<?= $session; ?>">
                 <div class="action-card-icon"><i class="fa fa-user-plus"></i></div>
                 <div class="action-card-val"><i class="fa fa-plus"></i></div>
-                <div class="action-card-label">Add User</div>
+                <div class="action-card-label"><?= $_add_user ?></div>
               </a>
             </div>
           </div>
@@ -513,7 +475,7 @@ include('../lang/'.$langid.'.php');
               <a onclick="cancelPage()" href="./?hotspot-user=generate&session=<?= $session; ?>">
                 <div class="action-card-icon"><i class="fa fa-ticket"></i></div>
                 <div class="action-card-val"><i class="fa fa-magic"></i></div>
-                <div class="action-card-label">Generate</div>
+                <div class="action-card-label"><?= $_generate ?></div>
               </a>
             </div>
           </div>
@@ -611,17 +573,17 @@ include('../lang/'.$langid.'.php');
                       
                       $status_html = '';
                       if (strpos($msg_lower, 'logged in') !== false) {
-                          $status_html = '<span class="log-status success"><i class="fa fa-sign-in"></i> Logged In</span>';
+                          $status_html = '<span class="log-status success"><i class="fa fa-sign-in"></i> ' . $_logged_in . '</span>';
                       } elseif (strpos($msg_lower, 'logged out') !== false) {
-                          $status_html = '<span class="log-status danger"><i class="fa fa-sign-out"></i> Logged Out</span>';
+                          $status_html = '<span class="log-status danger"><i class="fa fa-sign-out"></i> ' . $_logged_out . '</span>';
                       } elseif (strpos($msg_lower, 'trying') !== false || strpos($msg_lower, 'login') !== false) {
                           if (strpos($msg_lower, 'failed') !== false) {
-                              $status_html = '<span class="log-status warning"><i class="fa fa-warning"></i> Failed</span>';
+                              $status_html = '<span class="log-status warning"><i class="fa fa-warning"></i> ' . $_failed . '</span>';
                           } else {
-                              $status_html = '<span class="log-status info"><i class="fa fa-spinner fa-spin"></i> Trying...</span>';
+                              $status_html = '<span class="log-status info"><i class="fa fa-spinner fa-spin"></i> ' . $_trying . '</span>';
                           }
                       } elseif (strpos($msg_lower, 'timeout') !== false) {
-                          $status_html = '<span class="log-status dark"><i class="fa fa-clock-o"></i> Timeout</span>';
+                          $status_html = '<span class="log-status dark"><i class="fa fa-clock-o"></i> ' . $_timeout . '</span>';
                       } else {
                           $status_html = '<span class="log-status default"><i class="fa fa-info-circle"></i> ' . htmlspecialchars($action_msg) . '</span>';
                       }
