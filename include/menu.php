@@ -19,6 +19,186 @@ session_start();
 // hide all error
 error_reporting(0);
 
+// ======================================================================
+// Fase 1 — Layout bersama + sidebar stabil.
+// Satu definisi menu berbasis data ($MP_MENU) + satu penentu menu aktif
+// (mp_menu_active()) + satu loop render untuk SEMUA konteks. Sebelum fase
+// ini ada dua cabang (admin vs router) sehingga menu hilang-muncul
+// menurut halaman — mis. menu router tidak tampil dari halaman Billing.
+//
+// Aturan yang dipertahankan dari menu lama:
+//  - SEMUA URL disalin persis dari menu lama — tidak ada URL baru, tidak
+//    ada URL yang dihapus (rute tetap hidup meski tidak lagi tertaut).
+//  - Aturan active state disalin dari rantai elseif lama (baris 28-163
+//    sebelum fase ini) dengan urutan yang sama — pertama cocok menang —
+//    hanya keluarannya yang berubah: dulu ~30 variabel $s* tersebar,
+//    kini satu kunci aktif ($mp_active_key).
+//  - Kelas CSS/JS dipertahankan: dropdown-btn / dropdown-container /
+//    menu-open / active / connect / slang / theme-toggle-btn / #timer.
+//  - Fungsi JS di js/mikhmon.js tidak diubah (connect, stheme, notify,
+//    idleTimer, postpage); yang berubah hanya selector pengikat di blok
+//    <script> file ini (lihat catatan di sana).
+// ======================================================================
+
+// --- Penentu menu aktif: salinan rantai elseif lama, keluaran satu kunci.
+// $c berisi variabel pemanggil yang sudah dibersihkan (lihat $mp_ctx).
+// Mengembalikan kunci item $MP_MENU yang aktif, atau '' bila tidak ada.
+function mp_menu_active($c) {
+  if ($c['hotspot'] == "dashboard" || substr(end(explode("/", $c['url'])), 0, 8) == "?session") {
+    return 'home';
+  } elseif ($c['hotspot'] == "quick-print" || $c['hotspot'] == "list-quick-print") {
+    return 'quickprint';
+  } elseif ($c['hotspot'] == "users" || $c['userbyprofile'] != "" || $c['hotspot'] == "export-users" || $c['removehotspotuserbycomment'] != "" || $c['removehotspotuser'] != "" || $c['removehotspotusers'] != "" || !empty($c['disablehotspotuser']) || $c['enablehotspotuser'] != "") {
+    return 'users-list';
+  } elseif ($c['hotspotuser'] == "add") {
+    return 'add-user';
+  } elseif ($c['hotspotuser'] == "generate") {
+    return 'generate-user';
+  } elseif ($c['userbyname'] != "" || $c['resethotspotuser'] != "") {
+    return 'users';
+  } elseif ($c['hotspot'] == "user-profiles") {
+    return 'profiles-list';
+  } elseif ($c['hotspot'] == "active" || $c['removeuseractive'] != "") {
+    return 'active';
+  } elseif ($c['hotspot'] == "hosts" || $c['hotspot'] == "hostp" || $c['hotspot'] == "hosta" || $c['removehost'] != "") {
+    return 'hosts';
+  } elseif ($c['hotspot'] == "dhcp-leases") {
+    return 'dhcp';
+  } elseif ($c['minterface'] == "traffic-monitor") {
+    return 'traffic';
+  } elseif ($c['hotspot'] == "ipbinding" || $c['hotspot'] == "binding" || $c['removeipbinding'] != "" || $c['enableipbinding'] != "" || $c['disableipbinding'] != "") {
+    return 'ipbinding';
+  } elseif ($c['hotspot'] == "template-editor") {
+    return 'template-editor';
+  } elseif ($c['hotspot'] == "uplogo") {
+    return 'uplogo';
+  } elseif ($c['hotspot'] == "cookies" || $c['removecookie'] != "") {
+    return 'cookies';
+  } elseif ($c['hotspot'] == "log") {
+    return 'hotspot-log';
+  } elseif ($c['report'] == "userlog") {
+    return 'user-log';
+  } elseif ($c['ppp'] == "secrets" || $c['ppp'] == "addsecret" || $c['enablesecr'] != "" || $c['disablesecr'] != "" || $c['removesecr'] != "" || $c['secretbyname'] != "") {
+    return 'ppp-secrets';
+  } elseif ($c['ppp'] == "profiles" || $c['removepprofile'] != "" || $c['ppp'] == "add-profile" || $c['ppp'] == "edit-profile") {
+    return 'ppp-profiles';
+  } elseif ($c['ppp'] == "active" || $c['removepactive'] != "") {
+    return 'ppp-active';
+  } elseif ($c['sys'] == "scheduler" || $c['enablesch'] != "" || $c['disablesch'] != "" || $c['removesch'] != "") {
+    return 'scheduler';
+  } elseif ($c['report'] == "selling" || $c['report'] == "resume-report") {
+    return 'selling';
+  } elseif ($c['userprofile'] == "add") {
+    return 'add-profile';
+  } elseif ($c['userprofilebyname'] != "") {
+    return 'profiles';
+  } elseif ($c['hotspot'] == "users-by-profile") {
+    return 'vouchers';
+  } elseif ($c['userbyname'] != "") {
+    return 'users';
+  } elseif ($c['hotspot'] == "about") {
+    return 'about';
+  } elseif ($c['id'] == "sessions" || $c['id'] == "remove" || $c['router'] == "new") {
+    return 'admin-settings';
+  } elseif ($c['id'] == "settings" && $c['session'] == "new") {
+    return 'add-router';
+  } elseif ($c['id'] == "settings" || $c['id'] == "connect") {
+    return 'session-settings';
+  } elseif ($c['id'] == "about") {
+    return 'about';
+  } elseif ($c['id'] == "uplogo") {
+    return 'uplogo';
+  } elseif ($c['id'] == "editor") {
+    return 'template-editor';
+  } elseif ($c['id'] == "pending-transactions") {
+    return 'billing';
+  }
+  return '';
+}
+
+// --- Apakah kunci $key ada di dalam $items (termasuk anak bertingkat)?
+function mp_menu_has_key($items, $key) {
+  if (!is_array($items)) return false;
+  foreach ($items as $item) {
+    if (isset($item['key']) && $item['key'] === $key) return true;
+    if (!empty($item['children']) && mp_menu_has_key($item['children'], $key)) return true;
+  }
+  return false;
+}
+
+// --- Apakah satu item daun aktif? (tab Billing punya aturan sendiri:
+// grup aktif bila di halaman Billing, tab aktif bila $_GET['tab'] cocok;
+// tanpa tab, tab Pending yang aktif — sama seperti menu lama.)
+function mp_menu_leaf_active($item, $active_key, $is_billing, $billing_tab) {
+  if (isset($item['tab'])) {
+    if (!$is_billing) return false;
+    if ($item['tab'] === 'tab-pending') {
+      return ($billing_tab === 'tab-pending' || $billing_tab === '');
+    }
+    return ($billing_tab === $item['tab']);
+  }
+  return (isset($item['key']) && $item['key'] === $active_key);
+}
+
+// --- Apakah satu grup dropdown aktif/terbuka?
+function mp_menu_group_active($group, $active_key) {
+  if (isset($group['key']) && $group['key'] === $active_key) return true;
+  return mp_menu_has_key(isset($group['items']) ? $group['items'] : array(), $active_key);
+}
+
+// --- Render satu daftar item (dipakai untuk grup datar maupun isi dropdown).
+function mp_menu_render_items($items, $active_key, $is_billing, $billing_tab) {
+  foreach ($items as $item) {
+    if (!empty($item['children'])) {
+      $open = (isset($item['key']) && $item['key'] === $active_key) || mp_menu_has_key($item['children'], $active_key);
+      $btn_cls = $open ? 'active' : '';
+      $cont_cls = $open ? 'menu-open' : '';
+      echo '<div class="dropdown-btn ' . $btn_cls . '"><i class="fa ' . $item['icon'] . '"></i> ' . $item['label'] . ' <i class="fa fa-caret-down"></i></div>' . "\n";
+      echo '<div class="dropdown-container ' . $cont_cls . '">' . "\n";
+      mp_menu_render_items($item['children'], $active_key, $is_billing, $billing_tab);
+      echo '</div>' . "\n";
+    } else {
+      $active = mp_menu_leaf_active($item, $active_key, $is_billing, $billing_tab) ? 'active' : '';
+      $target = !empty($item['target']) ? ' target="' . $item['target'] . '"' : '';
+      if ($item['cls'] === 'menu') {
+        $cls = 'menu' . ($active !== '' ? ' active' : '');
+      } elseif ($item['cls'] === 'bare') {
+        $cls = $active;
+      } else {
+        $cls = '';
+      }
+      echo '<a href="' . $item['url'] . '"' . $target . ' class="' . $cls . '"><i class="fa ' . $item['icon'] . '"></i> ' . $item['label'] . '</a>' . "\n";
+    }
+  }
+}
+
+// --- Render seluruh sidebar dari $MP_MENU.
+function mp_menu_render_sidebar($groups, $active_key, $is_billing, $billing_tab) {
+  if (!is_array($groups)) return;
+  foreach ($groups as $group) {
+    if (isset($group['label'])) {
+      $open = mp_menu_group_active($group, $active_key);
+      $btn_cls = $open ? 'active' : '';
+      $cont_cls = $open ? 'menu-open' : '';
+      echo '<div class="dropdown-btn ' . $btn_cls . '"><i class="fa ' . $group['icon'] . '"></i> ' . $group['label'] . ' <i class="fa fa-caret-down"></i></div>' . "\n";
+      echo '<div class="dropdown-container ' . $cont_cls . '">' . "\n";
+      mp_menu_render_items($group['items'], $active_key, $is_billing, $billing_tab);
+      echo '</div>' . "\n";
+    } else {
+      mp_menu_render_items($group['items'], $active_key, $is_billing, $billing_tab);
+    }
+  }
+}
+
+// Nilai awal (dipakai juga bila sesi tidak ada — halaman tetap me-render
+// seperti sebelumnya, pengalihan login sudah dikirim lewat header).
+$MP_MENU = array();
+$mp_active_key = '';
+$mpage = '';
+$mp_is_billing = false;
+$mp_billing_tab = '';
+$mp_sidebar_title = '';
+
 if (!isset($_SESSION["mikhmon"])) {
   header("Location:../admin.php?id=login");
 } else {
@@ -26,139 +206,187 @@ if (!isset($_SESSION["mikhmon"])) {
   include ('./include/version.php');
 
   $btnmenuactive = "font-weight: bold;background-color: #f9f9f9; color: #000000";
-  if ($hotspot == "dashboard" || substr(end(explode("/", $url)), 0, 8) == "?session") {
-    $shome = "active";
-    $mpage = $_dashboard;
-  } elseif ($hotspot == "quick-print" || $hotspot == "list-quick-print") {
-    $squick = "active";
-    $mpage = $_quick_print;   
-  } elseif ($hotspot == "users" || $userbyprofile != "" || $hotspot == "export-users" || $removehotspotuserbycomment != "" || $removehotspotuser != "" || $removehotspotusers != "" || $disablehotspotuser || $enablehotspotuser != "") {
-    $susersl = "active";
-    $susers = "active";
-    $mpage = $_users;
-    $umenu = "menu-open";
-  } elseif ($hotspotuser == "add") {
-    $sadduser = "active";
-    $mpage = $_users;
-    $susers = "active";
-    $umenu = "menu-open";
-  } elseif ($hotspotuser == "generate") {
-    $sgenuser = "active";
-    $mpage = $_users;
-    $susers = "active";
-    $umenu = "menu-open";
-  } elseif ($userbyname != ""  || $resethotspotuser != "") {
-    $susers = "active";
-    $mpage = $_users;
-    $umenu = "menu-open";
-  } elseif ($hotspot == "user-profiles") {
-    $suserprofiles = "active";
-    $suserprof = "active";
-    $mpage = $_user_profile;
-    $upmenu = "menu-open";
-  } elseif ($hotspot == "active" || $removeuseractive != "") {
-    $sactive = "active";
-    $mpage = $_hotspot_active;
-    $hamenu = "menu-open";
-  } elseif ($hotspot == "hosts" || $hotspot == "hostp" || $hotspot == "hosta" || $removehost != "") {
-    $shosts = "active";
-    $mpage = $_hosts;
-    $hmenu = "menu-open";
-  } elseif ($hotspot == "dhcp-leases") {
-    $slease = "active";
-    $mpage = $_dhcp_leases;
-  } elseif ($minterface == "traffic-monitor") {
-    $strafficmonitor = "active";
-    $mpage = $_traffic_monitor;  
-  } elseif ($hotspot == "ipbinding" || $hotspot == "binding" || $removeipbinding != "" || $enableipbinding != "" || $disableipbinding != "") {
-    $sipbind = "active";
-    $mpage = $_ip_bindings;
-    $ibmenu = "menu-open";
-  } elseif ($hotspot == "template-editor") {
-    $ssett = "active";
-    $teditor = "active";
-    $mpage = $_template_editor;
-    $settmenu = "menu-open";
-  } elseif ($hotspot == "uplogo") {
-    $ssett = "active";
-    $uplogo = "active";
-    $mpage = $_upload_logo;
-    $settmenu = "menu-open";
-  } elseif ($hotspot == "cookies" || $removecookie != "") {
-    $scookies = "active";
-    $mpage = $_hotspot_cookies;
-    $cmenu = "menu-open";
-  } elseif ($hotspot == "log") {
-    $log = "active";
-    $slog = "active";
-    $mpage = $_hotspot_log;
-    $lmenu = "menu-open";
-  } elseif ($report == "userlog") {
-    $log = "active";
-    $sulog = "active";
-    $mpage = $_user_log;
-    $lmenu = "menu-open";
-  } elseif ($ppp == "secrets" || $ppp == "addsecret" || $enablesecr != "" || $disablesecr != "" || $removesecr != "" || $secretbyname != "") {
-    $mppp = "active";
-    $ssecrets = "active";
-    $mpage = $_ppp_secrets;
-    $pppmenu = "menu-open";
-  } elseif ($ppp == "profiles" || $removepprofile != "" || $ppp == "add-profile" || $ppp == "edit-profile"  ) {
-    $mppp = "active";
-    $spprofile = "active";
-    $mpage = $_ppp_profiles;
-    $pppmenu = "menu-open";
-  } elseif ($ppp == "active" || $removepactive != "") {
-    $mppp = "active";
-    $spactive = "active";
-    $mpage = $_ppp_active;
-    $pppmenu = "menu-open";
-  } elseif ($sys == "scheduler" || $enablesch != "" || $disablesch != "" || $removesch != "") {
-    $sysmenu = "active";
-    $ssch = "active";
-    $mpage = $_system_scheduler;
-    $schmenu = "menu-open";
-  } elseif ($report == "selling" || $report == "resume-report") {
-    $sselling = "active";
-    $mpage = $_report;
-  } elseif ($userprofile == "add") {
-    $suserprof = "active";
-    $sadduserprof = "active";
-    $mpage = $_user_profile;
-    $upmenu = "menu-open";
-  } elseif ($userprofilebyname != "") {
-    $suserprof = "active";
-    $mpage = $_user_profile;
-    $upmenu = "menu-open";
-  } elseif ($hotspot == "users-by-profile") {
-    $susersbp = "active";
-    $mpage = $_vouchers;
-  } elseif ($userbyname != "") {
-    $mpage = $_users;
-    $susers = "active";
-  } elseif ($hotspot == "about") {
-    $mpage = $_about;
-    $sabout = "active";
-  } elseif ($id == "sessions" || $id == "remove" || $router == "new") {
-    $ssesslist = "active";
-    $mpage = $_admin_settings;
-  } elseif ($id == "settings" && $session == "new") {
-    $snsettings = "active";
-    $mpage = $_add_router;
-  } elseif ($id == "settings" || $id == "connect") {
-    $ssettings = "active";
-    $mpage = $_session_settings;
-  } elseif ($id == "about") {
-    $sabout = "active";
-    $mpage = $_about;
-  } elseif ($id == "uplogo") {
-    $suplogo = "active";
-    $mpage = $_upload_logo;
-  } elseif ($id == "editor") {
-    $seditor = "active";
-    $mpage = $_template_editor;
-  } elseif ($id == "pending-transactions") {
-    $mpage = "MikhPay Billing";
+
+  // --- Definisi menu berbasis data: grup + item (key, label, icon, url).
+  // 'cls': 'menu' = tautan biasa (class="menu ..."), 'bare' = tautan di
+  // dalam dropdown (class hanya "active"/kosong, seperti menu lama),
+  // '' = tanpa kelas aktif (tautan Reboot/Shutdown, seperti menu lama).
+  // 'tab': hanya untuk tab Billing — aturan aktifnya memakai $_GET['tab'].
+  // URL disalin persis dari menu lama. Dua pengecualian yang disengaja:
+  //  - Dasbor memakai tautan biasa ./?session=... (bukan tautan .connect
+  //    cabang admin lama — pendaratan login sudah langsung ke sana, dan
+  //    index.php menyambung ke router di tiap muat halaman).
+  //  - Tentang memakai ./admin.php?id=about (bukan ./?hotspot=about&...)
+  //    agar tetap bisa dibuka dari konteks admin tanpa sesi router.
+  // Unggah Logo / Ubah Templat memakai rute index.php (.?hotspot=...)
+  // seperti cabang router lama; rute admin.php (id=uplogo/id=editor)
+  // tetap hidup dan memetakan ke item yang sama (lihat mp_menu_active).
+  $MP_MENU = array(
+    array('items' => array(
+      array('key' => 'home', 'label' => $_dashboard, 'icon' => 'fa-dashboard', 'url' => './?session=' . $session, 'cls' => 'menu'),
+    )),
+    array('label' => 'Hotspot', 'icon' => 'fa-wifi', 'items' => array(
+      array('key' => 'users', 'label' => $_users, 'icon' => 'fa-users', 'children' => array(
+        array('key' => 'users-list', 'label' => $_user_list, 'icon' => 'fa-list', 'url' => './?hotspot=users&profile=all&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'add-user', 'label' => $_add_user, 'icon' => 'fa-user-plus', 'url' => './?hotspot-user=add&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'generate-user', 'label' => $_generate, 'icon' => 'fa-user-plus', 'url' => './?hotspot-user=generate&session=' . $session, 'cls' => 'bare'),
+      )),
+      array('key' => 'profiles', 'label' => $_user_profile, 'icon' => 'fa-pie-chart', 'children' => array(
+        array('key' => 'profiles-list', 'label' => $_user_profile_list, 'icon' => 'fa-list', 'url' => './?hotspot=user-profiles&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'add-profile', 'label' => $_add_user_profile, 'icon' => 'fa-plus-square', 'url' => './?user-profile=add&session=' . $session, 'cls' => 'bare'),
+      )),
+      array('key' => 'active', 'label' => $_hotspot_active, 'icon' => 'fa-wifi', 'url' => './?hotspot=active&session=' . $session, 'cls' => 'menu'),
+      array('key' => 'hosts', 'label' => $_hosts, 'icon' => 'fa-laptop', 'url' => './?hotspot=hosts&session=' . $session, 'cls' => 'menu'),
+      array('key' => 'ipbinding', 'label' => $_ip_bindings, 'icon' => 'fa-address-book', 'url' => './?hotspot=ipbinding&session=' . $session, 'cls' => 'menu'),
+      array('key' => 'cookies', 'label' => $_hotspot_cookies, 'icon' => 'fa-hourglass', 'url' => './?hotspot=cookies&session=' . $session, 'cls' => 'menu'),
+    )),
+    array('items' => array(
+      array('key' => 'quickprint', 'label' => $_quick_print, 'icon' => 'fa-print', 'url' => './?hotspot=quick-print&session=' . $session, 'cls' => 'menu'),
+    )),
+    array('items' => array(
+      array('key' => 'vouchers', 'label' => $_vouchers, 'icon' => 'fa-ticket', 'url' => './?hotspot=users-by-profile&session=' . $session, 'cls' => 'menu'),
+    )),
+    array('label' => $_log, 'icon' => 'fa-align-justify', 'items' => array(
+      array('key' => 'hotspot-log', 'label' => $_hotspot_log, 'icon' => 'fa-wifi', 'url' => './?hotspot=log&session=' . $session, 'cls' => 'bare'),
+      array('key' => 'user-log', 'label' => $_user_log, 'icon' => 'fa-users', 'url' => './?report=userlog&idbl=' . strtolower(date("M")) . date("Y") . '&session=' . $session, 'cls' => 'bare'),
+    )),
+    array('label' => $_system, 'icon' => 'fa-gear', 'items' => array(
+      array('key' => 'scheduler', 'label' => $_system_scheduler, 'icon' => 'fa-clock-o', 'url' => './?system=scheduler&session=' . $session, 'cls' => 'bare'),
+      array('key' => 'reboot', 'label' => $_system_reboot, 'icon' => 'fa-power-off', 'url' => './admin.php?id=reboot&session=' . $session, 'cls' => ''),
+      array('key' => 'shutdown', 'label' => $_system_off, 'icon' => 'fa-power-off', 'url' => './admin.php?id=shutdown&session=' . $session, 'cls' => ''),
+    )),
+    array('items' => array(
+      array('key' => 'dhcp', 'label' => $_dhcp_leases, 'icon' => 'fa-sitemap', 'url' => './?hotspot=dhcp-leases&session=' . $session, 'cls' => 'menu'),
+    )),
+    array('items' => array(
+      array('key' => 'traffic', 'label' => $_traffic_monitor, 'icon' => 'fa-area-chart', 'url' => './?interface=traffic-monitor&session=' . $session, 'cls' => 'menu'),
+    )),
+    array('items' => array(
+      array('key' => 'selling', 'label' => $_report, 'icon' => 'fa-money', 'url' => './?report=selling&idbl=' . strtolower(date("M")) . date("Y") . '&session=' . $session, 'cls' => 'menu'),
+    )),
+    // MikhPay Billing — hotfix regresi GoPay 2026-12-10: grup ini wajib
+    // ada di sidebar (dulu hanya di cabang admin; login yang mendarat di
+    // dasbor router tidak bisa mencapai GoPay Merchant). Kini satu definisi
+    // untuk semua konteks, dengan keenam tab yang sama persis.
+    array('key' => 'billing', 'label' => 'MikhPay Billing', 'icon' => 'fa-credit-card', 'items' => array(
+      array('key' => 'tab-pending', 'tab' => 'tab-pending', 'label' => ($langid == 'id') ? 'Antrean Tertunda' : 'Pending Queue', 'icon' => 'fa-clock-o', 'url' => './admin.php?id=pending-transactions&tab=tab-pending', 'cls' => 'bare'),
+      array('key' => 'tab-analytics', 'tab' => 'tab-analytics', 'label' => ($langid == 'id') ? 'Analitik Penjualan' : 'Sales Analytics', 'icon' => 'fa-line-chart', 'url' => './admin.php?id=pending-transactions&tab=tab-analytics', 'cls' => 'bare'),
+      array('key' => 'tab-history', 'tab' => 'tab-history', 'label' => ($langid == 'id') ? 'Riwayat Transaksi' : 'Transaction History', 'icon' => 'fa-history', 'url' => './admin.php?id=pending-transactions&tab=tab-history', 'cls' => 'bare'),
+      array('key' => 'tab-logs', 'tab' => 'tab-logs', 'label' => 'Log Aktivitas', 'icon' => 'fa-terminal', 'url' => './admin.php?id=pending-transactions&tab=tab-logs', 'cls' => 'bare'),
+      array('key' => 'tab-gopay', 'tab' => 'tab-gopay', 'label' => 'GoPay Merchant', 'icon' => 'fa-qrcode', 'url' => './admin.php?id=pending-transactions&tab=tab-gopay', 'cls' => 'bare'),
+      array('key' => 'tab-settings', 'tab' => 'tab-settings', 'label' => ($langid == 'id') ? 'Pengaturan & Backup' : 'Settings & Backup', 'icon' => 'fa-sliders', 'url' => './admin.php?id=pending-transactions&tab=tab-settings', 'cls' => 'bare'),
+    )),
+    array('label' => $_settings, 'icon' => 'fa-gear', 'items' => array(
+      array('key' => 'session-settings', 'label' => $_session_settings, 'icon' => 'fa-gear', 'url' => './admin.php?id=settings&session=' . $session, 'cls' => 'menu'),
+      array('key' => 'admin-settings', 'label' => $_admin_settings, 'icon' => 'fa-gear', 'url' => './admin.php?id=sessions', 'cls' => 'menu'),
+      array('key' => 'uplogo', 'label' => $_upload_logo, 'icon' => 'fa-upload', 'url' => './?hotspot=uplogo&session=' . $session, 'cls' => 'menu'),
+      array('key' => 'template-editor', 'label' => $_template_editor, 'icon' => 'fa-edit', 'url' => './?hotspot=template-editor&template=default&session=' . $session, 'cls' => 'menu'),
+    )),
+    array('items' => array(
+      array('key' => 'add-router', 'label' => $_add_router, 'icon' => 'fa-plus', 'url' => './admin.php?id=settings&router=new-' . rand(1111, 9999), 'cls' => 'menu'),
+    )),
+    array('items' => array(
+      array('key' => 'portal', 'label' => ($langid == 'id') ? 'Lihat Portal Voucher' : 'Customer Portal', 'icon' => 'fa-external-link', 'url' => './index.php?portal=1' . (!empty($session) ? '&session=' . urlencode($session) : ''), 'cls' => 'menu', 'target' => '_blank'),
+    )),
+    array('items' => array(
+      array('key' => 'about', 'label' => $_about, 'icon' => 'fa-info-circle', 'url' => './admin.php?id=about', 'cls' => 'menu'),
+    )),
+  );
+
+  // --- Konteks untuk mp_menu_active(): variabel pemanggil (isset = aman
+  // di kedua konteks: index.php tidak mendefinisikan $id/$router, dan
+  // admin.php tidak mendefinisikan $hotspot/$report/dst).
+  $mp_ctx = array(
+    'hotspot' => isset($hotspot) ? $hotspot : '',
+    'hotspotuser' => isset($hotspotuser) ? $hotspotuser : '',
+    'userbyname' => isset($userbyname) ? $userbyname : '',
+    'userbyprofile' => isset($userbyprofile) ? $userbyprofile : '',
+    'userprofile' => isset($userprofile) ? $userprofile : '',
+    'userprofilebyname' => isset($userprofilebyname) ? $userprofilebyname : '',
+    'removeuseractive' => isset($removeuseractive) ? $removeuseractive : '',
+    'removehost' => isset($removehost) ? $removehost : '',
+    'removecookie' => isset($removecookie) ? $removecookie : '',
+    'removeipbinding' => isset($removeipbinding) ? $removeipbinding : '',
+    'removehotspotuser' => isset($removehotspotuser) ? $removehotspotuser : '',
+    'removehotspotusers' => isset($removehotspotusers) ? $removehotspotusers : '',
+    'removehotspotuserbycomment' => isset($removehotspotuserbycomment) ? $removehotspotuserbycomment : '',
+    'enablehotspotuser' => isset($enablehotspotuser) ? $enablehotspotuser : '',
+    'disablehotspotuser' => isset($disablehotspotuser) ? $disablehotspotuser : '',
+    'enableipbinding' => isset($enableipbinding) ? $enableipbinding : '',
+    'disableipbinding' => isset($disableipbinding) ? $disableipbinding : '',
+    'resethotspotuser' => isset($resethotspotuser) ? $resethotspotuser : '',
+    'enablesch' => isset($enablesch) ? $enablesch : '',
+    'disablesch' => isset($disablesch) ? $disablesch : '',
+    'removesch' => isset($removesch) ? $removesch : '',
+    'enablesecr' => isset($enablesecr) ? $enablesecr : '',
+    'disablesecr' => isset($disablesecr) ? $disablesecr : '',
+    'removesecr' => isset($removesecr) ? $removesecr : '',
+    'secretbyname' => isset($secretbyname) ? $secretbyname : '',
+    'removepprofile' => isset($removepprofile) ? $removepprofile : '',
+    'removepactive' => isset($removepactive) ? $removepactive : '',
+    'ppp' => isset($ppp) ? $ppp : '',
+    'sys' => isset($sys) ? $sys : '',
+    'report' => isset($report) ? $report : '',
+    'minterface' => isset($minterface) ? $minterface : '',
+    'id' => isset($id) ? $id : '',
+    'router' => isset($router) ? $router : '',
+    'session' => isset($session) ? $session : '',
+    'url' => isset($url) ? $url : '',
+  );
+
+  $mp_active_key = mp_menu_active($mp_ctx);
+
+  // --- Judul halaman di navbar (#cpage): sama seperti rantai lama.
+  // Kunci tanpa item menu (ppp-*) tetap mengatur judul, tanpa highlight.
+  $mp_titles = array(
+    'home' => $_dashboard,
+    'quickprint' => $_quick_print,
+    'users-list' => $_users,
+    'add-user' => $_users,
+    'generate-user' => $_users,
+    'users' => $_users,
+    'profiles-list' => $_user_profile,
+    'add-profile' => $_user_profile,
+    'profiles' => $_user_profile,
+    'active' => $_hotspot_active,
+    'hosts' => $_hosts,
+    'dhcp' => $_dhcp_leases,
+    'traffic' => $_traffic_monitor,
+    'ipbinding' => $_ip_bindings,
+    'template-editor' => $_template_editor,
+    'uplogo' => $_upload_logo,
+    'cookies' => $_hotspot_cookies,
+    'hotspot-log' => $_hotspot_log,
+    'user-log' => $_user_log,
+    'ppp-secrets' => $_ppp_secrets,
+    'ppp-profiles' => $_ppp_profiles,
+    'ppp-active' => $_ppp_active,
+    'scheduler' => $_system_scheduler,
+    'selling' => $_report,
+    'vouchers' => $_vouchers,
+    'about' => $_about,
+    'admin-settings' => $_admin_settings,
+    'add-router' => $_add_router,
+    'session-settings' => $_session_settings,
+    'billing' => 'MikhPay Billing',
+  );
+  $mpage = isset($mp_titles[$mp_active_key]) ? $mp_titles[$mp_active_key] : '';
+
+  // --- Konteks Billing untuk aturan aktif tab.
+  $mp_is_billing = ($mp_active_key === 'billing');
+  $mp_billing_tab = isset($_GET['tab']) ? $_GET['tab'] : '';
+
+  // --- Judul header sidebar: identitas router bila ada, bila tidak nama
+  // sesi (konteks admin); kosong bila keduanya kosong (mis. daftar sesi)
+  // sehingga header tidak tampil — seperti cabang admin lama.
+  // Sengaja TANPA id="MikhmonSession": id itu dipakai trafficmonitor.php
+  // untuk membaca <option> pemilih sesi di navbar; duplikat id di <h3>
+  // akan merusaknya.
+  $mp_sidebar_title = '';
+  if (!empty($identity)) {
+    $mp_sidebar_title = $identity;
+  } elseif (!empty($session)) {
+    $mp_sidebar_title = $session;
   }
 }
 
@@ -169,94 +397,6 @@ if($idleto != "disable"){
 }
 ?>
 <span style="display:none;" id="idto"><?= $idleto ;?></span>
-
-
-<?php if ($id != "") { ?>
-
-<div id="navbar" class="navbar">
-  <div class="navbar-left">
-    <a id="brand" class="text-center" href="javascript:void(0)">MikhPay</a>
-
-<a id="openNav" class="navbar-hover" href="javascript:void(0)"><i class="fa fa-bars"></i></a>
-<a id="closeNav" class="navbar-hover" href="javascript:void(0)"><i class="fa fa-bars"></i></a>
-<a id="cpage" class="navbar-left" href="javascript:void(0)"><?= $mpage; ?></a>
-</div>
- <div class="navbar-right">
-  <a title="Idle Timeout" style="<?= $didleto; ?>"><span style="width:70px;" class="pd-5 radius-3"><i class="fa fa-clock-o mr-1"></i>  <span class="mr-1" id="timer"></span></span></a>
-  <a href="javascript:void(0)" title="Toggle Theme" class="theme-toggle-btn navbar-hover" style="float: right; padding: 14px 16px; color: #f2f2f2; display: inline-block; text-align: center; transition: 0.3s;">
-    <i class="fa <?= ($theme === 'dark') ? 'fa-sun-o' : 'fa-moon-o' ?>" style="font-size: 16px;"></i>
-  </a>
-  <select class="slang ses text-right mr-t-10 pd-5">
-    <option> <?= $language ?></option>
-    <?php 
-      $fileList = glob('lang/*');
-      foreach($fileList as $filename){
-        if(is_file($filename)){
-          $filename = substr(explode("/",$filename)[1],0,-4);
-          if($filename == "isocodelang"){}else{
-            echo '<option value="'.$url.'&setlang=' . $filename . '">'. $isocodelang[$filename]. '</option>'; 
-         }   
-        }
-      }
-    ?>
-  </select>
-  <a id="logout" href="./admin.php?id=logout" ><i class="fa fa-sign-out mr-1"></i> <?= $_logout ?></a>
-</div>
-</div>
-
-<div id="sidenav" class="sidenav">
-<?php if (($id == "settings" && $session == "new") || $id == "settings" && $router == "new") {
-}else if ($id == "settings" || $id == "editor"|| $id == "uplogo" || $id == "connect"){
-?>  
-  <div class="menu text-center align-middle card-header" style="border-radius:0;"><h3 id="MikhmonSession"><?= $session; ?></h3></div>
-  <a class="connect menu <?= $shome; ?>" id="<?= $session; ?>&c=settings"><i class='fa fa-tachometer'></i> <?= $_dashboard ?></a>
-  <a  href="./admin.php?id=settings&session=<?= $session; ?>" class="menu <?= $ssettings; ?>" title="Mikhmon Settings"><i class='fa fa-gear'></i> <?= $_session_settings ?></a>
-  <a href="./admin.php?id=uplogo&session=<?= $session; ?>" class="menu <?= $suplogo; ?>"><i class="fa fa-upload "></i> <?= $_upload_logo ?></a>
-  <a href="./admin.php?id=editor&template=default&session=<?= $session; ?>" class="menu <?= $seditor; ?>"><i class="fa fa-edit"></i> <?= $_template_editor ?></a>
-  <div class="menu spa"></div>
-<?php 
-} ?>  
-  <a href="./admin.php?id=sessions" class="menu <?= $ssesslist; ?>"><i class="fa fa-gear"></i> <?= $_admin_settings ?></a>
-  <div class="dropdown-btn <?= ($id == 'pending-transactions') ? 'active' : ''; ?>"><i class="fa fa-credit-card"></i> MikhPay Billing
-    <i class="fa fa-caret-down"></i>
-  </div>
-  <div class="dropdown-container <?= ($id == 'pending-transactions') ? 'menu-open' : ''; ?>">
-    <a href="./admin.php?id=pending-transactions&tab=tab-pending" class="<?= ($id == 'pending-transactions' && ($_GET['tab'] == 'tab-pending' || empty($_GET['tab']))) ? 'active' : ''; ?>"><i class="fa fa-clock-o"></i> <?= ($langid == 'id') ? 'Antrean Tertunda' : 'Pending Queue' ?></a>
-    <a href="./admin.php?id=pending-transactions&tab=tab-analytics" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-analytics') ? 'active' : ''; ?>"><i class="fa fa-line-chart"></i> <?= ($langid == 'id') ? 'Analitik Penjualan' : 'Sales Analytics' ?></a>
-    <a href="./admin.php?id=pending-transactions&tab=tab-history" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-history') ? 'active' : ''; ?>"><i class="fa fa-history"></i> <?= ($langid == 'id') ? 'Riwayat Transaksi' : 'Transaction History' ?></a>
-    <a href="./admin.php?id=pending-transactions&tab=tab-logs" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-logs') ? 'active' : ''; ?>"><i class="fa fa-terminal"></i> Log Aktivitas</a>
-    <a href="./admin.php?id=pending-transactions&tab=tab-gopay" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-gopay') ? 'active' : ''; ?>"><i class="fa fa-qrcode"></i> GoPay Merchant</a>
-    <a href="./admin.php?id=pending-transactions&tab=tab-settings" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-settings') ? 'active' : ''; ?>"><i class="fa fa-sliders"></i> <?= ($langid == 'id') ? 'Pengaturan & Backup' : 'Settings & Backup' ?></a>
-  </div>
-  <a href="./admin.php?id=settings&router=new-<?= rand(1111,9999) ?>" class="menu <?= $snsettings ?>"><i class="fa fa-plus"></i> <?= $_add_router ?></a>
-  <a href="./index.php?portal=1<?= !empty($session) ? '&session=' . urlencode($session) : '' ?>" target="_blank" class="menu"><i class="fa fa-external-link"></i> <?= ($langid == 'id') ? 'Lihat Portal Voucher' : 'Customer Portal' ?></a>
-  <a href="./admin.php?id=about" class="menu <?= $sabout; ?>"><i class="fa fa-info-circle"></i> <?= $_about ?></a>
-
-</div>
-
-<script>
-$(document).ready(function(){
-  $(".connect").click(function(){
-    notify("<?= $_connecting ?>");
-    connect(this.id)
-  });
-  $(".theme-toggle-btn").click(function(){
-    var targetTheme = "<?= ($theme === 'dark') ? 'light' : 'dark' ?>";
-    var targetUrl = "<?= $url ?>&set-theme=" + targetTheme;
-    notify("<?= $_loading_theme ?>");
-    stheme(targetUrl);
-  });
-  $(".slang").change(function(){
-    notify("<?= $_loading ?>");
-    stheme(this.value)
-  });
-});
-</script>
-<div id="notify"><div class="message"></div></div>
-<div id="temp"></div>
-<?php 
-include('./info.php');
-} else { ?>
 
 <div id="navbar" class="navbar">
   <div class="navbar-left">
@@ -272,7 +412,7 @@ include('./info.php');
     <i class="fa <?= ($theme === 'dark') ? 'fa-sun-o' : 'fa-moon-o' ?>" style="font-size: 16px;"></i>
   </a>
   <select class="connect optfa ses text-right mr-t-10 pd-5">
-    <option id="MikhmonSession" value="<?= $session; ?>"><?= $hotspotname; ?></option>
+    <option id="MikhmonSession" value="<?= $session; ?>"><?= !empty($hotspotname) ? $hotspotname : 'Pilih Router'; ?></option>
       <?php
       if (isset($data) && is_array($data)) {
         foreach (array_keys($data) as $sesname) {
@@ -287,104 +427,47 @@ include('./info.php');
         }
       }
       ?>
-    
+
   </select>
-  <a id="logout" href="./?hotspot=logout&session=<?= $session; ?>" ><i class="fa fa-sign-out mr-1"></i> <?= $_logout ?></a>
+  <select class="slang ses text-right mr-t-10 pd-5">
+    <option> <?= $language ?></option>
+    <?php
+      $fileList = glob('lang/*');
+      foreach($fileList as $filename){
+        if(is_file($filename)){
+          $filename = substr(explode("/",$filename)[1],0,-4);
+          if($filename == "isocodelang"){}else{
+            echo '<option value="'.$url.'&setlang=' . $filename . '">'. $isocodelang[$filename]. '</option>';
+         }
+        }
+      }
+    ?>
+  </select>
+  <?php $mp_logout_url = (isset($id) && $id !== '') ? './admin.php?id=logout' : './?hotspot=logout&session=' . (isset($session) ? $session : ''); ?>
+  <a id="logout" href="<?= $mp_logout_url; ?>" ><i class="fa fa-sign-out mr-1"></i> <?= $_logout ?></a>
 </div>
 </div>
 
 <div id="sidenav" class="sidenav">
-  <div class="menu text-center align-middle card-header" style="border-radius:0;"><h3><?= $identity; ?></h3></div>
-  <a href="./?session=<?= $session; ?>" class="menu <?= $shome; ?>"><i class="fa fa-dashboard"></i> <?= $_dashboard ?></a>
-  <!--hotspot-->
-  <div class="dropdown-btn <?= $susers . $suserprof . $sactive . $shosts . $sipbind . $scookies; ?>"><i class="fa fa-wifi"></i> Hotspot
-    <i class="fa fa-caret-down"></i>
-  </div>
-  <div class="dropdown-container <?= $umenu . $upmenu . $hamenu . $hmenu . $ibmenu . $cmenu; ?>">
-   <!--users--> 
-  <div class="dropdown-btn <?= $susers; ?>"><i class="fa fa-users"></i> <?= $_users ?>
-    <i class="fa fa-caret-down"></i>
-  </div>
-  <div class="dropdown-container <?= $umenu; ?>">
-    <a href="./?hotspot=users&profile=all&session=<?= $session; ?>" class="<?= $susersl; ?>"><i class="fa fa-list "></i> <?= $_user_list ?> </a>
-    <a href="./?hotspot-user=add&session=<?= $session; ?>" class="<?= $sadduser; ?>"><i class="fa fa-user-plus "></i> <?= $_add_user ?> </a>
-    <a href="./?hotspot-user=generate&session=<?= $session; ?>" class="<?= $sgenuser; ?>"><i class="fa fa-user-plus"></i> <?= $_generate ?> </a>        
-  </div>
-  <!--profile-->
-  <div class="dropdown-btn <?= $suserprof; ?>"><i class=" fa fa-pie-chart"></i>  <?= $_user_profile ?>
-    <i class="fa fa-caret-down"></i>
-  </div>
-  <div class="dropdown-container <?= $upmenu; ?>">
-    <a href="./?hotspot=user-profiles&session=<?= $session; ?>" class="<?= $suserprofiles; ?>"><i class="fa fa-list "></i> <?= $_user_profile_list ?> </a>
-    <a href="./?user-profile=add&session=<?= $session; ?>" class="<?= $sadduserprof; ?>"><i class="fa fa-plus-square "></i> <?= $_add_user_profile ?> </a>
-  </div>
-  <!--active-->
-  <a href="./?hotspot=active&session=<?= $session; ?>" class="menu <?= $sactive; ?>"><i class=" fa fa-wifi"></i> <?= $_hotspot_active ?></a>
-  <!--hosts-->
-  <a href="./?hotspot=hosts&session=<?= $session; ?>" class="menu <?= $shosts; ?>"><i class=" fa fa-laptop"></i> <?= $_hosts ?></a>
-  <!--ip bindings-->
-  <a href="./?hotspot=ipbinding&session=<?= $session; ?>" class="menu <?= $sipbind; ?>"><i class=" fa fa-address-book"></i> <?= $_ip_bindings ?></a>
-  <!--cookies-->
-   <a href="./?hotspot=cookies&session=<?= $session; ?>" class="menu <?= $scookies; ?>"><i class=" fa fa-hourglass"></i> <?= $_hotspot_cookies ?></a>
-  </div>
-  <!--quick print-->
-  <a href="./?hotspot=quick-print&session=<?= $session; ?>" class="menu <?= $squick; ?>"> <i class="fa fa-print"></i> <?= $_quick_print ?> </a>
-  <!--vouchers-->
-  <a href="./?hotspot=users-by-profile&session=<?= $session; ?>" class="menu <?= $susersbp; ?>"> <i class="fa fa-ticket"></i> <?= $_vouchers ?> </a>
-   <!--log-->
-  <div class="dropdown-btn <?= $log; ?>"><i class=" fa fa-align-justify"></i> <?= $_log ?>
-    <i class="fa fa-caret-down"></i>
-  </div>
-  <div class="dropdown-container <?= $lmenu; ?>">
-    <a href="./?hotspot=log&session=<?= $session; ?>" class="<?= $slog; ?>"><i class="fa fa-wifi "></i> <?= $_hotspot_log ?> </a>
-    <a href="./?report=userlog&idbl=<?= strtolower(date("M")) . date("Y"); ?>&session=<?= $session; ?>" class="<?= $sulog; ?>"><i class="fa fa-users "></i> <?= $_user_log ?> </a>
-  </div>
-  <!--system-->
-  <div class="dropdown-btn <?= $sysmenu; ?>"><i class=" fa fa-gear"></i> <?= $_system ?>
-    <i class="fa fa-caret-down"></i>
-  </div>
-  <div class="dropdown-container <?= $schmenu; ?>">
-    <a href="./?system=scheduler&session=<?= $session; ?>" class="<?= $ssch; ?>"><i class="fa fa-clock-o "></i> <?= $_system_scheduler ?> </a>
-    <a href="./admin.php?id=reboot&session=<?= $session; ?>" class=""><i class="fa fa-power-off "></i> <?= $_system_reboot ?> </a>            
-    <a href="./admin.php?id=shutdown&session=<?= $session; ?>" class=""><i class="fa fa-power-off "></i> <?= $_system_off ?> </a> 
-  </div>
-  <!--dhcp leases-->
-  <a href="./?hotspot=dhcp-leases&session=<?= $session; ?>" class="menu <?= $slease; ?>"><i class=" fa fa-sitemap"></i> <?= $_dhcp_leases ?></a>
-  <!--traffic monitor-->
-  <a href="./?interface=traffic-monitor&session=<?= $session; ?>" class="menu <?= $strafficmonitor; ?>"><i class=" fa fa-area-chart"></i> <?= $_traffic_monitor ?></a>
-  <!--report-->
-  <a href="./?report=selling&idbl=<?= strtolower(date("M")) . date("Y"); ?>&session=<?= $session; ?>" class="menu <?= $sselling; ?>"><i class="nav-icon fa fa-money"></i> <?= $_report ?></a>
-  <!--mikhpay billing (hotfix regresi GoPay 2026-12-10: menu Billing juga harus ada di sidebar router, bukan hanya di sidebar admin)-->
-  <div class="dropdown-btn <?= ($id == 'pending-transactions') ? 'active' : ''; ?>"><i class="fa fa-credit-card"></i> MikhPay Billing
-    <i class="fa fa-caret-down"></i>
-  </div>
-  <div class="dropdown-container <?= ($id == 'pending-transactions') ? 'menu-open' : ''; ?>">
-    <a href="./admin.php?id=pending-transactions&tab=tab-pending" class="<?= ($id == 'pending-transactions' && ($_GET['tab'] == 'tab-pending' || empty($_GET['tab']))) ? 'active' : ''; ?>"><i class="fa fa-clock-o"></i> <?= ($langid == 'id') ? 'Antrean Tertunda' : 'Pending Queue' ?></a>
-    <a href="./admin.php?id=pending-transactions&tab=tab-analytics" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-analytics') ? 'active' : ''; ?>"><i class="fa fa-line-chart"></i> <?= ($langid == 'id') ? 'Analitik Penjualan' : 'Sales Analytics' ?></a>
-    <a href="./admin.php?id=pending-transactions&tab=tab-history" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-history') ? 'active' : ''; ?>"><i class="fa fa-history"></i> <?= ($langid == 'id') ? 'Riwayat Transaksi' : 'Transaction History' ?></a>
-    <a href="./admin.php?id=pending-transactions&tab=tab-logs" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-logs') ? 'active' : ''; ?>"><i class="fa fa-terminal"></i> Log Aktivitas</a>
-    <a href="./admin.php?id=pending-transactions&tab=tab-gopay" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-gopay') ? 'active' : ''; ?>"><i class="fa fa-qrcode"></i> GoPay Merchant</a>
-    <a href="./admin.php?id=pending-transactions&tab=tab-settings" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-settings') ? 'active' : ''; ?>"><i class="fa fa-sliders"></i> <?= ($langid == 'id') ? 'Pengaturan & Backup' : 'Settings & Backup' ?></a>
-  </div>
-  <!--settings-->
-  <div class="dropdown-btn <?= $ssett; ?>"><i class=" fa fa-gear"></i> <?= $_settings ?> 
-    <i class="fa fa-caret-down"></i>
-  </div>
-  <div class="dropdown-container <?= $settmenu; ?>">
-    <a href="./admin.php?id=settings&session=<?= $session; ?>" class="menu "><i class="fa fa-gear "></i> <?= $_session_settings ?> </a>
-    <a href="./admin.php?id=sessions" class="menu "><i class="fa fa-gear "></i> <?= $_admin_settings ?> </a>
-    <a href="./?hotspot=uplogo&session=<?= $session; ?>" class="menu <?= $uplogo; ?>"><i class="fa fa-upload "></i> <?= $_upload_logo ?> </a>
-    <a href="./?hotspot=template-editor&template=default&session=<?= $session; ?>" class="menu <?= $teditor; ?>"><i class="fa fa-edit "></i> <?= $_template_editor ?> </a>          
-  </div>
-  <!--customer portal-->
-  <a href="./index.php?portal=1&session=<?= urlencode($session); ?>" target="_blank" class="menu"><i class="fa fa-external-link"></i> <?= ($langid == 'id') ? 'Lihat Portal Voucher' : 'Customer Portal' ?></a>
-  <!--about-->
-  <a href="./?hotspot=about&session=<?= $session; ?>" class="menu <?= $sabout; ?>"><i class="fa fa-info-circle"></i> <?= $_about ?></a>
-
+<?php if ($mp_sidebar_title !== '') { ?>
+  <div class="menu text-center align-middle card-header" style="border-radius:0;"><h3><?= $mp_sidebar_title; ?></h3></div>
+<?php } ?>
+<?php mp_menu_render_sidebar($MP_MENU, $mp_active_key, $mp_is_billing, $mp_billing_tab); ?>
 </div>
+
 <script>
 $(document).ready(function(){
-  $(".connect").change(function(){
+  // Tombol Connect di halaman (span.connect di Pengaturan Sesi / daftar
+  // sesi) dan tautan a.connect — dulu diikat $(".connect").click di cabang
+  // admin. Selector dipersempit ke a/span supaya <select> pemilih sesi
+  // (juga class "connect") tidak ikut memicu connect('') saat diklik.
+  $("a.connect, span.connect").click(function(){
+    notify("<?= $_connecting ?>");
+    connect(this.id)
+  });
+  // Pemilih sesi router di navbar — dulu diikat $(".connect").change di
+  // cabang router; dipersempit ke select.connect dengan alasan yang sama.
+  $("select.connect").change(function(){
     notify("<?= $_connecting ?>");
     connect(this.value)
   });
@@ -394,15 +477,23 @@ $(document).ready(function(){
     notify("<?= $_loading_theme ?>");
     stheme(targetUrl);
   });
+  $(".slang").change(function(){
+    notify("<?= $_loading ?>");
+    stheme(this.value)
+  });
 });
 </script>
 <div id="notify"><div class="message"></div></div>
 <div id="temp"></div>
-<?php 
+<?php
+// Anomali info.php (menunggu keputusan pemilik, 2026-12-10): kedua file
+// memang tidak ada di repo; kedua include dipertahankan apa adanya dan
+// gagal diam-diam karena error_reporting(0) — seperti sebelumnya.
+include('./info.php');
 include('./include/info.php');
-} ?>
+?>
 
-<div id="main">  
+<div id="main">
 <div id="loading" class="lds-dual-ring"></div>
 <?php if($hotspot == 'template-editor' || $id == 'editor'){
 echo '<div class="main-container">';
@@ -410,4 +501,3 @@ echo '<div class="main-container">';
   echo '<div class="main-container" style="display:none">';
 }
 ?>
-
