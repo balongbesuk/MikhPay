@@ -1042,6 +1042,21 @@ body {
     max-height: 70vh !important;
 }
 
+/* ─── Gelombang 2f: Traffic Monitor ───
+   Halaman ini tidak punya blok <style> inline dan tidak punya tabel
+   (hanya grafik Highcharts + pemilih interface), jadi migrasinya hanya
+   ganti kelas kartu ke .mp-card dan memindahkan satu-satunya style="…"
+   halaman (teks petunjuk di bawah pemilih interface) ke aturan
+   berlingkup .mp-traffic — nilai disalin persis. Warna seri grafik
+   (Tx/Rx) dan markup tooltip Highcharts tidak disentuh (logika grafik).
+   Perbaikan v3.2.13 (min-width kolom terakhir ≤750px) tidak mengenai
+   halaman ini karena tidak ada tabel ber-id #dataTable/#tFilter. */
+.mp-traffic .traffic-hint {
+    font-size: 12px !important;
+    color: var(--text-muted) !important;
+    margin-top: 6px !important;
+}
+
 /* Kartu profil/voucher (dipindah dari <style> hotspot/userbyprofile.php;
    nama kelas dan nilai sama persis). */
 .voucher-grid-container {

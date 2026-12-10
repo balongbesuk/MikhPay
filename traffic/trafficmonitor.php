@@ -42,10 +42,10 @@ if (!isset($_SESSION["mikhmon"])) {
     });
   });
 </script>
-          <div class="card">
-            <div class="card-header"><h3><i class="fa fa-area-chart"></i> <?= $_traffic_monitor ?> </h3></div>
+          <div class="mp-card mp-traffic">
+            <div class="mp-card-header"><h3><i class="fa fa-area-chart"></i> <?= $_traffic_monitor ?> </h3></div>
           
-              <div class="card-body">
+              <div class="mp-card-body">
                 <div class="row">
                   <?php $getinterface = $API->comm("/interface/print");
                   $interface = $getinterface[$iface - 1]['name'];
@@ -61,7 +61,7 @@ if (!isset($_SESSION["mikhmon"])) {
                     }
                     ?>
                   </select>
-                  <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px;"><?= ($langid == 'id') ? 'Pilih antarmuka untuk mulai memantau trafik. Pilihan tersimpan otomatis di browser ini.' : 'Select an interface to start monitoring traffic. Your choice is saved automatically in this browser.' ?></div>
+                  <div class="traffic-hint"><?= ($langid == 'id') ? 'Pilih antarmuka untuk mulai memantau trafik. Pilihan tersimpan otomatis di browser ini.' : 'Select an interface to start monitoring traffic. Your choice is saved automatically in this browser.' ?></div>
                   <script>
                   // Bila belum ada antarmuka tersimpan, pilih yang pertama agar grafik langsung tampil
                   // (jalur yang sama seperti admin memilih manual: simpan lalu muat ulang).

@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.14] - 2026-12-10
+
+### Diubah (Fase 2f — Migrasi Traffic Monitor ke shell baru)
+- **Migrasi Traffic Monitor (`traffic/trafficmonitor.php`)**: kartu memakai `.mp-card` (header `.mp-card-header`, body `.mp-card-body`); satu-satunya `style="…"` halaman — teks petunjuk di bawah pemilih interface — dipindah ke CSS sebagai aturan berlingkup `.mp-traffic .traffic-hint` dengan nilai disalin persis (`font-size: 12px; color: var(--text-muted); margin-top: 6px`). Halaman ini tidak punya blok `<style>` inline dan tidak punya tabel, jadi tidak ada wrapper/tabel yang diganti. Grafik Highcharts (area Tx/Rx, polling 3 detik ke `traffic/traffic.php`, jeda saat tab tidak aktif) dan logika pemilih interface (auto-pilih interface pertama dari `f08deb8a`, pilihan tersimpan di `sessionStorage`, ganti interface memuat ulang halaman) tidak diubah; `traffic/traffic.php` (endpoint data) tidak disentuh.
+- **Perbaikan v3.2.13 tidak mengenai halaman ini**: tidak ada tabel ber-id `#dataTable`/`#tFilter` di sini, jadi aturan `min-width` kolom terakhir ≤750px tidak berpengaruh — dan tidak diubah.
+- **Dilewati dengan alasan**: warna seri grafik Tx (`#4f46e5`) dan Rx (`#10b981`) serta markup tooltip Highcharts (dibangun di JS dengan `style="…"` dinamis per seri) tetap — itu logika grafik, bukan gaya halaman; `alert("Please use Google Chrome")` saat `Storage` tidak tersedia tetap (diganti `notify()` di Fase 3 bersama `alert()` lain); kelas `dropd pd-5` pada select interface tetap (didefinisikan di luar file ini).
+- **Belum teruji live**: grafik Highcharts tampil dan memuat data; pemilih interface auto-pilih interface pertama saat halaman dibuka; ganti interface memuat ulang grafik; tampilan identik 1280px + 390px; tidak ada `console error` baru.
+
 ### [MikhPay v3.2.13] - 2026-12-10
 
 ### Diperbaiki (Kolom terakhir tabel tidak lagi menumpuk vertikal di HP)
