@@ -56,8 +56,8 @@ if (!isset($_SESSION["mikhmon"])) {
 ?>
 <div class="row">
 <div class="col-12">
-<div class="card">
-<div class="card-header align-middle">
+<div class="mp-card">
+<div class="mp-card-header align-middle">
 	<h3><i class="fa fa-laptop"></i> Hosts  
 		<?php
 	if ($counthosts < 2) {
@@ -73,12 +73,12 @@ if (!isset($_SESSION["mikhmon"])) {
     </h3>
 </div>
 <!-- /.card-header -->
-<div class="card-body">	
+<div class="mp-card-body">	
   <div class="w-6">
     <input id="filterTable" type="text" class="form-control" placeholder="Search..">
   </div>
-<div class="overflow box-bordered mr-t-10" style="max-height: 75vh"> 	   
-<table id="dataTable" class="table table-bordered table-hover text-nowrap">
+<div class="mp-table-wrap"> 	   
+<table id="dataTable" class="mp-table">
   <thead>
   <tr>
     <th></th>

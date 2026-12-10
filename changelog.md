@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.8] - 2026-12-10
+
+### Diubah (Fase 2a — Migrasi Cookies/Hosts/IP Bindings ke shell baru)
+- **Kelas komponen standar baru (`css/modern-override.css`)**: `.mp-card`, `.mp-card-header`, `.mp-card-body`, `.mp-table-wrap` (`.overflow` + `max-height: 75vh` + header menempel `thead th` sticky), dan `.mp-table` — nilai disalin persis dari aturan `.card`/`.table` lama agar tampilan identik. Aturan `.table`/`.card` yang dipakai ketiga halaman diperluas selektornya (`.mp-table th/td`, ikon aksi `.fa-*`, hover, `.mp-card-header h3 a`, margin mobile `.mp-card`) — hanya penambahan selektor, tidak ada nilai yang diubah, jadi halaman lain tidak berubah.
+- **Migrasi tiga halaman (`hotspot/cookies.php`, `hotspot/hosts.php`, `hotspot/ipbinding.php`)**: kartu memakai `.mp-card`, wrapper tabel memakai `.mp-table-wrap` (tanpa `style="max-height: 75vh"` inline lagi), tabel memakai `.mp-table`. Tidak ada blok `<style>` inline di ketiga file (memang sudah tidak ada sebelumnya); query RouterOS, nama field form, URL aksi, dan `onclick` destruktif (`postpage()` + `confirm()` di IP Bindings) tidak diubah.
+- **Dilewati dengan alasan**: `confirm()` di IP Bindings tetap (diganti `mpConfirm()` di Fase 3); inline `style='color:#0091EA;'` pada penanda "P" di IP Bindings dan `style="font-weight:bold;"` pada tombol tutup modal Help tetap (bukan nilai token — mengubahnya akan mengubah tampilan); tag penutup nyasar yang sudah ada (`</th>` di dalam `<h3>` Cookies, `</tr>` di akhir Hosts) tidak disentuh karena di luar cakupan migrasi.
+- **Belum teruji live**: ketiga halaman harus tampil identik dengan sebelum migrasi (1280px + 390px); filter "Search.." dan sorting klik-header tetap bekerja; aksi hapus/nonaktifkan diuji sampai dialog konfirmasi saja (tekan Batal — tanpa mengeksekusi hapus); header tabel harus menempel saat tabel digulir ke bawah.
+
 ### [MikhPay v3.2.7] - 2026-12-10
 
 ### Diubah (Fase 1 — Layout bersama + sidebar stabil)

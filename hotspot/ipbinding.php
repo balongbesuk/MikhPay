@@ -34,8 +34,8 @@ if (!isset($_SESSION["mikhmon"])) {
 <div class="row">
 <div id="reloadbinding">
 <div class="col-12">
-<div class="card">
-<div class="card-header">
+<div class="mp-card">
+<div class="mp-card-header">
 	<h3><i class=" fa fa-address-book"></i> <?= $_ip_bindings ?> 
 <?php
 if ($countbinding < 2) {
@@ -46,12 +46,12 @@ if ($countbinding < 2) {
 ?>
     </h3>
 </div>
-<div class="card-body">	   
+<div class="mp-card-body">	   
 <div class="w-6">
     <input id="filterTable" type="text" class="form-control" placeholder="Search..">
   </div>
-<div class="overflow box-bordered mr-t-10" style="max-height: 75vh">  	   
-<table id="dataTable" class="table table-bordered table-hover text-nowrap"> 
+<div class="mp-table-wrap">  	   
+<table id="dataTable" class="mp-table"> 
  <thead>
   <tr>
     <th></th>

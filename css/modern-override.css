@@ -563,7 +563,7 @@ body {
     font-weight: 700 !important;
     margin: 0 !important;
 }
-.card-header h3 a {
+.card-header h3 a, .mp-card-header h3 a {
     color: var(--primary) !important;
 }
 .card-body {
@@ -572,16 +572,16 @@ body {
 }
 
 /* ─── Tables ─── */
-.table {
+.table, .mp-table {
     background-color: transparent !important;
     border-collapse: separate !important;
     border-spacing: 0 !important;
     width: 100% !important;
 }
-.table-bordered td, .table-bordered th {
+.table-bordered td, .table-bordered th, .mp-table td, .mp-table th {
     border: none !important;
 }
-.table th {
+.table th, .mp-table th {
     background-color: var(--table-header-bg) !important;
     color: var(--text-muted) !important;
     font-weight: 700 !important;
@@ -592,7 +592,7 @@ body {
     border-bottom: 1px solid var(--border-color) !important;
     text-align: left !important;
 }
-.table td {
+.table td, .mp-table td {
     background-color: transparent !important;
     border-bottom: 1px solid var(--table-border) !important;
     padding: 12px 14px !important;
@@ -600,11 +600,12 @@ body {
     font-size: 12.5px !important;
     vertical-align: middle !important;
 }
-.table td a {
+.table td a, .mp-table td a {
     color: var(--primary) !important;
 }
 .table-hover tbody tr:hover td,
-.table-hover:hover tbody tr:hover {
+.table-hover:hover tbody tr:hover,
+.mp-table tbody tr:hover td {
     background-color: var(--hover-bg) !important;
 }
 
@@ -626,6 +627,57 @@ body {
 }
 .box a {
     color: var(--text-main) !important;
+}
+
+/* ─── Komponen standar admin (Fase 2) ───
+   .mp-card / .mp-table-wrap / .mp-table: formalisasi pola .card + .overflow
+   yang sudah dipakai halaman admin. Nilai disalin persis dari aturan lama
+   agar tampilan identik; Fase 3 memfinalisasi dan menghapus kombinasi lama. */
+.mp-card {
+    background-color: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: var(--shadow-card) !important;
+    margin: 5px !important;
+    margin-bottom: 20px !important;
+    overflow: hidden !important;
+}
+.mp-card-header {
+    background-color: transparent !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    padding: 16px 20px !important;
+    margin: 0 !important;
+}
+.mp-card-header h3 {
+    color: var(--text-main) !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    margin: 0 !important;
+}
+.mp-card-body {
+    padding: 20px !important;
+    margin: 0 !important;
+}
+.mp-table-wrap {
+    border: 1px solid var(--border-color) !important;
+    border-radius: 12px !important;
+    overflow: auto !important;
+    background-color: var(--bg-card) !important;
+    margin-top: 10px !important;
+    max-height: 75vh !important;
+}
+.mp-table-wrap thead th {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 2 !important;
+}
+.mp-table {
+    background-color: transparent !important;
+    border: none !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    width: 100% !important;
+    white-space: nowrap !important;
 }
 
 /* ─── Inputs & Forms ─── */
@@ -841,28 +893,30 @@ small i, small span,
 }
 
 /* ─── Sortable Table Headers ─── */
-.table th.pointer:hover {
+.table th.pointer:hover, .mp-table th.pointer:hover {
     background-color: var(--hover-bg-intense) !important;
     cursor: pointer;
 }
-.table th .fa-sort {
+.table th .fa-sort, .mp-table th .fa-sort {
     color: var(--text-main) !important;
     opacity: 0.3 !important;
     margin-right: 4px;
 }
 
 /* ─── Table Action Icons ─── */
-.table .fa-minus-square { color: var(--danger) !important; }
-.table .fa-lock { color: var(--warning) !important; }
-.table .fa-unlock { color: var(--text-muted) !important; }
-.table .fa-edit { color: var(--primary) !important; }
-.table .fa-print { color: var(--info) !important; }
-.table .fa-qrcode { color: var(--success) !important; }
-.table .fa-search { color: var(--text-muted) !important; }
+.table .fa-minus-square, .mp-table .fa-minus-square { color: var(--danger) !important; }
+.table .fa-lock, .mp-table .fa-lock { color: var(--warning) !important; }
+.table .fa-unlock, .mp-table .fa-unlock { color: var(--text-muted) !important; }
+.table .fa-edit, .mp-table .fa-edit { color: var(--primary) !important; }
+.table .fa-print, .mp-table .fa-print { color: var(--info) !important; }
+.table .fa-qrcode, .mp-table .fa-qrcode { color: var(--success) !important; }
+.table .fa-search, .mp-table .fa-search { color: var(--text-muted) !important; }
 
 /* ─── Disabled/Expired User Rows ─── */
 .table tr.text-danger td,
-.table td .expired {
+.table td .expired,
+.mp-table tr.text-danger td,
+.mp-table td .expired {
     opacity: 0.6;
 }
 
@@ -965,12 +1019,12 @@ iframe {
 .table-bordered {
     border: none !important;
 }
-.table-bordered td, .table-bordered th {
+.table-bordered td, .table-bordered th, .mp-table td, .mp-table th {
     border: 1px solid var(--border-color) !important;
 }
 
 /* ─── DHCP & System Pages ─── */
-.table-hover tbody tr:hover {
+.table-hover tbody tr:hover, .mp-table tbody tr:hover {
     background-color: var(--hover-bg) !important;
 }
 
@@ -1002,7 +1056,7 @@ iframe {
     #main {
         padding: 12px !important;
     }
-    .card {
+    .card, .mp-card {
         margin: 0 0 16px 0 !important;
     }
 }
@@ -1363,8 +1417,9 @@ span, p, div, label, small, b, strong, i, em {
 
 /* Make data tables horizontally scrollable on mobile */
 @media (max-width: 750px) {
-    .table.table-bordered, 
-    #dataTable, 
+    .table.table-bordered,
+    .mp-table,
+    #dataTable,
     .card-body .table.table-bordered {
         display: block !important;
         width: 100% !important;
