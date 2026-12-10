@@ -32,6 +32,7 @@ class MikhPayListenerService : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         Log.i(TAG, "MikhPay Notification Listener service terhubung.")
+        LastActive.record(applicationContext)
         // Mulai periodic check setelah 15 detik service terhubung
         refreshHandler.removeCallbacks(refreshRunnable)
         refreshHandler.postDelayed(refreshRunnable, 15_000L)
@@ -49,11 +50,14 @@ class MikhPayListenerService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val packageName = sbn.packageName
-        
+
+        // Migrasi kredensial ke penyimpanan terenkripsi (K-01); idempotent.
+        SecurePrefs.migrateIfNeeded(this)
+
         // Load Settings
         val sharedPref = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
         val webhookUrl = sharedPref.getString("webhook_url", "") ?: ""
-        val apiKey = sharedPref.getString("api_key", "") ?: ""
+        val apiKey = SecurePrefs.getApiKey(this)
         val whitelistStr = sharedPref.getString("package_whitelist", "") ?: ""
         val customRegexStr = sharedPref.getString("custom_regex", "") ?: ""
 
@@ -72,11 +76,25 @@ class MikhPayListenerService : NotificationListenerService() {
             return
         }
 
+        // Listener masih hidup: catat aktivitas (K3).
+        LastActive.record(this)
+
         // Extract Notification Content
         val extras = sbn.notification.extras
         val title = extras.getString(Notification.EXTRA_TITLE, "") ?: ""
         val text = extras.getCharSequence(Notification.EXTRA_TEXT, "")?.toString() ?: ""
         val timestamp = sbn.postTime / 1000
+
+        // K1: notifikasi simulasi dari paket sendiri yang bertanda [SIMULASI] TIDAK
+        // diteruskan ke webhook — hanya dicatat di log lokal sebagai SIMULASI.
+        if (packageName.equals(this.packageName, ignoreCase = true) &&
+            (title.contains("[SIMULASI]") || text.contains("[SIMULASI]"))
+        ) {
+            val simAmount = extractAmount(title, text, customRegexStr) ?: "-"
+            Log.i(TAG, "Notifikasi simulasi diterima — tidak diteruskan ke webhook.")
+            saveLog("SIMULASI", packageName, simAmount, "Simulasi — bukan pembayaran nyata, tidak diteruskan ke server.")
+            return
+        }
 
         Log.d(TAG, "Processing notification from $packageName - Title: $title, Text: $text")
 
@@ -147,6 +165,14 @@ class MikhPayListenerService : NotificationListenerService() {
         timestamp: Long,
         eventId: String
     ) {
+        // K-03: http ke host publik DITOLAK — jangan kirim (API key ikut di body).
+        // http privat (IP lokal) dan https lolos; URL tidak valid juga ditolak.
+        if (!UrlPolicy.isAllowed(url)) {
+            Log.w(TAG, "Webhook ditolak: URL memakai http:// ke host publik — kredensial tidak dikirim tanpa enkripsi.")
+            saveLog("FAILED", sender, amount, "Ditolak: Webhook URL memakai http:// ke server publik. Pakai https:// atau IP lokal (192.168.x.x).")
+            return
+        }
+
         val json = JSONObject()
         json.put("amount", amount)
         json.put("sender", sender)
@@ -173,6 +199,7 @@ class MikhPayListenerService : NotificationListenerService() {
                 if (response.isSuccessful) {
                     Log.i(TAG, "Webhook delivered successfully! Response: $respBody")
                     saveLog("SUCCESS", sender, amount, "Berhasil terkirim. Respon: $respBody")
+                    LastActive.record(this@MikhPayListenerService)
                     triggerSuccessFeedback()
                 } else {
                     Log.e(TAG, "Webhook returned error code ${response.code}: $respBody")

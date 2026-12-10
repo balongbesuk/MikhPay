@@ -146,6 +146,26 @@
                         app:cornerRadius="8dp" />
                 </LinearLayout>
 
+                <!-- K3: indikator "Terakhir aktif" + panduan pasca-restart -->
+                <TextView
+                    android:id="@+id/last_active_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Terakhir aktif: —"
+                    android:textColor="#888888"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp" />
+
+                <TextView
+                    android:id="@+id/restart_hint_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Setelah restart HP, buka aplikasi sekali untuk memastikan status hijau."
+                    android:textColor="#888888"
+                    android:textSize="12sp"
+                    android:layout_marginBottom="16dp" />
+
                 <Button
                     android:id="@+id/btn_grant_permission"
                     android:layout_width="match_parent"
@@ -165,6 +185,71 @@
                     android:textAllCaps="false"
                     android:textColor="#ffffff"
                     android:backgroundTint="#ef4444"
+                    app:cornerRadius="12dp" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <!-- K2: kartu panduan menetap bila izin notifikasi ditolak (awal: gone) -->
+        <androidx.cardview.widget.CardView
+            android:id="@+id/card_notif_permission_guide"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:visibility="gone"
+            app:cardCornerRadius="16dp"
+            app:cardBackgroundColor="#1e1e1e"
+            app:cardElevation="2dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Izin Notifikasi Ditolak"
+                    android:textColor="#ffffff"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Tanpa izin ini, tombol Simulasi tidak akan menampilkan apa pun. Aktifkan manual:"
+                    android:textColor="#888888"
+                    android:textSize="12sp"
+                    android:layout_marginBottom="12dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Pengaturan HP → Aplikasi → MikhPay Forwarder → Notifikasi → aktifkan."
+                    android:textColor="#ffffff"
+                    android:textSize="14sp"
+                    android:layout_marginBottom="16dp"/>
+
+                <Button
+                    android:id="@+id/btn_open_app_settings"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:text="Buka Pengaturan Aplikasi"
+                    android:textAllCaps="false"
+                    android:textColor="#ffffff"
+                    android:backgroundTint="#0ea5e9"
+                    android:layout_marginBottom="12dp"
+                    app:cornerRadius="12dp" />
+
+                <Button
+                    android:id="@+id/btn_request_notif_permission"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:text="Minta Izin Lagi"
+                    android:textAllCaps="false"
+                    android:textColor="#ffffff"
+                    android:backgroundTint="#10b981"
                     app:cornerRadius="12dp" />
             </LinearLayout>
         </androidx.cardview.widget.CardView>

@@ -152,8 +152,7 @@ class GobizLoginActivity : AppCompatActivity() {
         if (isTokenDetected || isSyncing) return
 
         val cookieManager = CookieManager.getInstance()
-        val oldToken = getSharedPreferences(GobizTokenManager.PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(GobizTokenManager.KEY_LAST_ACCESS_TOKEN, "") ?: ""
+        val oldToken = SecurePrefs.getLastGobizToken(this)
 
         GobizTokenManager.extractTokensFromWebView(webView, cookieManager) { token, refreshToken ->
             if (!isTokenDetected && !isSyncing && token.length > 20 && token != oldToken) {
@@ -176,13 +175,32 @@ class GobizLoginActivity : AppCompatActivity() {
 
         val sharedPref = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
         val webhookUrl = sharedPref.getString("webhook_url", "") ?: ""
-        val apiKey = sharedPref.getString("api_key", "") ?: ""
+        val apiKey = SecurePrefs.getApiKey(this)
 
         if (webhookUrl.isEmpty()) {
             syncOverlay.visibility = View.GONE
             isSyncing = false
             Toast.makeText(this, "Webhook URL belum diatur di menu utama.", Toast.LENGTH_LONG).show()
             return
+        }
+
+        // K-03: token GoBiz tidak pernah dikirim ke host publik via http.
+        when (UrlPolicy.classify(webhookUrl)) {
+            UrlPolicy.Verdict.BLOCKED_PUBLIC_HTTP, UrlPolicy.Verdict.INVALID -> {
+                syncOverlay.visibility = View.GONE
+                isSyncing = false
+                isTokenDetected = false
+                AlertDialog.Builder(this)
+                    .setTitle("Token Tidak Dikirim")
+                    .setMessage("Webhook URL memakai http:// ke server publik — token GoBiz tidak boleh dikirim tanpa enkripsi. Ganti Webhook URL ke https:// atau IP lokal (192.168.x.x), lalu login ulang.")
+                    .setPositiveButton("OK", null)
+                    .show()
+                return
+            }
+            UrlPolicy.Verdict.HTTP_PRIVATE -> {
+                Toast.makeText(this, "Peringatan: token dikirim lewat http:// tanpa enkripsi (server lokal).", Toast.LENGTH_LONG).show()
+            }
+            UrlPolicy.Verdict.HTTPS -> {}
         }
 
         // Derive api.php URL from webhook_url
@@ -242,9 +260,11 @@ class GobizLoginActivity : AppCompatActivity() {
                                     putLong(GobizTokenManager.KEY_LAST_REFRESH_TIME, System.currentTimeMillis())
                                     putBoolean(GobizTokenManager.KEY_GOBIZ_SESSION_ACTIVE, true)
                                     putString(GobizTokenManager.KEY_LAST_REFRESH_STATUS, "Login manual sukses")
-                                    putString(GobizTokenManager.KEY_LAST_ACCESS_TOKEN, token)
                                     apply()
                                 }
+                                // Token akses disimpan terenkripsi (K-01). Bila enkripsi gagal,
+                                // token tidak disimpan lokal — server sudah memegang token itu.
+                                SecurePrefs.putLastGobizToken(this@GobizLoginActivity, token)
 
                                 AlertDialog.Builder(this@GobizLoginActivity)
                                     .setTitle("Sinkronisasi Berhasil!")

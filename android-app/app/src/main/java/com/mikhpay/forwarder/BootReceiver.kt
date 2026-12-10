@@ -9,19 +9,18 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
         if (action == Intent.ACTION_BOOT_COMPLETED || action == "android.intent.action.QUICKBOOT_POWERON") {
-            Log.d("MikhPayBoot", "Boot completed receiver triggered. Action: $action")
-            
-            // Try to start MainActivity on boot to guarantee the listener is active and registered
-            try {
-                val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                launchIntent?.let {
-                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(it)
-                    Log.d("MikhPayBoot", "Successfully launched MainActivity on boot.")
-                }
-            } catch (e: Exception) {
-                Log.e("MikhPayBoot", "Failed to start MainActivity on boot: ${e.message}")
-            }
+            // Sengaja TIDAK meluncurkan MainActivity (K3):
+            // - Sejak Android 10, peluncuran Activity dari background (termasuk dari
+            //   BOOT_COMPLETED) dibatasi sistem dan dalam banyak kasus gagal diam-diam.
+            // - Bila berhasil di HP lama, UI aplikasi tiba-tiba muncul sendiri di depan
+            //   pengguna setiap kali HP dinyalakan — mengganggu.
+            // - Yang menghidupkan listener adalah sistem via izin Notification Listener,
+            //   bukan MainActivity — jadi tidak ada yang perlu dijalankan di sini.
+            // Yang dilakukan receiver ini hanya mencatat waktu boot, agar layar utama
+            // bisa mengingatkan operator memeriksa status setelah restart.
+            Log.d("MikhPayBoot", "Boot selesai. Listener diaktifkan sistem via izin Notification Listener; buka aplikasi sekali untuk memastikan status hijau.")
+            context.getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
+                .edit().putLong(LastActive.KEY_LAST_BOOT_TIME, System.currentTimeMillis()).apply()
         }
     }
 }

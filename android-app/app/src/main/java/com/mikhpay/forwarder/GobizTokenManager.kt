@@ -43,13 +43,20 @@ object GobizTokenManager {
     fun checkAndSilentRefresh(context: Context, force: Boolean = false, onResult: ((Boolean, String) -> Unit)? = null) {
         val sharedPref = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val webhookUrl = sharedPref.getString("webhook_url", "") ?: ""
-        val apiKey = sharedPref.getString("api_key", "") ?: ""
+        val apiKey = SecurePrefs.getApiKey(context)
         val lastRefreshTime = sharedPref.getLong(KEY_LAST_REFRESH_TIME, 0L)
         val isSessionActive = sharedPref.getBoolean(KEY_GOBIZ_SESSION_ACTIVE, false)
 
         if (webhookUrl.isEmpty() || apiKey.isEmpty()) {
             Log.d(TAG, "Webhook URL atau API Key belum diatur. Melewati auto-refresh.")
             onResult?.invoke(false, "Webhook URL / API Key belum diatur")
+            return
+        }
+
+        // K-03: token GoBiz tidak pernah dikirim ke host publik via http.
+        if (!UrlPolicy.isAllowed(webhookUrl)) {
+            Log.w(TAG, "Auto-refresh dibatalkan: Webhook URL memakai http:// ke host publik.")
+            onResult?.invoke(false, "Webhook URL http publik diblokir")
             return
         }
 
@@ -109,8 +116,7 @@ object GobizTokenManager {
                 cookieManager.setAcceptCookie(true)
                 cookieManager.setAcceptThirdPartyCookies(webView, true)
 
-                val oldToken = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                    .getString(KEY_LAST_ACCESS_TOKEN, "") ?: ""
+                val oldToken = SecurePrefs.getLastGobizToken(appContext)
                 // Clear stale access_token cookie so GoBiz SPA mints a new one from session/refresh cookies
                 cookieManager.setCookie(GOBIZ_PORTAL_URL, "access_token=; Max-Age=0; path=/")
                 cookieManager.setCookie("https://app.gobiz.co.id", "access_token=; Max-Age=0; path=/")
@@ -180,6 +186,17 @@ object GobizTokenManager {
         refreshToken: String,
         onResult: ((Boolean, String) -> Unit)?
     ) {
+        // K-03: token GoBiz (termasuk refresh_token) tidak pernah dikirim ke host publik via http.
+        if (!UrlPolicy.isAllowed(webhookUrl)) {
+            Log.e(TAG, "Upload token diblokir: Webhook URL memakai http:// ke host publik.")
+            saveRefreshStatus(context, "Diblokir: URL http publik")
+            cleanup(false, "Webhook URL http publik diblokir", onResult)
+            return
+        }
+        if (UrlPolicy.isHttpPrivate(webhookUrl)) {
+            Log.w(TAG, "Peringatan: token dikirim lewat http:// tanpa enkripsi (server lokal).")
+        }
+
         val apiUrl = resolveApiUrl(webhookUrl)
         val client = OkHttpClient.Builder().build()
         val formBody = FormBody.Builder()
@@ -223,9 +240,11 @@ object GobizTokenManager {
                                 putLong(KEY_LAST_REFRESH_TIME, System.currentTimeMillis())
                                 putBoolean(KEY_GOBIZ_SESSION_ACTIVE, true)
                                 putString(KEY_LAST_REFRESH_STATUS, "Sukses diperbarui")
-                                putString(KEY_LAST_ACCESS_TOKEN, token)
                                 apply()
                             }
+                            // Token akses disimpan terenkripsi (K-01); bila enkripsi gagal,
+                            // token tidak disimpan lokal — server sudah memegang token itu.
+                            SecurePrefs.putLastGobizToken(context, token)
                             Log.i(TAG, "Token GoBiz di server MikhPay berhasil diperbarui secara otomatis di background!")
                         } else {
                             msg = json.optString("message", respBody)

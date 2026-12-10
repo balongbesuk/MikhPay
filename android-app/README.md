@@ -16,13 +16,16 @@ Aplikasi ini menggantikan kebutuhan alat otomatisasi pihak ketiga seperti MacroD
 - **Silent Auto-Refresh Token GoBiz Proaktif**: Setelah Anda login 1 kali, aplikasi secara cerdas memeriksa dan memperbarui token GoBiz di latar belakang (*headless WebView*) setiap 45 menit sekali dan langsung mengunggah token baru ke server MikhPay. Anda **tidak perlu menginput OTP atau login ulang setiap hari**!
 - **Filter Pintar Anti False-Positive**: Secara otomatis mengabaikan notifikasi yang sedang berjalan (*ongoing*), ringkasan grup, atau mutasi uang keluar (`kirim`, `penarikan`, `pencairan`, `refund`, `gagal`) agar tidak memicu verifikasi palsu.
 - **Penyadapan Notifikasi Latar Belakang**: Menggunakan layanan bawaan Android `NotificationListenerService` yang berjalan stabil 24/7 di background.
-- **Mulai Otomatis (Auto-Start on Boot)**: Dilengkapi `BootReceiver` agar aplikasi langsung aktif otomatis ketika HP dinyalakan ulang (restart).
+- **Setelah Restart HP, Buka Aplikasi Sekali**: `BootReceiver` sengaja TIDAK lagi meluncurkan aplikasi saat boot — sejak Android 10 peluncuran Activity dari background dibatasi sistem (sering gagal diam-diam) dan bila berhasil justru mengganggu. Yang menghidupkan listener adalah sistem lewat izin Notification Listener, bukan aplikasi. Setelah HP restart, buka aplikasi sekali dan pastikan status hijau serta "Terakhir aktif" di layar utama menunjukkan waktu terbaru.
+- **Indikator "Terakhir Aktif"**: Layar utama menampilkan "Terakhir aktif: dd/MM HH:mm" (terakhir listener menerima/meneruskan notifikasi atau aplikasi dibuka), agar operator bisa memastikan aplikasi masih hidup setelah restart atau sepi order.
 - **Pengabaian Optimasi Baterai**: Akses satu-klik langsung dari aplikasi untuk menonaktifkan pembatasan daya baterai sistem Android, menjaga agar sistem operasi HP tidak membunuh aplikasi di latar belakang.
 - **Regex Parsing Dinamis**: Membaca teks nominal uang secara cerdas dari isi notifikasi (contoh: mengekstrak `10045` dari `Rp 10.045` atau `IDR 10,045`). Dilengkapi **Kustomisasi Regex** langsung pada form pengaturan aplikasi.
 - **Daftar Putih Aplikasi (Whitelist)**: Anda dapat menentukan aplikasi perbankan atau e-wallet mana saja yang ingin disadap notifikasinya (GoBiz, Dana, OVO, ShopeePartner, BCA Mobile, dll.).
 - **Panel Log Riwayat Lokal**: Menampilkan daftar riwayat 20 pengiriman notifikasi terakhir secara visual di halaman utama lengkap dengan cap waktu, nominal, status sukses/gagal, serta respon balik dari server.
-- **Simulator Notifikasi Terintegrasi**: Tombol simulasi untuk mengirimkan notifikasi tiruan (GoPay Rp 25.045) ke HP Anda sendiri untuk menguji Regex, Listener, dan koneksi Webhook secara langsung tanpa uang sungguhan.
-- **Dukungan HTTP (Cleartext)**: Mendukung pengiriman data ke alamat HTTP lokal non-SSL (`usesCleartextTraffic=true`) untuk server hotspot lokal (misalnya `http://192.168.88.1`).
+- **Simulator Notifikasi Terintegrasi**: Tombol simulasi untuk mengirimkan notifikasi tiruan (GoPay Rp 25.045) ke HP Anda sendiri untuk menguji Regex, Listener, dan koneksi Webhook secara langsung tanpa uang sungguhan. Notifikasi simulasi selalu ditandai `[SIMULASI] Uang masuk Rp 25.045 — bukan pembayaran nyata` (judul + isi) dan TIDAK PERNAH diteruskan ke server — listener hanya mencatatnya di log lokal sebagai `SIMULASI`. Tombol "Test Webhook" mengirim payload dengan `"test": true` dan angka palsu Rp 12.345; server MikhPay mengenali nominal 12345 sebagai tes dan tidak membuat voucher.
+- **Dukungan HTTP (Cleartext) Hanya untuk Server Lokal**: `https://` selalu diizinkan; `http://` HANYA diizinkan bila host adalah IP privat (RFC1918: `10.x`, `172.16.x–172.31.x`, `192.168.x`), `127.0.0.1`/`::1`, atau `localhost` — dan aplikasi menampilkan peringatan eksplisit bila Webhook URL memakai `http://`. `http://` ke host publik DITOLAK (webhook/token tidak dikirim, dicatat FAILED). Sengaja tidak memakai `networkSecurityConfig` yang melarang cleartext global: config OS tidak bisa menyatakan rentang RFC1918, jadi pelarangan global akan ikut mematikan server lokal `http://192.168.x.x` yang sah.
+- **Kredensial Terenkripsi & Tanpa Backup**: API Key dan token akses GoBiz disimpan di `EncryptedSharedPreferences` (AndroidX Security, kunci di Android Keystore), bukan plaintext. Saat pertama jalan setelah update, kredensial lama dipindahkan otomatis dari plaintext lalu dihapus dari sana. `android:allowBackup="false"` — kredensial tidak ikut tercadangkan via `adb backup`/cloud. Bila pembuatan penyimpanan terenkripsi gagal di HP tertentu, kredensial lama dibiarkan di plaintext (aplikasi tetap jalan) dengan peringatan di layar utama, dan kredensial baru tidak disimpan sampai enkripsi tersedia.
+- **Build Release Gagal Tanpa Keystore**: Build release TIDAK PERNAH fallback ke debug signing — bila keystore/password tidak tersedia, Gradle gagal dengan pesan jelas. Jangan distribusikan APK ter-sign debug.
 
 ---
 
@@ -43,7 +46,7 @@ Berikut adalah nama paket aplikasi populer untuk mempermudah konfigurasi whiteli
 
 1. **Instal APK** pada HP Android yang digunakan untuk menerima SMS/notifikasi mutasi saldo masuk.
 2. **Berikan Izin Akses**:
-   - **Izin Notifikasi (Android 13+)**: Izinkan aplikasi mengirim notifikasi saat pertama kali dibuka agar tombol simulasi bisa memunculkan alert.
+   - **Izin Notifikasi (Android 13+)**: Saat pertama dibuka, aplikasi menjelaskan dulu lewat dialog kenapa izin notifikasi dibutuhkan, baru meminta izin. Bila Anda menolak, kartu panduan menetap muncul di layar utama: buka **Pengaturan HP → Aplikasi → MikhPay Forwarder → Notifikasi**, lalu aktifkan — atau ketuk **"Minta Izin Lagi"**. Tanpa izin ini, tombol Simulasi tidak menampilkan apa pun (dan akan menunjukkan kartu panduan, bukan diam).
    - **Akses Penyadap Notifikasi**: Ketuk tombol **"Grant Access Permission"**. Temukan **MikhPay Forwarder** di daftar pengaturan sistem, lalu aktifkan tombol izinnya.
    - **Abaikan Optimasi Baterai**: Ketuk tombol merah **"Disable Battery Optimization"** dan pilih **Izinkan (Allow)** pada dialog sistem.
 3. **Isi Konfigurasi Utama**:
@@ -98,6 +101,13 @@ Karena aplikasi ini dikompilasi secara mandiri (*self-signed*) dan di-host di lu
 #### Q: Notifikasi simulasi muncul, tapi log di bawah tetap kosong ("Belum ada riwayat").
 * **Solusi 1 (Belum Klik Save)**: Pastikan Anda sudah mengklik tombol hijau **Save Settings** terlebih dahulu sebelum menekan tombol simulasi.
 * **Solusi 2 (Whitelist Tidak Sesuai)**: Pastikan nama paket **`com.mikhpay.forwarder`** sudah terdaftar pada kolom *Target Apps Whitelist*. Jika tidak terdaftar, layanan listener akan mengabaikan notifikasi simulasi tersebut karena dianggap bukan berasal dari aplikasi yang disetujui.
+* **Catatan**: Simulasi yang berhasil TIDAK tampil sebagai `SUCCESS` — ia tercatat sebagai baris `SIMULASI` (biru) di log, dan tidak pernah diteruskan ke server. Bila log menampilkan `SIMULASI`, berarti simulasi bekerja dengan benar.
+
+#### Q: Setelah HP restart, apakah aplikasi langsung aktif sendiri?
+* **Jawaban**: Tidak otomatis membuka layar — sejak Android 10, aplikasi tidak boleh meluncurkan tampilan sendiri saat boot. Yang menghidupkan penyadap notifikasi adalah sistem Android lewat izin Notification Listener yang sudah Anda berikan. Setelah HP restart, **buka aplikasi sekali** dan periksa: status akses notifikasi hijau dan **"Terakhir aktif"** menunjukkan waktu terbaru. Bila "Terakhir aktif" sudah lama, periksa izin akses notifikasi dan optimasi baterai.
+
+#### Q: Webhook URL saya `http://...` tapi webhook selalu FAILED / ditolak.
+* **Solusi**: Aplikasi hanya mengizinkan `http://` untuk server lokal — IP privat (`10.x`, `172.16.x–172.31.x`, `192.168.x`), `127.0.0.1`, atau `localhost`. `http://` ke domain/IP publik ditolak demi keamanan (API key dan token GoBiz tidak boleh terkirim tanpa enkripsi). Pakai `https://` untuk server publik, atau pastikan HP dan server berada di jaringan lokal yang sama bila memakai IP privat.
 
 #### Q: Mengapa setelah HP didiamkan beberapa jam, aplikasi berhenti meneruskan notifikasi otomatis?
 * **Solusi**: Sistem Android memiliki fitur manajemen daya baterai yang agresif. Anda harus menonaktifkan optimasi baterai untuk aplikasi MikhPay:
