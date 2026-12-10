@@ -143,7 +143,7 @@ if (!isset($_SESSION["mikhmon"])) {
                   <div class="session-card-footer">
                     <span class="connect pointer action-btn btn-open" id="<?= $s_val; ?>"><i class="fa fa-external-link"></i> <?= $_open ?></span>
                     <a class="action-btn btn-edit" href="./admin.php?id=settings&session=<?= $u_val; ?>"><i class="fa fa-edit"></i> <?= $_edit ?></a>
-                    <a class="action-btn btn-delete" href="javascript:void(0)" onclick="if(confirm('Are you sure to delete data <?= $s_val; ?>?')){postpage('./admin.php?id=remove-session&session=<?= $u_val; ?>')}"><i class="fa fa-remove"></i> <?= $_delete ?></a>
+                    <a class="action-btn btn-delete" href="javascript:void(0)" onclick="mpConfirm('Hapus Sesi Router', 'Hapus data sesi router <?= $s_val; ?>? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./admin.php?id=remove-session&session=<?= $u_val; ?>');}); return false;"><i class="fa fa-remove"></i> <?= $_delete ?></a>
                   </div>
                 </div>
               <?php
@@ -165,14 +165,14 @@ if (!isset($_SESSION["mikhmon"])) {
             <div style="padding: 10px 0;">
               
               <div class="form-field-group">
-                <label for="useradm"><?= $_user_name ?></label>
-                <input class="form-control" id="useradm" type="text" name="useradm" placeholder="Username Admin" value="<?= htmlspecialchars($useradm, ENT_QUOTES, 'UTF-8'); ?>" required="1"/>
+                <label class="mp-label" for="useradm"><?= $_user_name ?></label>
+                <input class="form-control mp-input" id="useradm" type="text" name="useradm" placeholder="Username Admin" value="<?= htmlspecialchars($useradm, ENT_QUOTES, 'UTF-8'); ?>" required="1"/>
               </div>
               
               <div class="form-field-group">
-                <label for="passadm"><?= $_password ?> <?= ($langid == 'id') ? '(Kosongkan jika tidak diubah)' : '(Leave blank if unchanged)' ?></label>
+                <label class="mp-label" for="passadm"><?= $_password ?> <?= ($langid == 'id') ? '(Kosongkan jika tidak diubah)' : '(Leave blank if unchanged)' ?></label>
                 <div class="modern-password-wrapper">
-                  <input class="form-control" id="passadm" type="password" name="passadm" placeholder="Password Admin baru"/>
+                  <input class="form-control mp-input" id="passadm" type="password" name="passadm" placeholder="Password Admin baru"/>
                   <button type="button" class="password-toggle-btn" onclick="togglePass();" title="Tampilkan Password">
                     <i id="pass-icon" class="fa fa-eye"></i>
                   </button>
@@ -180,8 +180,8 @@ if (!isset($_SESSION["mikhmon"])) {
               </div>
 
               <div class="form-field-group">
-                <label for="qrbt"><?= $_quick_print ?> QR</label>
-                <select class="form-control" name="qrbt" id="qrbt">
+                <label class="mp-label" for="qrbt"><?= $_quick_print ?> QR</label>
+                <select class="form-control mp-input" name="qrbt" id="qrbt">
                   <option value="enable" <?= ($qrbt === 'enable') ? 'selected' : '' ?>>enable</option>
                   <option value="disable" <?= ($qrbt === 'disable') ? 'selected' : '' ?>>disable</option>
                 </select>

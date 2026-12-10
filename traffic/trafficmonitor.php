@@ -34,7 +34,7 @@ if (!isset($_SESSION["mikhmon"])) {
         if (typeof(Storage) !== "undefined") {
           sessionStorage.setItem(sessionName, val);
         } else {
-          alert("Please use Google Chrome");
+          notify("Please use Google Chrome");
         }
         window.location.reload();
       }

@@ -201,9 +201,7 @@ function checkMikhpayUpdate() {
 }
 
 function applyMikhpayUpdate() {
-    if (!confirm("Apakah Anda yakin ingin memperbarui MikhPay sekarang?\n\nProses ini akan memperbarui file sistem ke versi rilis terbaru tanpa mengubah file konfigurasi (.env.php), database sesi router, atau data transaksi.")) {
-        return;
-    }
+    mpConfirm("Perbarui MikhPay", "Apakah Anda yakin ingin memperbarui MikhPay sekarang?\n\nProses ini akan memperbarui file sistem ke versi rilis terbaru tanpa mengubah file konfigurasi (.env.php), database sesi router, atau data transaksi.", "Ya, Perbarui", function() {
 
     var statusMsg = document.getElementById("updateStatusMsg");
     var btnCheck = document.getElementById("btnCheckUpdate");
@@ -236,7 +234,7 @@ function applyMikhpayUpdate() {
             btnApply.innerHTML = '<i class="fa fa-cloud-download"></i> Coba Lagi';
             statusMsg.innerHTML = '<span style="color: #ef4444;"><i class="fa fa-times-circle"></i> ' + (data.message || 'Pembaruan gagal') + '</span>';
             if (data.log) {
-                alert("Detail Log: " + data.log);
+                notify("Detail Log: " + data.log);
             }
         }
     })
@@ -245,6 +243,7 @@ function applyMikhpayUpdate() {
         btnApply.disabled = false;
         btnApply.innerHTML = '<i class="fa fa-cloud-download"></i> Coba Lagi';
         statusMsg.innerHTML = '<span style="color: #ef4444;"><i class="fa fa-times-circle"></i> Terjadi kesalahan jaringan saat proses pembaruan.</span>';
+    });
     });
 }
 

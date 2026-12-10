@@ -1049,7 +1049,7 @@ uasort($profileSales, function($a, $b) {
                                     <!-- Zona berbahaya: dipisah jelas dari tombol aman di atas. -->
                                     <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border-color);">
                                         <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">Putuskan koneksi hanya bila ingin mengganti akun GoPay Merchant.</div>
-                                        <form method="post" action="./admin.php?id=pending-transactions&tab=tab-gopay" onsubmit="return confirm('Yakin ingin memutuskan koneksi akun GoPay Merchant?');">
+                                        <form id="mp-gopay-disconnect-form" method="post" action="./admin.php?id=pending-transactions&tab=tab-gopay" onsubmit="mpConfirm('Putuskan GoPay', 'Yakin ingin memutuskan koneksi akun GoPay Merchant? Anda perlu menghubungkan ulang akun untuk memakai GoPay lagi.', 'Ya, Putuskan', function(){document.getElementById('mp-gopay-disconnect-form').submit();}); return false;">
                                             <?= csrf_field() ?>
                                             <input type="hidden" name="action" value="gopay_disconnect" />
                                             <button type="submit" class="btn bg-red" style="padding: 10px 16px; font-weight: bold; border-radius: 8px;">

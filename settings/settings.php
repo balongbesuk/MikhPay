@@ -296,7 +296,7 @@ if (!isset($_SESSION["mikhmon"])) {
   function chksname() {
     var val = sesname.value;
     if (val === "mikhmon" || val === "MIKHMON" || val === "Mikhmon") {
-      alert("You cannot use " + val + " as a session name.");
+      notify("You cannot use " + val + " as a session name.");
       sesname.value = "";
       window.location.reload();
     }

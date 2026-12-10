@@ -144,12 +144,12 @@ if (!isset($_SESSION["mikhmon"])) {
   </div>
 <table class="table">
   <tr>
-    <td class="align-middle"><?= $_name ?></td><td><input class="form-control" type="text" onchange="remSpace();" autocomplete="off" name="name" value="" required="1" autofocus></td>
+    <td class="align-middle"><label class="mp-label" for="pname"><?= $_name ?></label></td><td><input class="form-control mp-input" id="pname" type="text" onchange="remSpace();" autocomplete="off" name="name" value="" required="1" autofocus></td>
   </tr>
   <tr>
-    <td class="align-middle">Address Pool</td>
+    <td class="align-middle"><label class="mp-label" for="ppool">Address Pool</label></td>
     <td>
-    <select class="form-control " name="ppool">
+    <select class="form-control mp-input" id="ppool" name="ppool">
       <option>none</option>
         <?php $TotalReg = count($getpool);
         for ($i = 0; $i < $TotalReg; $i++) {
@@ -161,14 +161,14 @@ if (!isset($_SESSION["mikhmon"])) {
     </td>
   </tr>
   <tr>
-    <td class="align-middle">Shared Users</td><td><input class="form-control" type="text" size="4" autocomplete="off" name="sharedusers" value="1" required="1"></td>
+    <td class="align-middle"><label class="mp-label" for="sharedusers">Shared Users</label></td><td><input class="form-control mp-input" id="sharedusers" type="text" size="4" autocomplete="off" name="sharedusers" value="1" required="1"></td>
   </tr>
   <tr>
-    <td class="align-middle">Rate limit [up/down]</td><td><input class="form-control" type="text" name="ratelimit" autocomplete="off" value="" placeholder="Example : 512k/1M" ></td>
+    <td class="align-middle"><label class="mp-label" for="ratelimit">Rate limit [up/down]</label></td><td><input class="form-control mp-input" id="ratelimit" type="text" name="ratelimit" autocomplete="off" value="" placeholder="Example : 512k/1M" ></td>
   </tr>
   <tr>
-    <td class="align-middle"><?= $_expired_mode ?></td><td>
-      <select class="form-control" onchange="RequiredV();" id="expmode" name="expmode" required="1">
+    <td class="align-middle"><label class="mp-label" for="expmode"><?= $_expired_mode ?></label></td><td>
+      <select class="form-control mp-input" onchange="RequiredV();" id="expmode" name="expmode" required="1">
         <option value="">Select...</option>
         <option value="0">None</option>
         <option value="rem">Remove</option>
@@ -179,29 +179,29 @@ if (!isset($_SESSION["mikhmon"])) {
     </td>
   </tr>
   <tr id="validity" style="display:none;">
-    <td class="align-middle"><?= $_validity ?></td><td><input class="form-control" type="text" id="validi" size="4" autocomplete="off" name="validity" value="" required="1"></td>
+    <td class="align-middle"><label class="mp-label" for="validi"><?= $_validity ?></label></td><td><input class="form-control mp-input" type="text" id="validi" size="4" autocomplete="off" name="validity" value="" required="1"></td>
   </tr>
   <tr id="graceperiod" style="display:none;">
-    <td class="align-middle"><?= $_grace_period ?></td><td><input class="form-control" type="text" id="gracepi" size="4" autocomplete="off" name="graceperiod" placeholder="5m" value="5m" required="1"></td>
+    <td class="align-middle"><label class="mp-label" for="gracepi"><?= $_grace_period ?></label></td><td><input class="form-control mp-input" type="text" id="gracepi" size="4" autocomplete="off" name="graceperiod" placeholder="5m" value="5m" required="1"></td>
   </tr>
   <tr>
-    <td class="align-middle"><?= $_price.' '.$currency; ?></td><td><input class="form-control" type="text" size="10" min="0" name="price" value="" ></td>
+    <td class="align-middle"><label class="mp-label" for="price"><?= $_price.' '.$currency; ?></label></td><td><input class="form-control mp-input" id="price" type="text" size="10" min="0" name="price" value="" ></td>
   </tr>
   <tr>
-    <td class="align-middle"><?= $_selling_price.' '.$currency; ?></td><td><input class="form-control" type="text" size="10" min="0" name="sprice" value="" ></td>
+    <td class="align-middle"><label class="mp-label" for="sprice"><?= $_selling_price.' '.$currency; ?></label></td><td><input class="form-control mp-input" id="sprice" type="text" size="10" min="0" name="sprice" value="" ></td>
   </tr>
   <tr>
-    <td><?= $_lock_user ?></td><td>
-      <select class="form-control" id="lockunlock" name="lockunlock" required="1">
+    <td><label class="mp-label" for="lockunlock"><?= $_lock_user ?></label></td><td>
+      <select class="form-control mp-input" id="lockunlock" name="lockunlock" required="1">
         <option value="Disable">Disable</option>
         <option value="Enable">Enable</option>
       </select>
     </td>
   </tr>
   <tr>
-    <td class="align-middle">Parent Queue</td>
+    <td class="align-middle"><label class="mp-label" for="parent">Parent Queue</label></td>
     <td>
-    <select class="form-control " name="parent">
+    <select class="form-control mp-input" id="parent" name="parent">
       <option>none</option>
         <?php $TotalReg = count($getallqueue);
         for ($i = 0; $i < $TotalReg; $i++) {

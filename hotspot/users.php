@@ -161,9 +161,9 @@ if (!isset($_SESSION["mikhmon"])) {
  
     <div class="filter-actions-group">
       <?php if ($comm != "") { ?>
-        <button class="btn-modern-filter-action btn-danger" onclick="if(confirm('Are you sure to delete username by comment (<?= addslashes($comm); ?>)?')){postpage('./?remove-hotspot-user-by-comment=<?= urlencode($comm); ?>&session=<?= $session; ?>');loader();}else{}" title="Remove user by comment <?= htmlspecialchars($comm, ENT_QUOTES); ?>"><i class="fa fa-trash"></i> <?= $_by_comment ?></button>
+        <button class="btn-modern-filter-action btn-danger" onclick="mpConfirm('Hapus Pengguna', 'Hapus semua pengguna dengan komentar (<?= addslashes($comm); ?>)? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./?remove-hotspot-user-by-comment=<?= urlencode($comm); ?>&session=<?= $session; ?>');loader();}); return false;" title="Remove user by comment <?= htmlspecialchars($comm, ENT_QUOTES); ?>"><i class="fa fa-trash"></i> <?= $_by_comment ?></button>
       <?php } else if ($exp == "1") { ?>
-        <button class="btn-modern-filter-action btn-danger" onclick="if(confirm('Are you sure to delete users?')){postpage('./?remove-hotspot-user-expired=1&session=<?= $session; ?>');loader();}else{}" title="Remove user expired"><i class="fa fa-trash"></i> Expired Users</button>
+        <button class="btn-modern-filter-action btn-danger" onclick="mpConfirm('Hapus Pengguna Kedaluwarsa', 'Hapus semua pengguna yang sudah kedaluwarsa? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./?remove-hotspot-user-expired=1&session=<?= $session; ?>');loader();}); return false;" title="Remove user expired"><i class="fa fa-trash"></i> Expired Users</button>
       <?php } ?>
 
       <script>
@@ -172,9 +172,9 @@ if (!isset($_SESSION["mikhmon"])) {
           var url = "./voucher/print.php?id="+comm+"&"+a+"="+b+"&session=<?= $session; ?>";
           if (comm === "" ){
             <?php if ($currency == in_array($currency, $cekindo['indo'])) { ?>
-              alert('Silakan pilih salah satu Comment terlebih dulu!');
+              notify('Silakan pilih salah satu Comment terlebih dulu!');
             <?php } else { ?>
-              alert('Please choose one of the Comments first!');
+              notify('Please choose one of the Comments first!');
             <?php } ?>
           } else {
             var win = window.open(url, '_blank');
@@ -246,7 +246,7 @@ for ($i = $users_offset; $i < $users_end; $i++) {
 
   echo "<tr>";
   ?>
-  <td style='text-align:center;'>  <i class='fa fa-minus-square text-danger pointer' onclick="if(confirm('Are you sure to delete username (<?= $js_uname; ?>)?')){postpage('./?remove-hotspot-user=<?= $uid; ?>&session=<?= $session; ?>')}else{}" title='Remove <?= $s_uname; ?>' aria-label='Hapus user <?= $s_uname; ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
+  <td style='text-align:center;'>  <i class='fa fa-minus-square text-danger pointer' onclick="mpConfirm('Hapus Pengguna', 'Hapus pengguna <?= $js_uname; ?>? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./?remove-hotspot-user=<?= $uid; ?>&session=<?= $session; ?>');}); return false;" title='Remove <?= $s_uname; ?>' aria-label='Hapus user <?= $s_uname; ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
   <?php
   if ($udisabled == "true") {
     $uriprocess = "'./?enable-hotspot-user=" . $uid . "&session=" . $session."'";

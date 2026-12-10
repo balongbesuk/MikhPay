@@ -81,7 +81,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 
 	echo "<tr>";
 	?>
-  	<td style='text-align:center;'><i class='fa fa-minus-square text-danger pointer' onclick="if(confirm('Are you sure to delete scheduler (<?= $name; ?>)?')){postpage('./?remove-scheduler=<?= $id; ?>&session=<?= $session; ?>')}else{}" title='Remove <?= $name; ?>' aria-label='Hapus scheduler <?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8'); ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
+  	<td style='text-align:center;'><i class='fa fa-minus-square text-danger pointer' onclick="mpConfirm('Hapus Scheduler', 'Hapus scheduler <?= addslashes($name); ?>? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./?remove-scheduler=<?= $id; ?>&session=<?= $session; ?>');}); return false;" title='Remove <?= $name; ?>' aria-label='Hapus scheduler <?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8'); ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
   	<?php
 
 		if ($disabled == "true") {

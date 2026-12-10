@@ -338,10 +338,10 @@ if (!isset($_SESSION["mikhmon"])) {
           
           <div class="form-section-title">Detail Pengguna</div>
           
-          <div class="form-row-grid">
+          <div class="form-row-grid mp-form-row">
             <div class="form-field-group">
-              <label for="server">Hotspot Server</label>
-              <select class="form-control" id="server" name="server" required="1">
+              <label class="mp-label" for="server">Hotspot Server</label>
+              <select class="form-control mp-input" id="server" name="server" required="1">
                 <option>all</option>
                 <?php $TotalReg = count($srvlist);
                 for ($i = 0; $i < $TotalReg; $i++) {
@@ -352,8 +352,8 @@ if (!isset($_SESSION["mikhmon"])) {
             </div>
             
             <div class="form-field-group">
-              <label for="uprof">User Profile</label>
-              <select class="form-control" onchange="GetVP();" id="uprof" name="profile" required="1">
+              <label class="mp-label" for="uprof">User Profile</label>
+              <select class="form-control mp-input" onchange="GetVP();" id="uprof" name="profile" required="1">
                 <?php $TotalReg = count($getprofile);
                 for ($i = 0; $i < $TotalReg; $i++) {
                   echo "<option>" . $getprofile[$i]['name'] . "</option>";
@@ -363,16 +363,16 @@ if (!isset($_SESSION["mikhmon"])) {
             </div>
           </div>
 
-          <div class="form-row-grid">
+          <div class="form-row-grid mp-form-row">
             <div class="form-field-group">
-              <label for="name"><?= $_name ?></label>
-              <input class="form-control" id="name" type="text" autocomplete="off" name="name" value="" required="1" autofocus placeholder="Masukkan username">
+              <label class="mp-label" for="name"><?= $_name ?></label>
+              <input class="form-control mp-input" id="name" type="text" autocomplete="off" name="name" value="" required="1" autofocus placeholder="Masukkan username">
             </div>
             
             <div class="form-field-group">
-              <label for="passUser"><?= $_password ?></label>
+              <label class="mp-label" for="passUser"><?= $_password ?></label>
               <div class="modern-password-wrapper">
-                <input class="form-control" id="passUser" type="password" name="pass" autocomplete="new-password" value="" required="1" placeholder="Masukkan password">
+                <input class="form-control mp-input" id="passUser" type="password" name="pass" autocomplete="new-password" value="" required="1" placeholder="Masukkan password">
                 <button type="button" class="password-toggle-btn" onclick="PassUser(this)">
                   <i class="fa fa-eye"></i>
                 </button>
@@ -382,16 +382,16 @@ if (!isset($_SESSION["mikhmon"])) {
 
           <div class="form-section-title" style="margin-top: 24px;">Batasan & Catatan</div>
 
-          <div class="form-row-grid">
+          <div class="form-row-grid mp-form-row">
             <div class="form-field-group">
-              <label for="timelimit"><?= $_time_limit ?></label>
-              <input class="form-control" id="timelimit" type="text" autocomplete="off" name="timelimit" value="" placeholder="Contoh: 30d, 12h, 4w3d">
+              <label class="mp-label" for="timelimit"><?= $_time_limit ?></label>
+              <input class="form-control mp-input" id="timelimit" type="text" autocomplete="off" name="timelimit" value="" placeholder="Contoh: 30d, 12h, 4w3d">
             </div>
             
             <div class="form-field-group">
-              <label for="datalimit"><?= $_data_limit ?></label>
+              <label class="mp-label" for="datalimit"><?= $_data_limit ?></label>
               <div class="modern-data-limit-wrapper">
-                <input class="form-control" id="datalimit" type="number" min="0" max="9999" name="datalimit" value="<?= $udatalimit; ?>" placeholder="0">
+                <input class="form-control mp-input" id="datalimit" type="number" min="0" max="9999" name="datalimit" value="<?= $udatalimit; ?>" placeholder="0">
                 <select class="form-control data-unit-select" name="mbgb" required="1">
                   <option value=1048576>MB</option>
                   <option value=1073741824>GB</option>
@@ -401,8 +401,8 @@ if (!isset($_SESSION["mikhmon"])) {
           </div>
 
           <div class="form-field-group" style="width: 100%;">
-            <label for="comment"><?= $_comment ?></label>
-            <input class="form-control" type="text" title="No special characters" id="comment" autocomplete="off" name="comment" value="" placeholder="Komentar atau catatan opsional">
+            <label class="mp-label" for="comment"><?= $_comment ?></label>
+            <input class="form-control mp-input" type="text" title="No special characters" id="comment" autocomplete="off" name="comment" value="" placeholder="Komentar atau catatan opsional">
           </div>
 
           <div id="GetValidPrice" style="text-align: left;"></div>

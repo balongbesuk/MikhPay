@@ -167,7 +167,7 @@ if (!isset($_SESSION["mikhmon"])) {
       sessionStorage.setItem("MikhmonSession", sessionElem.innerHTML);
     }
   } else {
-    alert("Please use Google Chrome");
+    notify("Please use Google Chrome");
   }
 
   var editor = CodeMirror.fromTextArea(document.getElementById("editorMikhmon"), {

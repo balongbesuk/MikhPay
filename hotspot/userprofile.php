@@ -50,11 +50,11 @@ if (!isset($_SESSION["mikhmon"])) {
 </div>
 <!-- /.card-header -->
 <div class="card-body">
-<div class="overflow box-bordered" style="max-height: 75vh"> 			   
-<table id="tFilter" class="table table-bordered table-hover text-nowrap">
+<div class="mp-table-wrap"> 			   
+<table id="tFilter" class="mp-table">
   <thead>
   <tr> 
-		<th style="min-width:50px;" class="text-center" >
+		<th style="min-width:50px;" class="text-center mp-th-actions" >
 		<?php
 	if ($countprofile < 2) {
 		echo "$countprofile item  ";
@@ -63,12 +63,12 @@ if (!isset($_SESSION["mikhmon"])) {
 	}
 	?></th>
 		<th class="align-middle"><?= $_name ?></th>
-		<th class="align-middle">Shared<br>Users</th>
+		<th class="align-middle mp-th-num">Shared<br>Users</th>
 		<th class="align-middle">Rate<br>Limit</th>
 		<th class="align-middle"><?= $_expired_mode ?></th>
 		<th class="align-middle"><?= $_validity ?></th>
-		<th class="text-right align-middle" > <?= $_price." ".$currency; ?></th>
-		<th class="text-right align-middle" > <?= $_selling_price." ".$currency; ?></th>
+		<th class="mp-th-num align-middle" > <?= $_price." ".$currency; ?></th>
+		<th class="mp-th-num align-middle" > <?= $_selling_price." ".$currency; ?></th>
 		<th class="align-middle"><?= $_lock_user ?></th>
     </tr>
   </thead>
@@ -98,11 +98,11 @@ for ($i = 0; $i < $TotalReg; $i++) {
 
 	echo "<tr>";
 	?>
-  <td style='text-align:center;'><i class='fa fa-minus-square text-danger pointer' onclick="if(confirm('Are you sure to delete profile (<?= $js_pname; ?>)?')){postpage('./?remove-user-profile=<?= $pid; ?>&pname=<?= urlencode($pname) ?>&session=<?= $session; ?>')}else{}" title='Remove <?= $s_pname; ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
+  <td style='text-align:center;' class='mp-th-actions'><i class='fa fa-minus-square text-danger pointer' onclick="mpConfirm('Hapus Profil', 'Hapus profil <?= $js_pname; ?>? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./?remove-user-profile=<?= $pid; ?>&pname=<?= urlencode($pname) ?>&session=<?= $session; ?>');}); return false;" title='Remove <?= $s_pname; ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
   <?php
 	echo "<a title='Open User by profile " . $s_pname . "'  href='./?hotspot=users&profile=" . urlencode($pname) . "&session=" . $session . "'><i class='fa fa-users'></i></a></td>";
 	echo "<td><a title='Open User Profile " . $s_pname . "' href='./?user-profile=" . $pid . "&session=" . $session . "'><i class='fa fa-edit'></i> <i class='fa fa-ci fa-circle ".$moncolor."'></i> " . $s_pname . "</a></td>";
-	echo "<td>" . $s_psharedu . "</td>";
+	echo "<td class='mp-th-num'>" . $s_psharedu . "</td>";
 	echo "<td>" . $s_pratelimit . "</td>";
 
 	echo "<td>";
@@ -128,7 +128,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 
 	echo "</td>";
 
-	echo "<td style='text-align:right;'>";
+	echo "<td class='mp-th-num' style='text-align:right;'>";
 // get price
 	$getprice = explode(",", $ponlogin);
 	$price = trim($getprice[2]);
@@ -143,7 +143,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 	}
 
 	echo "</td>";
-	echo "<td style='text-align:right;'>";
+	echo "<td class='mp-th-num' style='text-align:right;'>";
 // get price
 	$getsprice = explode(",", $ponlogin);
 	$price = trim($getsprice[4]);

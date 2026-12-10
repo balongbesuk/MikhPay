@@ -233,12 +233,12 @@ if (!isset($_SESSION["mikhmon"])) {
   </div>
 <table class="table">
   <tr>
-    <td><?= $_name ?> <i class="fa fa-ci fa-circle <?= $moncolor ?>"></i></td><td><input class="form-control" type="text" onchange="remSpace();" autocomplete="off" name="name" value="<?= $s_pname; ?>" required="1" autofocus></td>
+    <td><label class="mp-label" for="pname"><?= $_name ?></label> <i class="fa fa-ci fa-circle <?= $moncolor ?>"></i></td><td><input class="form-control mp-input" id="pname" type="text" onchange="remSpace();" autocomplete="off" name="name" value="<?= $s_pname; ?>" required="1" autofocus></td>
   </tr>
   <tr>
-    <td class="align-middle">Address Pool</td>
+    <td class="align-middle"><label class="mp-label" for="ppool">Address Pool</label></td>
     <td>
-    <select class="form-control " name="ppool">
+    <select class="form-control mp-input" id="ppool" name="ppool">
       <option><?= $s_ppool; ?></option>
       <option>none</option>
         <?php $TotalReg = count($getpool);
@@ -251,14 +251,14 @@ if (!isset($_SESSION["mikhmon"])) {
     </td>
   </tr>
   <tr>
-    <td>Shared Users</td><td><input class="form-control" type="text" size="4" autocomplete="off" name="sharedusers" value="<?= $s_psharedu; ?>" required="1"></td>
+    <td><label class="mp-label" for="sharedusers">Shared Users</label></td><td><input class="form-control mp-input" id="sharedusers" type="text" size="4" autocomplete="off" name="sharedusers" value="<?= $s_psharedu; ?>" required="1"></td>
   </tr>
   <tr>
-    <td>Rate limit [up/down]</td><td><input class="form-control" type="text" name="ratelimit" autocomplete="off" value="<?= $s_pratelimit; ?>" placeholder="Example : 512k/1M" ></td>
+    <td><label class="mp-label" for="ratelimit">Rate limit [up/down]</label></td><td><input class="form-control mp-input" id="ratelimit" type="text" name="ratelimit" autocomplete="off" value="<?= $s_pratelimit; ?>" placeholder="Example : 512k/1M" ></td>
   </tr>
   <tr>
-    <td><?= $_expired_mode ?></td><td>
-      <select class="form-control" onchange="RequiredV();" id="expmode" name="expmode" required="1">
+    <td><label class="mp-label" for="expmode"><?= $_expired_mode ?></label></td><td>
+      <select class="form-control mp-input" onchange="RequiredV();" id="expmode" name="expmode" required="1">
         <option value="<?= $s_getexpmode; ?>"><?= $s_getexpmodet; ?></option>
         <option value="0">None</option>
         <option value="rem">Remove</option>
@@ -269,17 +269,17 @@ if (!isset($_SESSION["mikhmon"])) {
     </td>
   </tr>
   <tr id="validity" <?php if ($getexpmodet == "None") {echo 'style="display:none;"';}?>>
-    <td><?= $_validity ?></td><td><input class="form-control" type="text" id="validi" size="4" autocomplete="off" name="validity" value="<?= $s_getvalid; ?>" required="1"></td>
+    <td><label class="mp-label" for="validi"><?= $_validity ?></label></td><td><input class="form-control mp-input" type="text" id="validi" size="4" autocomplete="off" name="validity" value="<?= $s_getvalid; ?>" required="1"></td>
   </tr>
   <tr>
-    <td><?= $_price." ". $currency; ?></td><td><input class="form-control" type="text" min="0" name="price" value="<?= $s_getprice; ?>" ></td>
+    <td><label class="mp-label" for="price"><?= $_price." ". $currency; ?></label></td><td><input class="form-control mp-input" id="price" type="text" min="0" name="price" value="<?= $s_getprice; ?>" ></td>
   </tr>
   <tr>
-    <td class="align-middle"><?= $_selling_price.' '.$currency; ?></td><td><input class="form-control" type="text" size="10" min="0" name="sprice" value="<?= $s_getsprice; ?>" ></td>
+    <td class="align-middle"><label class="mp-label" for="sprice"><?= $_selling_price.' '.$currency; ?></label></td><td><input class="form-control mp-input" id="sprice" type="text" size="10" min="0" name="sprice" value="<?= $s_getsprice; ?>" ></td>
   </tr>
   <tr>
-    <td><?= $_lock_user ?></td><td>
-      <select class="form-control" id="lockunlock" name="lockunlock" required="1">
+    <td><label class="mp-label" for="lockunlock"><?= $_lock_user ?></label></td><td>
+      <select class="form-control mp-input" id="lockunlock" name="lockunlock" required="1">
         <option value="<?= $s_getlocku; ?>"><?= $s_getlocku; ?></option>
         <option value="Enable">Enable</option>
         <option value="Disable">Disable</option>
@@ -287,9 +287,9 @@ if (!isset($_SESSION["mikhmon"])) {
     </td>
   </tr>
   <tr>
-    <td class="align-middle">Parent Queue</td>
+    <td class="align-middle"><label class="mp-label" for="parent">Parent Queue</label></td>
     <td>
-    <select class="form-control " name="parent">
+    <select class="form-control mp-input" id="parent" name="parent">
       <option><?= $s_sparent; ?></option>
       <option>none</option>
         <?php $TotalReg = count($getallqueue);

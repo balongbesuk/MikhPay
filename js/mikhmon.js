@@ -105,6 +105,75 @@ function postpage(e) {
   $("#temp").load(e, {_csrf_token: window.MIKHPAY_CSRF_TOKEN || ''});
 }
 
+// Modal konfirmasi standar admin (Fase 3, v3.2.19): pengganti confirm()
+// bawaan browser. Pola kotak konfirmasi custom modal QRIS portal
+// (frontpage.php .qris-modal-card: overlay + kartu + tombol Batal/Ya).
+// Asinkron: aksi destruktif HANYA jalan lewat callback onYa; klik Batal,
+// klik overlay, atau tombol Escape menutup modal tanpa menjalankan apa pun.
+// Teks diisi lewat textContent (aman dari injeksi HTML). Judul/pesan dalam
+// Bahasa Indonesia dan menyebut nama item yang akan dihapus/direset.
+function mpConfirm(judul, pesan, labelTombol, onYa) {
+  var lama = document.getElementById("mp-confirm-overlay");
+  if (lama && lama.parentNode) {
+    lama.parentNode.removeChild(lama);
+  }
+  var overlay = document.createElement("div");
+  overlay.id = "mp-confirm-overlay";
+  overlay.className = "mp-confirm-overlay";
+  var card = document.createElement("div");
+  card.className = "mp-confirm-card";
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-modal", "true");
+  var h = document.createElement("h3");
+  h.className = "mp-confirm-title";
+  h.textContent = judul;
+  var p = document.createElement("p");
+  p.className = "mp-confirm-msg";
+  p.textContent = pesan;
+  var row = document.createElement("div");
+  row.className = "mp-confirm-actions";
+  var btnBatal = document.createElement("button");
+  btnBatal.type = "button";
+  btnBatal.className = "mp-confirm-btn mp-confirm-cancel";
+  btnBatal.textContent = "Batal";
+  var btnYa = document.createElement("button");
+  btnYa.type = "button";
+  btnYa.className = "mp-confirm-btn mp-confirm-ok";
+  btnYa.textContent = labelTombol || "Ya";
+  function tutup() {
+    if (overlay.parentNode) {
+      overlay.parentNode.removeChild(overlay);
+    }
+    document.removeEventListener("keydown", onKey);
+  }
+  function onKey(e) {
+    if (e.key === "Escape") {
+      tutup();
+    }
+  }
+  btnBatal.onclick = tutup;
+  overlay.onclick = function(e) {
+    if (e.target === overlay) {
+      tutup();
+    }
+  };
+  btnYa.onclick = function() {
+    tutup();
+    if (typeof onYa === "function") {
+      onYa();
+    }
+  };
+  document.addEventListener("keydown", onKey);
+  row.appendChild(btnBatal);
+  row.appendChild(btnYa);
+  card.appendChild(h);
+  card.appendChild(p);
+  card.appendChild(row);
+  overlay.appendChild(card);
+  document.body.appendChild(overlay);
+  btnBatal.focus();
+}
+
 function sortTable(e, t, n) {
   var l, o = e.tBodies[0],
       i = Array.prototype.slice.call(o.rows, 0);

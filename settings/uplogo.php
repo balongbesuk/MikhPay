@@ -145,7 +145,7 @@ if (!isset($_SESSION["mikhmon"])) {
                   </div>
                 </td>
                 <td style="vertical-align: middle; text-align: center; width: 120px;">
-                  <a class="btn-delete-modern" href="javascript:void(0)" onclick="if(confirm('Sure to delete <?= $file; ?> ?')){postpage('./admin.php?id=remove-logo&logo=<?= $file; ?>&session=<?= $session ?>')}else{}"><i class="fa fa-trash"></i> <?= $_delete ?></a>
+                  <a class="btn-delete-modern" href="javascript:void(0)" onclick="mpConfirm('Hapus Logo', 'Hapus logo <?= addslashes($file); ?>? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./admin.php?id=remove-logo&logo=<?= $file; ?>&session=<?= $session ?>');}); return false;"><i class="fa fa-trash"></i> <?= $_delete ?></a>
                 </td>
               </tr>
               
