@@ -52,7 +52,8 @@ error_reporting(0);
 			include_once(__DIR__ . '/autoload.php');
 		}
 		$dbSettings = new \App\Models\AppSettings();
-		$portal_accent_color = $dbSettings->get('portal_accent_color', '#3c50e0');
+		// Fase 0 (v3.2.6, Q2): satu sumber aksen adalah portal_accent_color, default hijau MikhPay #17966D.
+		$portal_accent_color = $dbSettings->get('portal_accent_color', '#17966D');
 		
 		// Convert hex to rgb for rgba fallbacks
 		$hex = str_replace('#', '', $portal_accent_color);

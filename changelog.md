@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.6] - 2026-12-10
+
+### Ditambahkan (Fase 0 — Fondasi Token Admin)
+- **Satu sumber aksen (`css/modern-override.css`, `include/headhtml.php`)**: token aksen kini mengikuti `portal_accent_color` dengan default hijau MikhPay `#17966D` (sebelumnya default indigo `#3c50e0` di dua tempat yang saling menimpa). Nilai indigo hardcode di `modern-override.css` (20 baris di `:root`, `body.theme-dark`, blok tema terang, dan blok `theme-light/blue`) diganti hijau turunannya (`#17966D`, `#117052`, `rgba(23, 150, 109, …)`); blok `theme-green` (`#10b981`) dan `theme-pink` (`#ec4899`) dipertahankan sebagai identitas temanya masing-masing. Tidak ada perubahan perilaku: `headhtml.php` sudah menyuntik `portal_accent_color` dengan `!important`, jadi halaman yang tersimpan aksennya sendiri tidak berubah.
+- **Token fondasi baru (`css/modern-override.css`, `:root`)**: `--touch-target: 44px`, `--sidebar-width: 240px`, `--topbar-height: 56px`, `--font-admin` (system sans, sesuai keputusan default Q8) — disiapkan untuk dipakai Fase 1 dan seterusnya.
+- **Inventarisasi gaya inline (backlog Fase 2, tidak dipindah di fase ini)**: `dashboard/home.php` 1 blok `<style>` baris 106–662; `hotspot/users.php` 1 blok baris 83–177; `settings/pending_transactions.php` 4 blok baris 374–696, 1009–1057, 1088–1135, 1406–1608.
+- **Anomali `info.php` (terverifikasi, tidak dibuat ulang)**: file `info.php` / `include/info.php` memang tidak ada di repo, padahal di-include `include/menu.php` dan `admin.php` (gagal diam-diam karena `error_reporting(0)`). File tidak dibuat dan include-nya tidak dihapus di fase ini — keputusan ditunggu dari pemilik (buat ulang minimal atau hapus include-nya).
+
 ### [MikhPay v3.2.5] - 2026-12-10
 
 ### Diperbaiki (Hotfix Regresi GoPay)

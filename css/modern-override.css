@@ -10,14 +10,14 @@
     --bg-card: #24303f;
     --bg-card-hover: #2c3a4f;
     --border-color: #2e3a47;
-    --border-hover: rgba(60, 80, 224, 0.4);
+    --border-hover: rgba(23, 150, 109, 0.4);
     --text-main: #eff4f8;
     --text-muted: #8a99ad;
     --text-bright: #ffffff;
-    --primary: #3c50e0;
-    --primary-dim: #3c50e0;
-    --primary-glow: rgba(60, 80, 224, 0.12);
-    --primary-hover: #3142c5;
+    --primary: #17966D;
+    --primary-dim: #17966D;
+    --primary-glow: rgba(23, 150, 109, 0.12);
+    --primary-hover: #117052;
     --sidebar-bg: #1c2434;
     --navbar-bg: rgba(28, 36, 52, 0.95);
     --table-header-bg: rgba(255, 255, 255, 0.02);
@@ -26,8 +26,13 @@
     --success: #219653;
     --danger: #d34053;
     --warning: #ffa70b;
-    --info: #3c50e0;
+    --info: #17966D;
     --radius: 8px;
+    /* Fase 0 (v3.2.6): token fondasi — aksen mengikuti portal_accent_color (lihat include/headhtml.php), default #17966D */
+    --touch-target: 44px;
+    --sidebar-width: 240px;
+    --topbar-height: 56px;
+    --font-admin: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
     /* Dynamic hovers and elements that change opacity directions in light/dark modes */
     --hover-bg: rgba(255, 255, 255, 0.02);
@@ -54,14 +59,14 @@ body.theme-dark {
     --bg-card: #24303f;
     --bg-card-hover: #2c3a4f;
     --border-color: #2e3a47;
-    --border-hover: rgba(60, 80, 224, 0.4);
+    --border-hover: rgba(23, 150, 109, 0.4);
     --text-main: #eff4f8;
     --text-muted: #8a99ad;
     --text-bright: #ffffff;
-    --primary: #3c50e0;
-    --primary-dim: #3c50e0;
-    --primary-glow: rgba(60, 80, 224, 0.12);
-    --primary-hover: #3142c5;
+    --primary: #17966D;
+    --primary-dim: #17966D;
+    --primary-glow: rgba(23, 150, 109, 0.12);
+    --primary-hover: #117052;
     --sidebar-bg: #1c2434;
     --navbar-bg: rgba(28, 36, 52, 0.95);
     --table-header-bg: rgba(255, 255, 255, 0.02);
@@ -70,7 +75,7 @@ body.theme-dark {
     --success: #219653;
     --danger: #d34053;
     --warning: #ffa70b;
-    --info: #3c50e0;
+    --info: #17966D;
 
     --hover-bg: rgba(255, 255, 255, 0.02);
     --hover-bg-intense: rgba(255, 255, 255, 0.04);
@@ -94,7 +99,7 @@ body.theme-light, body.theme-blue, body.theme-green, body.theme-pink {
     --bg-card: #ffffff;
     --bg-card-hover: #f8fafc;
     --border-color: #e2e8f0;
-    --border-hover: rgba(60, 80, 224, 0.2);
+    --border-hover: rgba(23, 150, 109, 0.2);
     --text-main: #1c2434;
     --text-muted: #64748b;
     --text-bright: #1c2434;
@@ -107,7 +112,7 @@ body.theme-light, body.theme-blue, body.theme-green, body.theme-pink {
     --success: #219653;
     --danger: #d34053;
     --warning: #ffa70b;
-    --info: #3c50e0;
+    --info: #17966D;
 
     --hover-bg: rgba(0, 0, 0, 0.015);
     --hover-bg-intense: rgba(0, 0, 0, 0.03);
@@ -126,12 +131,12 @@ body.theme-light, body.theme-blue, body.theme-green, body.theme-pink {
 
 /* Specific Accent Colors for Light Themes */
 body.theme-light, body.theme-blue {
-    --primary: #3c50e0;
-    --primary-dim: #3c50e0;
-    --primary-glow: rgba(60, 80, 224, 0.1);
-    --primary-hover: #3142c5;
-    --primary-hover-text: #3c50e0;
-    --welcome-bg: linear-gradient(135deg, #3c50e0 0%, #4f63ec 100%);
+    --primary: #17966D;
+    --primary-dim: #17966D;
+    --primary-glow: rgba(23, 150, 109, 0.1);
+    --primary-hover: #117052;
+    --primary-hover-text: #17966D;
+    --welcome-bg: linear-gradient(135deg, #17966D 0%, #1DB386 100%);
 }
 
 body.theme-green {
