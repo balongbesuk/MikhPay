@@ -23,6 +23,9 @@ $token = isset($_REQUEST['token']) ? $_REQUEST['token'] : '';
 $nominal = isset($_REQUEST['nominal']) ? (int)preg_replace('/[^0-9]/', '', $_REQUEST['nominal']) : 0;
 $eventId = isset($_REQUEST['event_id']) ? (string)$_REQUEST['event_id'] : '';
 $paidTime = isset($_REQUEST['timestamp']) ? (int)$_REQUEST['timestamp'] : 0;
+// Penanda payload test/simulator (v3.2.26) — dibaca dari GET/POST maupun JSON
+$sender = isset($_REQUEST['sender']) ? (string)$_REQUEST['sender'] : '';
+$testFlag = isset($_REQUEST['test']) ? $_REQUEST['test'] : null;
 
 // Cek jika request berupa JSON (dari Aplikasi Android MikhPay Forwarder)
 $contentType = isset($_SERVER["CONTENT_TYPE"]) ? trim($_SERVER["CONTENT_TYPE"]) : '';
@@ -42,6 +45,12 @@ if (strpos($contentType, 'application/json') !== false) {
         if (isset($jsonData['timestamp'])) {
             $paidTime = (int)$jsonData['timestamp'];
         }
+        if (isset($jsonData['sender'])) {
+            $sender = (string)$jsonData['sender'];
+        }
+        if (isset($jsonData['test'])) {
+            $testFlag = $jsonData['test'];
+        }
     }
 }
 
@@ -49,6 +58,33 @@ if (strpos($contentType, 'application/json') !== false) {
 if (!verifySecret($token, $qris_secret_token)) {
     http_response_code(403);
     echo json_encode(['status' => 'error', 'message' => 'Token tidak valid.']);
+    exit;
+}
+
+// Tolak payload test/simulator secara eksplisit (v3.2.26) — SEBELUM settlement
+// apa pun. Tidak ada settlement, tidak ada voucher, tidak ada perubahan order.
+// - `test: true` = tombol Test Webhook aplikasi forwarder (MainActivity mengirim
+//   test:true + sender com.mikhpay.forwarder + nominal 12345).
+// - `sender` = com.mikhpay.forwarder = notifikasi simulasi dari paket forwarder
+//   sendiri; pembayaran asli selalu berasal dari paket e-wallet/bank pengirim
+//   (GoPay/DANA/OVO/BCA/dll), dan MacroDroid tidak mengirim field ini.
+// - Nominal 12345 DIKECUALIKAN: itu jalur uji koneksi ("Test OK") yang memang
+//   harus tetap jalan; processQrisSettlement() menanganinya tanpa settlement.
+// - Nominal 25045 TIDAK ditolak berdasarkan nominal: 25.000 + kode unik 45
+//   adalah harga sah (frontpage.php: harga paket + kode unik 1-99).
+$isTestFlag = false;
+if (is_bool($testFlag)) {
+    $isTestFlag = $testFlag;
+} elseif (is_numeric($testFlag)) {
+    $isTestFlag = ((int)$testFlag) !== 0;
+} elseif (is_string($testFlag)) {
+    $isTestFlag = in_array(strtolower(trim($testFlag)), ['1', 'true', 'yes', 'on'], true);
+}
+$isSimulatorSender = strtolower(trim($sender)) === 'com.mikhpay.forwarder';
+if ($nominal !== 12345 && ($isTestFlag || $isSimulatorSender)) {
+    writeAppLog("QRIS_VERIFY_REJECTED_TEST", "Menolak payload test/simulator (sender: " . $sender . ", test: " . ($isTestFlag ? 'true' : 'false') . ", nominal: Rp " . number_format($nominal, 0, ',', '.') . "). Tidak ada settlement / voucher.");
+    http_response_code(400);
+    echo json_encode(['status' => 'error', 'message' => 'Payload test/simulator ditolak. Gunakan tombol Test Webhook (nominal 12345) untuk uji koneksi.']);
     exit;
 }
 

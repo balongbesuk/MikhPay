@@ -2,6 +2,13 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.26] - 2026-12-11
+
+### Diperbaiki (Server menolak payload test/simulator di webhook QRIS)
+- **Penolakan eksplisit payload test/simulator (`qris_verify.php`)**: endpoint webhook sebelumnya tidak pernah membaca field `sender` maupun `test`, sehingga notifikasi simulasi (nominal 25045) yang lolos dari aplikasi bisa masuk ke pencocokan order pending dan membuat voucher sungguhan bila ada order Rp 25.045. Kini, setelah validasi token dan SEBELUM settlement apa pun: ditolak (HTTP 400, tanpa settlement/voucher/perubahan order, dicatat `QRIS_VERIFY_REJECTED_TEST` via `writeAppLog` yang sudah ada) bila field `test` bernilai true ATAU `sender` = `com.mikhpay.forwarder` (notifikasi simulasi dari paket forwarder sendiri; pembayaran asli selalu berasal dari paket e-wallet/bank, MacroDroid tidak mengirim field ini). Penanda dibaca dari GET/POST maupun body JSON.
+- **Yang TIDAK berubah**: nominal 12345 dikecualikan — tombol Test Webhook aplikasi (mengirim `test:true` + `sender` forwarder + nominal 12345) tetap mendapat "Koneksi ke Webhook MikhPay Berhasil! (Test OK)" tanpa settlement, karena pengecualian dicek sebelum penolakan. Nominal 25045 TIDAK ditolak berdasarkan nominal: 25.000 + kode unik 45 adalah harga sah (harga paket + kode unik 1-99). Alur GoPay API (`GoPayMerchantService.php` memanggil `processQrisSettlement` langsung, tanpa lewat endpoint ini) dan MacroDroid (tanpa field `test`/`sender`) tidak tersentuh; `include/qris_core.php` tidak diubah. Token tidak valid tetap 403 seperti sebelumnya.
+- **Belum teruji live**: TIDAK ada payload uji aktif yang dikirim ke server live (dilarang — bisa membuat voucher sungguhan); perlu tes ilham: Test Webhook aplikasi tetap "Test OK"; pembayaran QRIS asli tetap membuat voucher; simulasi dari aplikasi lama (bila masih ada yang meneruskan) ditolak 400 dan tercatat di log.
+
 ### [MikhPay v3.2.25] - 2026-12-10
 
 ### Diperbaiki (XSS session, Quick Print GET tanpa CSRF, deskripsi paket + badge Billing)
