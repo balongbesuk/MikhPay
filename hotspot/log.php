@@ -29,7 +29,7 @@ if (!isset($_SESSION["mikhmon"])) {
 	$TotalReg = count($getlog);
 }
 ?>
-<div class="row">
+<div class="row mp-log">
 <div class="col-12">
 <div class="mp-card">
 <div class="mp-card-header">

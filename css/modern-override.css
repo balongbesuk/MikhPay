@@ -692,6 +692,33 @@ body {
     word-break: break-word;
 }
 
+/* Perbaikan kolom terakhir di HP (v3.2.13): aturan wrap di atas membuat
+   kolom terakhir satu-satunya kolom yang boleh membungkus, sementara
+   semua kolom lain nowrap dan tabel width: 100% — di layar sempit
+   (~390px) layout otomatis memberi kolom terakhir sisa lebar yang
+   hampir nol sehingga teks menumpuk satu huruf per baris (Hotspot Log /
+   MESSAGES, User Log / VALIDITY, Report / PRICE + TOTAL di header).
+   min-width di bawah memaksa kolom terakhir punya lebar minimal
+   sehingga tabel melebar dan .mp-table-wrap menggulir horizontal
+   seperti sebelumnya. Dibatasi max-width: 750px (breakpoint yang sama
+   dengan aturan tabel scroll di bawah) agar tampilan desktop TIDAK
+   berubah. Berlaku untuk SEMUA tabel yang memakai #dataTable/#tFilter
+   (gelombang 2a–2e + profil), bukan hanya halaman 2e. */
+@media (max-width: 750px) {
+    #tFilter td:last-child, #tFilter th:last-child,
+    #dataTable td:last-child, #dataTable th:last-child,
+    #dataTable td.wrap-cell {
+        min-width: 120px;
+    }
+    /* Kolom MESSAGES (Hotspot Log, pelingkup .mp-log di hotspot/log.php)
+       berisi teks panjang — beri lebih lebar supaya tidak jadi menara
+       baris yang sangat tinggi. */
+    .mp-log #dataTable td:last-child,
+    .mp-log #dataTable th:last-child {
+        min-width: 220px;
+    }
+}
+
 /* ─── Gelombang 2c: kartu profil/voucher + Quick Print ───
    .mp-empty: empty state standar (pola "Belum ada template Cetak Cepat"
    f08deb8a di Quick Print; nilai disalin persis). Varian .mp-empty-sm

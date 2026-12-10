@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.13] - 2026-12-10
+
+### Diperbaiki (Kolom terakhir tabel tidak lagi menumpuk vertikal di HP)
+- **Cacat (laporan pemilik 2026-12-10 15:01–15:02 WIB, 3 screenshot HP ~390px)**: kolom TERAKHIR tabel gelombang 2e terjepit sekitar 1 karakter lebar sehingga teks menumpuk vertikal satu huruf per baris — Hotspot Log kolom MESSAGES (header "MESSAGES" dan isi pesan), User Log kolom VALIDITY (header + nilai "1d"/"4h"), Report kolom PRICE (header + nilai "5000"/"2000") dan header TOTAL ("RP 14.000"). Tabelnya bisa digulir horizontal, tapi kolom terakhir tetap tidak terbaca.
+- **Akar penyebab**: aturan wrap kolom terakhir dari `f08deb8a` yang dipindah gelombang 2b ke CSS (`#dataTable td:last-child, #dataTable th:last-child, #tFilter … { white-space: normal; word-break: break-word; }`) membuat kolom terakhir satu-satunya kolom yang boleh membungkus, sementara semua kolom lain nowrap (`.mp-table { white-space: nowrap }`) dan tabel `width: 100%` di dalam wrapper sempit — layout otomatis memberi kolom terakhir sisa lebar yang hampir nol, dan `word-break: break-word` memecah kata di mana saja (satu huruf per baris). Semua tabel hasil migrasi memakai `id="dataTable"` (Hotspot Active memakai `#tFilter`), jadi aturan ini mengenai semua halaman 2a–2e, bukan hanya 2e — hanya saja di halaman lain kolom terakhirnya pendek sehingga tidak separah ini.
+- **Perbaikan (`css/modern-override.css` + `hotspot/log.php`)**: `min-width: 120px` pada sel kolom terakhir (`#dataTable`/`#tFilter` + `td.wrap-cell`) di dalam `@media (max-width: 750px)` — breakpoint yang sama dengan aturan tabel scroll — sehingga tabel melebar dan `.mp-table-wrap` menggulir horizontal; tampilan desktop TIDAK berubah karena aturan hanya berlaku ≤750px. Kolom MESSAGES (Hotspot Log) diberi `min-width: 220px` lewat pelingkup baru `.mp-log` di `hotspot/log.php` (pola pelingkup per-halaman yang sama seperti `.mp-users`/`.mp-userlog`/`.mp-selling`) karena isinya teks panjang. Tidak ada perubahan logika, query, filter, sorting, pagination, atau URL aksi.
+- **Belum teruji live**: ketiga halaman 2e di HP 390px — kolom terakhir terbaca utuh (MESSAGES / VALIDITY / PRICE + TOTAL), tabel tetap bisa digulir horizontal; desktop tidak berubah; halaman gelombang sebelumnya yang berbagi aturan (Users, Hotspot Active, Scheduler, DHCP Leases, Cookies, Hosts, IP Bindings) dicek juga kolom terakhirnya.
+
 ### [MikhPay v3.2.12] - 2026-12-10
 
 ### Diubah (Fase 2e — Migrasi Log/User Log/Report/Live Report ke shell baru)
