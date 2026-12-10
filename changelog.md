@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.9] - 2026-12-10
+
+### Diubah (Fase 2b — Migrasi Hotspot Active/Scheduler/DHCP Leases ke shell baru)
+- **Migrasi tiga halaman (`hotspot/hotspotactive.php`, `system/scheduler.php`, `dhcp/dhcpleases.php`)**: kartu memakai `.mp-card`, wrapper tabel memakai `.mp-table-wrap` (tanpa `style="max-height: 75vh"` inline lagi), tabel memakai `.mp-table`. Ketiga tabel ini yang tadinya memotong kolom kanan (temuan review) — migrasi ini bukti tabel standar bekerja. Query RouterOS, nama field form, URL aksi, dan `onclick` destruktif (`postpage()` + `confirm()` di Scheduler) tidak diubah.
+- **Gaya wrap kolom dipindah ke CSS (`css/modern-override.css`)**: aturan `<style>` inline ketiga halaman (kolom terakhir boleh membungkus — perbaikan `f08deb8a`) dipindah ke bagian komponen standar dengan selektor ID yang sama persis (`#tFilter` / `#dataTable` + `td.wrap-cell` di DHCP — aturan Scheduler dan DHCP digabung karena keduanya memakai `#dataTable`), nilai disalin tanpa diubah; tidak ada lagi blok `<style>` di ketiga file. Hotspot Active yang sebelumnya memakai `<div class="card-body overflow">` kini memakai `.mp-card-body` + `.mp-table-wrap` di dalamnya (pola yang sama seperti gelombang 2a).
+- **Dilewati dengan alasan**: `confirm()` di Scheduler tetap (diganti `mpConfirm()` di Fase 3); tag penutup nyasar yang sudah ada (`</th>` di dalam `<h3>`, `</td>`/`</a>` yang tidak berpasangan di baris tabel) tidak disentuh karena di luar cakupan migrasi.
+- **Belum teruji live**: ketiga halaman harus tampil identik dengan sebelum migrasi (1280px + 390px) dan kolom kanan tabel tidak lagi terpotong — ini bukti tabel standar bekerja; filter "Search.." dan sorting klik-header tetap bekerja; aksi hapus/nonaktifkan diuji sampai dialog konfirmasi saja (tekan Batal — tanpa mengeksekusi hapus); header tabel harus menempel saat tabel digulir ke bawah.
+
 ### [MikhPay v3.2.8] - 2026-12-10
 
 ### Diubah (Fase 2a — Migrasi Cookies/Hosts/IP Bindings ke shell baru)

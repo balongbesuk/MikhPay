@@ -57,17 +57,10 @@ if (!isset($_SESSION["mikhmon"])) {
 }
 ?>
 <div class="row">
-<style>
-/* Kolom Comment boleh membungkus agar tabel muat lebar layar (sebelumnya text-nowrap membuatnya terpotong di kanan). */
-#tFilter td:last-child, #tFilter th:last-child {
-    white-space: normal;
-    word-break: break-word;
-}
-</style>
 <div id="reloadHotspotActive">
 <div class="col-12">
-	<div class="card">
-		<div class="card-header">
+	<div class="mp-card">
+		<div class="mp-card-header">
     		<h3><i class="fa fa-wifi"></i> <?= $_hotspot_active ?> <?php
 				if ($serveractive == "") {
 				} else {
@@ -84,8 +77,9 @@ if (!isset($_SESSION["mikhmon"])) {
 				}
 				?>			</h3>
         </div>
-         <div class="card-body overflow">
-<table id="tFilter" class="table table-bordered table-hover text-nowrap">
+         <div class="mp-card-body">
+<div class="mp-table-wrap">
+<table id="tFilter" class="mp-table">
   <thead>
   <tr>
     <th></th>
@@ -134,6 +128,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 ?>
   </tbody>
 </table>
+</div>
 </div>
 </div>
 </div>

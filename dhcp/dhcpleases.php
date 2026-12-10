@@ -32,17 +32,9 @@ if (!isset($_SESSION["mikhmon"])) {
 }
 ?>
 <div class="row">
-<style>
-/* Kolom terakhir dan nama host boleh membungkus agar tabel muat lebar layar (sebelumnya text-nowrap membuatnya terpotong di kanan). */
-#dataTable td:last-child, #dataTable th:last-child,
-#dataTable td.wrap-cell {
-    white-space: normal;
-    word-break: break-word;
-}
-</style>
 <div class="col-12">
-<div class="card">
-<div class="card-header">
+<div class="mp-card">
+<div class="mp-card-header">
 	<h3><i class=" fa fa-sitemap"></i> DHCP Leases 
 <?php
 if ($countlease == 1) {
@@ -55,12 +47,12 @@ echo "</th>";
 &nbsp;&nbsp; | &nbsp;&nbsp;<i onclick="location.reload();" class="fa fa-refresh pointer" title="Reload data"></i>
     </h3>
 </div>
-<div class="card-body">	   
+<div class="mp-card-body">	   
 <div class="w-6">
     <input id="filterTable" type="text" class="form-control" placeholder="Search..">
   </div>
-<div class="overflow box-bordered mr-t-10" style="max-height: 75vh">   	   
-<table id="dataTable" class="table table-bordered table-hover text-nowrap">
+<div class="mp-table-wrap">   	   
+<table id="dataTable" class="mp-table">
   <thead>
   <tr>
   	<th></th>

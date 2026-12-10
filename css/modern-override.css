@@ -680,6 +680,18 @@ body {
     white-space: nowrap !important;
 }
 
+/* Kolom terakhir tabel boleh membungkus (dipindah dari <style> inline
+   halaman gelombang 2b — perbaikan f08deb8a agar tabel muat lebar layar).
+   Selektor ID disalin persis; nilai tidak diubah. Aturan scheduler dan
+   DHCP Leases digabung (keduanya memakai #dataTable; DHCP menambah
+   td.wrap-cell); aturan #tFilter milik Hotspot Active terpisah. */
+#tFilter td:last-child, #tFilter th:last-child,
+#dataTable td:last-child, #dataTable th:last-child,
+#dataTable td.wrap-cell {
+    white-space: normal;
+    word-break: break-word;
+}
+
 /* ─── Inputs & Forms ─── */
 .form-control, .group-item, input[type="text"], input[type="password"], input[type="number"], select, textarea {
     background-color: var(--input-bg) !important;
