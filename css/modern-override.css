@@ -4036,10 +4036,16 @@ body.login-page input.login-input {
    di atas kartu putih tema terang teksnya hampir tak terbaca (diuji:
    #a7f3d0 di atas pil hijau muda). Lingkup .mp-billing mengembalikan
    pil berlatar penuh + teks gelap, sepalet .badge-status di atas,
-   supaya terbaca di tema terang maupun gelap. Spesifisitas lebih
-   tinggi dari aturan global dan dari blok <style> inline
+   supaya terbaca di tema terang maupun gelap. Spesifisitas (0,3,0) lebih
+   tinggi dari aturan global (0,2,0) dan dari blok <style> inline
    pending_transactions.php, jadi menang tanpa mengubah keduanya.
-   Spanduk dasbor tidak kena (di luar .mp-billing). */
+   Pil dibiarkan SOLID #D1FAE5 (bukan rgba): di tema gelap kartu Billing
+   berlatar #24303f, pil rgba(16,185,129,0.15) akan melebur jadi #214549
+   dan teks #047857 di atasnya hanya 1,9:1 — pil solid memberi 4,84:1
+   di kedua tema. PERHATIAN: spanduk .dash-welcome JUGA berada di dalam
+   .mp-billing (div root :553 pending_transactions.php), jadi aturan di
+   bawah ini ikut menimpa badge Telegram di hero — varian gelap hero
+   dikembalikan oleh aturan .mp-billing .dash-welcome di bawahnya. */
 .mp-billing .sync-status.connected {
     background: #D1FAE5 !important;
     color: #047857 !important;
@@ -4054,6 +4060,29 @@ body.login-page input.login-input {
 .mp-billing .sync-status.syncing {
     background: #FEF3C7 !important;
     color: #92400E !important;
+    border: 1px solid rgba(245, 158, 11, 0.35) !important;
+}
+
+/* Varian hero gelap (v3.2.25, H2): badge .sync-status di dalam spanduk
+   .dash-welcome harus tetap memakai varian gelap dari blok <style> inline
+   (teks mint muda di atas pil gelap, ±7,1:1 terhadap hijau gelap) — bukan
+   pil terang kartu. Spesifisitas (0,4,0) menang atas .mp-billing (0,3,0)
+   di atas KHUSUS di hero, tanpa mengubah badge kartu terang (kepala
+   GoPay :900, status Telegram di luar hero). */
+.mp-billing .dash-welcome .sync-status.connected {
+    background: rgba(16, 185, 129, 0.22) !important;
+    color: #a7f3d0 !important;
+    border: 1px solid rgba(16, 185, 129, 0.35) !important;
+}
+.mp-billing .dash-welcome .sync-status.disconnected,
+.mp-billing .dash-welcome .sync-status.offline {
+    background: rgba(239, 68, 68, 0.22) !important;
+    color: #fca5a5 !important;
+    border: 1px solid rgba(239, 68, 68, 0.35) !important;
+}
+.mp-billing .dash-welcome .sync-status.syncing {
+    background: rgba(245, 158, 11, 0.22) !important;
+    color: #fde68a !important;
     border: 1px solid rgba(245, 158, 11, 0.35) !important;
 }
 

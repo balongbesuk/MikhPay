@@ -23,11 +23,26 @@ if (!isset($_SESSION["mikhmon"])) {
 	header("Location:../admin.php?id=login");
 } else {
 
+// B-H2 (v3.2.25): file ini diakses langsung (bukan lewat routing index.php),
+// jadi gate POST+CSRF index.php tidak berlaku. Pembuatan voucher hanya boleh
+// lewat POST + token CSRF (pemanggil: hotspot/quickprint.php via postpage()).
+// GET langsung ditolak 403 sebelum aksi RouterOS apa pun.
+include_once('../include/csrf.php');
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+	http_response_code(403);
+	echo 'Aksi ini hanya dapat dilakukan melalui panel admin (POST).';
+	exit;
+}
+csrf_verify();
+
 // time zone
 date_default_timezone_set($_SESSION['timezone']);
 	
 // load session MikroTik
-$session = $_GET['session'];
+// B-K1: samakan sanitasi dengan admin.php:51 / index.php:37 — $session
+// di-echo ke string JS di bawah (window.open print.php), dan file ini
+// diakses langsung sehingga sanitasi index.php tidak menutupinya.
+$session = isset($_GET['session']) ? preg_replace('/[^a-zA-Z0-9\-]/', '', $_GET['session']) : '';
 
 $quickprint = $_GET['quickprint'];
 $qty = 1;

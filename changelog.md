@@ -2,6 +2,17 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.25] - 2026-12-10
+
+### Diperbaiki (XSS session, Quick Print GET tanpa CSRF, deskripsi paket + badge Billing)
+- **XSS lewat `?session` ditutup (`index.php`, `hotspot/quickuser.php`)**: `index.php:37` memakai `$_GET['session']` mentah dan nilai berawalan `new-` lolos validasi `readcfg.php`, sementara nilai itu di-echo mentah ke string JS dan atribut HTML menu — kini disanitasi dengan `preg_replace('/[^a-zA-Z0-9\-]/', ...)` persis seperti `admin.php:51`, menutupi semua sink di bawahnya. Prefiks `new-xxx` alur tambah router tetap jalan (huruf/angka/hyphen lolos). `quickuser.php` yang diakses langsung ikut disanitasi dengan pola yang sama (echo ke `window.open` print.php).
+- **Hapus template Quick Print wajib POST+CSRF (`index.php`, `hotspot/listquickprint.php`)**: parameter telanjang `remove`+`qpid` masuk ke gate `$isStateChanging` (GET → 403 + `csrf_verify()`); tombol hapus di `:349` beralih dari `loadpage()` ke `postpage()`. Tautan edit (`&qpid=` tanpa `remove`) tidak kena gate.
+- **Generate voucher Quick Print wajib POST+CSRF (`hotspot/quickuser.php`, `hotspot/quickprint.php`)**: file yang diakses langsung ini kini menolak GET dengan 403 + `csrf_verify()` sebelum aksi RouterOS apa pun; kartu template di `quickprint.php` beralih dari `loadpage()` ke `postpage()`. Satu-satunya pemanggil adalah `quickprint.php` (tidak ada pemanggil eksternal/MacroDroid), jadi tidak ada kontrak yang berubah.
+- **Deskripsi paket berdasarkan durasi (`frontpage.php`)**: fungsi baru `deskripsi_paket($validity)` memetakan durasi (4h/8h/1d/7d/14d/30d + ejaan Indonesia + bentuk numerik) ke deskripsi + ikon yang benar; durasi tak dikenal memakai deskripsi generik netral. Menggantikan pemetaan lama `$fallback_profiles[$idx % 4]` yang menggeser deskripsi saat profil router berjumlah 6 (1-Hari dibilang "seminggu", 1-Minggu dibilang "sebulan"). Harga/nama/validity dan logika harga termurah tidak berubah.
+- **Badge "Terhubung" GoPay (`css/modern-override.css`)**: koreksi temuan review — klaim kontras 1,04:1 di kartu terang TIDAK terreproduksi: aturan v3.2.23 `.mp-billing .sync-status.connected` (0,3,0) sudah menang atas blok inline (0,2,0) dan memberi 4,84:1 di kedua tema. Cacat sebenarnya: spanduk `.dash-welcome` JUGA berada di dalam `.mp-billing` (`pending_transactions.php:553`), jadi badge Telegram di hero ikut kena pil terang, bukan varian gelap ±7,1:1. Perbaikan: aturan baru (0,4,0) `.mp-billing .dash-welcome .sync-status.*` mengembalikan varian gelap khusus hero; badge kartu terang tidak berubah. Pil kartu terang dibiarkan SOLID `#D1FAE5` (bukan rgba seperti saran awal): di tema gelap pil rgba melebur jadi `#214549` dan teks `#047857` hanya 1,9:1 — pil solid memberi 4,84:1 di kedua tema.
+- **Klaim hero berlabel "(contoh)" saat offline (`frontpage.php`)**: flag baru `$harga_termurah_contoh` (kondisi sama dengan hitung harga termurah); hero kini "Mulai dari Rp 2.000 (contoh) saja." bila harga dari fallback, tanpa perubahan bila router online.
+- **Belum teruji live**: ganti bahasa/daftar sesi normal (XSS TIDAK diuji dengan payload aktif); hapus template + generate voucher Quick Print normal; deskripsi 6 kartu paket live; badge GoPay mode terang + badge Telegram hero; hero "(contoh)" saat router offline. `php -l` TIDAK dijalankan di VM pembuat (PHP tidak tersedia) — wajib dijalankan saat deploy di VPS.
+
 ### [MikhPay v3.2.24] - 2026-12-10
 
 ### Diperbaiki (Spam reload Upload Logo / Template Editor)

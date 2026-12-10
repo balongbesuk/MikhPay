@@ -346,7 +346,7 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
                                     <a class="qp-action-icon qp-edit" href="./?hotspot=list-quick-print&qpid=<?= $qpid; ?>&session=<?= $session; ?>" title="Edit <?= $package; ?>">
                                         <i class="fa fa-edit"></i>
                                     </a>
-                                    <a class="qp-action-icon qp-delete" href="javascript:void(0)" onclick="mpConfirm('Hapus Template', 'Hapus template Cetak Cepat <?= addslashes($package); ?>? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){loadpage('./?hotspot=list-quick-print&remove&qpid=<?= $qpid; ?>&session=<?= $session; ?>');}); return false;" title="Remove <?= $package; ?>">
+                                    <a class="qp-action-icon qp-delete" href="javascript:void(0)" onclick="mpConfirm('Hapus Template', 'Hapus template Cetak Cepat <?= addslashes($package); ?>? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./?hotspot=list-quick-print&remove&qpid=<?= $qpid; ?>&session=<?= $session; ?>');}); return false;" title="Remove <?= $package; ?>">
                                         <i class="fa fa-trash"></i>
                                     </a>
                                 </td>	

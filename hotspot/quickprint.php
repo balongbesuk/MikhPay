@@ -103,7 +103,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 $(document).ready(function(){
   $(".quick").click(function(){
 
-    loadpage(this.id);
+    postpage(this.id);
     
   });
 

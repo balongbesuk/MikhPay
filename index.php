@@ -33,8 +33,11 @@ ob_start("ob_gzhandler");
 $url = $_SERVER['REQUEST_URI'];
 
 // load session MikroTik
-
-$session = $_GET['session'];
+// B-K1 (v3.2.25): samakan dengan admin.php:51 — $session mentah dari URL
+// bisa memecah string JS/atribut HTML (reflected XSS via prefiks new-).
+// Hanya huruf/angka/hyphen yang lolos; prefiks new-xxx alur tambah router
+// tetap dipertahankan.
+$session = isset($_GET['session']) ? preg_replace('/[^a-zA-Z0-9\-]/', '', $_GET['session']) : '';
 
 $is_portal_request = isset($_GET['check_order'])
     || isset($_GET['check_router'])
@@ -188,13 +191,17 @@ if (!isset($_SESSION["mikhmon"]) || $is_portal_request) {
   // yang mengirim token CSRF via POST. Ini menutup CSRF pada seluruh aksi
   // destruktif di satu titik, apa pun jalur pemanggilannya.
   include_once('./include/csrf.php');
+  // B-H1 (v3.2.25): hapus template Quick Print memakai parameter telanjang
+  // remove+qpid (hotspot/listquickprint.php) — masukkan ke gate supaya GET
+  // ditolak 403 dan wajib POST + token CSRF seperti aksi destruktif lain.
   $isStateChanging = $removeuseractive != "" || $removehost != "" || $removecookie != ""
     || $removeipbinding != "" || $removehotspotuser != "" || $removehotspotusers != ""
     || $removeuserprofile != "" || $resethotspotuser != "" || $removehotspotuserbycomment != ""
     || $removeexpiredhotspotuser != "" || $enablehotspotuser != "" || $disablehotspotuser != ""
     || $enableipbinding != "" || $disableipbinding != "" || $enablesch != "" || $disablesch != ""
     || $removesch != "" || $enablesecr != "" || $disablesecr != "" || $removesecr != ""
-    || $removepprofile != "" || $removepactive != "" || $removereport != "" || $macbinding != "";
+    || $removepprofile != "" || $removepactive != "" || $removereport != "" || $macbinding != ""
+    || (isset($_GET['remove']) && isset($_GET['qpid']));
   if ($isStateChanging) {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
       http_response_code(403);

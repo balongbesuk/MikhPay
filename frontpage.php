@@ -494,13 +494,60 @@ $fallback_profiles = [
     ]
 ];
 
+// Pemetaan deskripsi + ikon paket berdasarkan DURASI (bukan indeks urutan).
+// Dulu: deskripsi diambil dari $fallback_profiles[$idx % 4] sehingga dengan
+// 6 profil router pemetaan bergeser (1-Hari dibilang "seminggu", 1-Minggu
+// dibilang "sebulan", dst — H1). Kunci dinormalisasi dari validity router
+// (mis. "4h", "1d", "7 Hari"); durasi tak dikenal memakai deskripsi generik
+// yang netral, bukan deskripsi durasi lain.
+function deskripsi_paket($validity) {
+    static $peta = [
+        '4h'  => ['desc' => 'Cocok untuk browsing ringan, chatting, dan cek media sosial singkat.', 'icon' => 'fa-bolt'],
+        '8h'  => ['desc' => 'Cukup untuk kerja atau belajar selama 8 jam — streaming lancar dan browsing bebas.', 'icon' => 'fa-wifi'],
+        '1d'  => ['desc' => 'Paket terpopuler untuk harian! Streaming video lancar dan bebas browsing seharian.', 'icon' => 'fa-wifi'],
+        '7d'  => ['desc' => 'Lebih hemat untuk kebutuhan kerja atau sekolah dari rumah selama seminggu penuh.', 'icon' => 'fa-calendar-week'],
+        '14d' => ['desc' => 'Hemat untuk dua minggu penuh — cocok untuk kerja, sekolah, dan hiburan keluarga.', 'icon' => 'fa-calendar-alt'],
+        '30d' => ['desc' => 'Masa aktif terlama! Kecepatan prioritas, tanpa batas kuota, aktif sebulan penuh.', 'icon' => 'fa-rocket'],
+    ];
+    static $generik = ['desc' => 'Akses internet hotspot cepat dan stabil tanpa batas kuota.', 'icon' => 'fa-wifi'];
+
+    $v = strtolower(trim((string)$validity));
+    $v = str_replace(' ', '', $v);
+    // Samakan ejaan Indonesia dengan satuan singkat: "7hari" -> "7d", dst.
+    $v = str_replace(['jam', 'hari', 'minggu', 'bulan'], ['h', 'd', 'w', 'mo'], $v);
+    if (isset($peta[$v])) {
+        return $peta[$v];
+    }
+    // Normalisasi numerik: "24h" -> "1d", "1w" -> "7d", "2w" -> "14d", "1mo" -> "30d".
+    if (preg_match('/^(\d+)(h|d|w|mo)$/', $v, $m)) {
+        $n = (int)$m[1];
+        $u = $m[2];
+        $key = null;
+        if ($u === 'h') {
+            $key = ($n === 24) ? '1d' : $n . 'h';
+        } elseif ($u === 'd') {
+            $key = $n . 'd';
+        } elseif ($u === 'w') {
+            $key = ($n * 7) . 'd';
+        } elseif ($u === 'mo') {
+            $key = '30d';
+        }
+        if ($key !== null && isset($peta[$key])) {
+            return $peta[$key];
+        }
+    }
+    return $generik;
+}
+
 // Harga termurah untuk klaim hero ("Mulai dari Rp ...") — dinamis dari profil
 // router saat online, atau dari harga contoh fallback saat router offline.
 $harga_termurah = 0;
 if ($router_online && !empty($profiles)) {
     $harga_termurah = min(array_column($profiles, 'price'));
+    $harga_termurah_contoh = false;
 } else {
     $harga_termurah = min(array_column($fallback_profiles, 'price'));
+    $harga_termurah_contoh = true;
 }
 
 // Proses Pembuatan Transaksi QRIS Snap
@@ -770,7 +817,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             Status Router: <?= $router_online ? 'Online' : 'Offline / Maintenance' ?>
         </span>
         <h1>Internet Hotspot Cepat & Stabil<br>Tanpa Kontrak Bulanan</h1>
-        <p>Mulai dari Rp <?= number_format($harga_termurah, 0, ',', '.') ?> saja. Pilih paket yang sesuai kebutuhan Anda, bayar instan menggunakan QRIS atau E-Wallet, dan langsung terhubung ke internet!</p>
+        <p>Mulai dari Rp <?= number_format($harga_termurah, 0, ',', '.') ?><?= $harga_termurah_contoh ? ' (contoh)' : '' ?> saja. Pilih paket yang sesuai kebutuhan Anda, bayar instan menggunakan QRIS atau E-Wallet, dan langsung terhubung ke internet!</p>
         <div class="cta-group">
             <a href="#paket" class="btn-primary-action">Beli Voucher</a>
             <a href="#panduan" class="btn-secondary-action">Cara Beli</a>
@@ -1178,7 +1225,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 <?php if ($router_online && !empty($profiles)): ?>
                     <!-- List paket dinamis dari router yang sedang online -->
                     <?php foreach ($profiles as $idx => $prof): ?>
-                        <?php $fb = $fallback_profiles[$idx % count($fallback_profiles)]; ?>
+                        <?php $fb = deskripsi_paket($prof['validity']); ?>
                         <div class="product-card">
                             <div class="card-top">
                                 <div class="plan-icon">
