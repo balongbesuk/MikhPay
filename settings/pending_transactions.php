@@ -377,8 +377,9 @@ uasort($profileSales, function($a, $b) {
    Pengaturan Portal) sehingga tidak bisa dibekukan ke CSS statis.
    Aturan tab (.tab-*), .badge-status, .alert-box, dan toast sudah pindah
    ke css/modern-override.css (bagian "Gelombang 2i (1/2)", pelingkup
-   .mp-billing). Blok <style> tab History/Logs/GoPay/Settings tetap
-   inline untuk commit 2. */
+   .mp-billing). Blok <style> tab History/Logs/GoPay/Settings sudah pindah
+   ke css/modern-override.css (bagian "Gelombang 2i (2/2)", pelingkup
+   .mp-billing) — blok ini satu-satunya <style> yang tersisa di file. */
 .dash-welcome {
     background: <?= $portal_accent_color ?> !important;
     /* Lapisan gelap di atas gradien agar teks putih tetap terbaca apapun warna aksen portal (mis. hijau muda). */
@@ -769,20 +770,20 @@ uasort($profileSales, function($a, $b) {
             <!-- Panel Transaction History -->
             <div id="tab-history" class="tab-panel">
                 <?php if (empty($historyTransactions)): ?>
-                    <div class="card">
-                        <div class="card-body" style="text-align: center; padding: 40px 20px;">
-                            <i class="fa fa-folder-open" style="font-size: 48px; color: var(--text-muted); margin-bottom: 12px; display: block;"></i>
-                            <span style="color: var(--text-muted); font-size: 13px;">
+                    <div class="mp-card">
+                        <div class="mp-card-body mp-empty">
+                            <i class="fa fa-folder-open" style="color: var(--text-muted) !important;"></i>
+                            <span>
                                 <?= ($langid == 'id') ? 'Belum ada riwayat transaksi.' : 'No transaction history available.' ?>
                             </span>
                         </div>
                     </div>
                 <?php else: ?>
-                    <div class="card">
-                        <div class="card-header">
+                    <div class="mp-card">
+                        <div class="mp-card-header">
                             <h3><i class="fa fa-history"></i> <?= ($langid == 'id') ? 'Riwayat Transaksi' : 'Transaction History' ?></h3>
                         </div>
-                        <div class="card-body">
+                        <div class="mp-card-body">
                             <!-- Filter Status Dropdown -->
                             <div class="form-group" style="max-width: 250px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
                                 <label for="historyStatusFilter" style="font-size: 13px; font-weight: 700; color: var(--text-muted); margin: 0; white-space: nowrap;">
@@ -796,8 +797,8 @@ uasort($profileSales, function($a, $b) {
                                 </select>
                             </div>
                             
-                            <div class="overflow">
-                                <table class="table table-hover">
+                            <div class="mp-table-wrap">
+                                <table class="mp-table">
                                     <thead>
                                         <tr>
                                             <th>Waktu Transaksi</th>
@@ -860,59 +861,10 @@ uasort($profileSales, function($a, $b) {
 
             <!-- Panel Live Activity Logs -->
             <div id="tab-logs" class="tab-panel">
-                <style>
-                    .console-container {
-                        background: #0f172a !important; /* Slate 900 */
-                        border: 1px solid #1e293b;
-                        border-radius: 12px;
-                        padding: 16px;
-                        font-family: 'Courier New', Courier, monospace;
-                        font-size: 12px;
-                        color: #cbd5e1; /* Slate 300 */
-                        min-height: 380px;
-                        max-height: 520px;
-                        overflow-y: auto;
-                        box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
-                    }
-                    .console-line {
-                        margin-bottom: 6px;
-                        line-height: 1.5;
-                        word-break: break-all;
-                        animation: consoleFadeIn 0.2s ease-out;
-                    }
-                    @keyframes consoleFadeIn {
-                        from { opacity: 0; transform: translateY(4px); }
-                        to { opacity: 1; transform: translateY(0); }
-                    }
-                    .log-time { color: #64748b; margin-right: 8px; }
-                    .log-ip { color: #38bdf8; margin-right: 8px; font-weight: bold; }
-                    .log-type {
-                        display: inline-block;
-                        padding: 1px 6px;
-                        border-radius: 4px;
-                        font-size: 10px;
-                        font-weight: bold;
-                        text-transform: uppercase;
-                        margin-right: 8px;
-                    }
-                    .log-type.success { background: rgba(16, 185, 129, 0.2); color: #10b981; }
-                    .log-type.error { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
-                    .log-type.info { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
-                    .log-type.warning { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
-                    
-                    .console-header {
-                        display: flex;
-                        justify-content: space-between;
-                        align-items: center;
-                        margin-bottom: 12px;
-                        flex-wrap: wrap;
-                        gap: 8px;
-                    }
-                </style>
-                <div class="card">
-                    <div class="card-header">
+                <div class="mp-card">
+                    <div class="mp-card-header">
                         <div class="console-header">
-                            <h3 style="margin: 0;"><i class="fa fa-terminal"></i> Log Aktivitas Real-Time</h3>
+                            <h3><i class="fa fa-terminal"></i> Log Aktivitas Real-Time</h3>
                             <div style="display: flex; gap: 8px; align-items: center;">
                                 <select id="logFilterLevel" onchange="filterConsoleLogs()" class="form-control" style="padding: 4px 8px; font-size: 12px; border-radius: 6px; width: 130px; display: inline-block; height: auto; cursor: pointer; background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-color);">
                                     <option value="all">Semua Level</option>
@@ -926,7 +878,7 @@ uasort($profileSales, function($a, $b) {
                             </div>
                         </div>
                     </div>
-                    <div class="card-body">
+                    <div class="mp-card-body">
                         <div id="logsConsole" class="console-container">
                             <div class="console-line" style="color: #64748b;"><i class="fa fa-info-circle"></i> Memuat catatan log aktivitas...</div>
                         </div>
@@ -939,66 +891,18 @@ uasort($profileSales, function($a, $b) {
 
             <!-- Panel GoPay Merchant Integration -->
             <div id="tab-gopay" class="tab-panel">
-                <style>
-                    .gopay-grid {
-                        display: grid !important;
-                        grid-template-columns: 1fr 1fr !important;
-                        gap: 20px !important;
-                        margin-bottom: 24px !important;
-                    }
-                    @media (max-width: 900px) {
-                        .gopay-grid {
-                            grid-template-columns: 1fr !important;
-                        }
-                    }
-                    .gopay-info-card {
-                        background: var(--bg-card, #ffffff);
-                        border: 1px solid var(--border-color);
-                        border-radius: 12px;
-                        padding: 20px;
-                        box-shadow: var(--shadow-card);
-                    }
-                    .gopay-stat-item {
-                        display: flex;
-                        justify-content: space-between;
-                        padding: 10px 0;
-                        border-bottom: 1px dashed var(--border-color);
-                        font-size: 13px;
-                    }
-                    .gopay-stat-item:last-child {
-                        border-bottom: none;
-                    }
-                    .gopay-stat-label {
-                        color: var(--text-muted);
-                        font-weight: 600;
-                    }
-                    .gopay-stat-val {
-                        color: var(--text-main);
-                        font-weight: 700;
-                    }
-                    .gopay-guide-box {
-                        background: rgba(0, 139, 201, 0.06);
-                        border-left: 4px solid var(--primary, #008BC9);
-                        padding: 14px 18px;
-                        border-radius: 0 8px 8px 0;
-                        margin-bottom: 20px;
-                        font-size: 13px;
-                        line-height: 1.6;
-                        color: var(--text-main);
-                    }
-                </style>
 
                 <!-- Header Info & Mode Explanation -->
-                <div class="card" style="margin-bottom: 20px;">
-                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-                        <h3 style="margin: 0;"><i class="fa fa-qrcode" style="color: #008BC9;"></i> Integrasi GoPay Merchant (<code>com.gojek.gopaymerchant</code>)</h3>
+                <div class="mp-card">
+                    <div class="mp-card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                        <h3><i class="fa fa-qrcode" style="color: #008BC9;"></i> Integrasi GoPay Merchant (<code>com.gojek.gopaymerchant</code>)</h3>
                         <?php if ($gopayStatus['is_connected']): ?>
                             <div class="sync-status connected"><span class="status-dot connected"></span> Terhubung: <?= htmlspecialchars(!empty($gopayStatus['merchant_name']) ? $gopayStatus['merchant_name'] : ($gopayStatus['phone'] ?: 'Manual Sesi')) ?></div>
                         <?php else: ?>
                             <div class="sync-status disconnected"><span class="status-dot disconnected"></span> Belum Terhubung</div>
                         <?php endif; ?>
                     </div>
-                    <div class="card-body">
+                    <div class="mp-card-body">
                         <div class="gopay-guide-box">
                             <strong><i class="fa fa-info-circle"></i> Mode Verifikasi Fleksibel (Hybrid):</strong>
                             <div style="margin-top: 4px;">
@@ -1199,20 +1103,20 @@ uasort($profileSales, function($a, $b) {
                             </div>
 
                             <!-- Tabel Mutasi GoPay Terkini -->
-                            <div class="card" style="margin-top: 10px;">
-                                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-                                    <h3 style="margin: 0;"><i class="fa fa-list"></i> Mutasi Transaksi Terakhir (Live dari GoPay)</h3>
+                            <div class="mp-card" style="margin-top: 10px;">
+                                <div class="mp-card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                                    <h3><i class="fa fa-list"></i> Mutasi Transaksi Terakhir (Live dari GoPay)</h3>
                                     <span style="font-size: 12px; color: var(--text-muted);">Maks. 10 Transaksi Terbaru</span>
                                 </div>
-                                <div class="card-body">
+                                <div class="mp-card-body">
                                     <?php if (empty($gopayTransactions)): ?>
-                                        <div style="text-align: center; padding: 30px; color: var(--text-muted); font-size: 13px;">
-                                            <i class="fa fa-inbox" style="font-size: 36px; color: #94a3b8; display: block; margin-bottom: 10px;"></i>
-                                            Belum ada mutasi yang terbaca dari server GoPay atau mutasi kosong.
+                                        <div class="mp-empty mp-empty-sm">
+                                            <i class="fa fa-inbox"></i>
+                                            <span>Belum ada mutasi yang terbaca dari server GoPay atau mutasi kosong.</span>
                                         </div>
                                     <?php else: ?>
-                                        <div class="overflow">
-                                            <table class="table table-hover">
+                                        <div class="mp-table-wrap">
+                                            <table class="mp-table">
                                                 <thead>
                                                     <tr>
                                                         <th>Waktu Transaksi</th>
@@ -1257,215 +1161,12 @@ uasort($profileSales, function($a, $b) {
 
             <!-- Panel Settings & Backup -->
             <div id="tab-settings" class="tab-panel">
-                <style>
-                    #tab-settings .form-group { margin-bottom: 20px; }
-                    #tab-settings .form-group label {
-                        display: block;
-                        font-size: 13px;
-                        font-weight: 700;
-                        color: var(--text-muted);
-                        margin-bottom: 8px;
-                        text-align: left;
-                    }
-                    #tab-settings .form-control {
-                        width: 100% !important;
-                        height: 48px !important;
-                        border: 1px solid var(--border-color) !important;
-                        border-radius: 12px !important;
-                        background: var(--bg-card, #ffffff) !important;
-                        color: var(--text-main) !important;
-                        padding: 0 16px !important;
-                        font-size: 14px !important;
-                        outline: none !important;
-                        transition: all 0.25s ease !important;
-                        box-sizing: border-box !important;
-                    }
-                    #tab-settings .form-control:focus {
-                        border-color: var(--primary) !important;
-                        box-shadow: 0 0 0 3.5px var(--primary-glow) !important;
-                    }
-                    #tab-settings textarea.form-control {
-                        height: auto !important;
-                        padding: 12px 16px !important;
-                    }
-                    #tab-settings .mt-hint {
-                        font-size: 12px;
-                        color: var(--text-muted);
-                        line-height: 1.5;
-                        margin-top: 6px;
-                        text-align: left;
-                    }
-                    #tab-settings .mt-color-row {
-                        display: flex;
-                        gap: 12px;
-                        align-items: center;
-                    }
-                    #tab-settings .mt-color-row input[type="color"] {
-                        width: 44px;
-                        height: 44px;
-                        border: 1px solid var(--border-color);
-                        border-radius: 10px;
-                        cursor: pointer;
-                        padding: 4px;
-                        background: var(--bg-card, #ffffff);
-                        box-sizing: border-box;
-                    }
-                    #tab-settings .mt-color-row span {
-                        font-family: monospace;
-                        font-size: 14px;
-                        color: var(--text-main);
-                        font-weight: 700;
-                    }
-                    #tab-settings .mt-info-box {
-                        background: var(--background-alt, #F8FAFC);
-                        border: 1px solid var(--border-color);
-                        border-radius: 12px;
-                        padding: 16px;
-                        margin-bottom: 20px;
-                        font-size: 13px;
-                        color: var(--text-muted);
-                        line-height: 1.6;
-                        text-align: left;
-                    }
-                    #tab-settings .mt-info-box strong { color: var(--text-main); }
-                    #tab-settings .mt-info-box code {
-                        background: var(--primary-glow);
-                        color: var(--primary);
-                        padding: 2px 6px;
-                        border-radius: 6px;
-                        font-size: 12px;
-                        font-family: monospace;
-                    }
-                    #tab-settings .mt-info-box ul { margin: 8px 0 0 20px; padding: 0; }
 
-                    /* Subtabs switch styling */
-                    .settings-subtabs-nav {
-                        display: flex !important;
-                        gap: 8px !important;
-                        border-bottom: 1px solid var(--border-color) !important;
-                        padding-bottom: 12px !important;
-                        margin-bottom: 24px !important;
-                        flex-wrap: nowrap !important;
-                        overflow-x: auto !important;
-                        white-space: nowrap !important;
-                        -webkit-overflow-scrolling: touch !important;
-                        scrollbar-width: none !important; /* Hide scrollbar for Firefox */
-                    }
-                    .settings-subtabs-nav::-webkit-scrollbar {
-                        display: none !important; /* Hide scrollbar for Chrome/Safari/Opera */
-                    }
-                    .subtab-btn {
-                        background: transparent !important;
-                        border: 1px solid transparent !important;
-                        color: var(--text-muted) !important;
-                        padding: 8px 16px !important;
-                        font-size: 13px !important;
-                        font-weight: 700 !important;
-                        border-radius: 8px !important;
-                        cursor: pointer !important;
-                        transition: all 0.2s ease !important;
-                        display: inline-flex !important;
-                        align-items: center !important;
-                        gap: 8px !important;
-                        flex-shrink: 0 !important;
-                        white-space: nowrap !important;
-                    }
-                    .subtab-btn:hover {
-                        background: var(--primary-glow) !important;
-                        color: var(--primary) !important;
-                    }
-                    .subtab-btn.active {
-                        background: var(--primary) !important;
-                        color: #ffffff !important;
-                        box-shadow: 0 4px 12px rgba(0, 139, 201, 0.15) !important;
-                    }
-                    
-                    #tab-settings .card,
-                    #tab-settings .card-body {
-                        background-color: var(--bg-card, #ffffff) !important;
-                    }
-
-                    .subtab-panel {
-                        display: none;
-                        width: 100%;
-                        background: var(--bg-card, #ffffff) !important;
-                    }
-                    .subtab-panel.active {
-                        display: block;
-                    }
-
-                    .subtab-panel-title {
-                        font-size: 12px !important;
-                        font-weight: 800 !important;
-                        text-transform: uppercase !important;
-                        letter-spacing: 1px !important;
-                        color: var(--primary) !important;
-                        margin-bottom: 20px !important;
-                        border-bottom: 1px solid var(--primary-glow) !important;
-                        padding-bottom: 8px !important;
-                        text-align: left !important;
-                        background: var(--bg-card, #ffffff) !important;
-                    }
-
-                    .btn-modern-settings {
-                        display: inline-flex !important;
-                        align-items: center !important;
-                        justify-content: center !important;
-                        height: 42px !important;
-                        padding: 0 20px !important;
-                        border-radius: 10px !important;
-                        font-size: 13px !important;
-                        font-weight: 700 !important;
-                        gap: 8px !important;
-                        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-                        border: 1px solid transparent !important;
-                        cursor: pointer !important;
-                        text-decoration: none !important;
-                        width: 100% !important;
-                    }
-                    .btn-modern-settings.btn-save {
-                        background: var(--primary) !important;
-                        color: #ffffff !important;
-                        box-shadow: 0 4px 12px rgba(0, 139, 201, 0.2) !important;
-                    }
-                    .btn-modern-settings.btn-save:hover {
-                        transform: translateY(-1px);
-                        box-shadow: 0 6px 16px rgba(0, 139, 201, 0.3) !important;
-                    }
-                    .btn-modern-settings.btn-test {
-                        background: rgba(16, 185, 129, 0.08) !important;
-                        color: #10b981 !important;
-                        border-color: rgba(16, 185, 129, 0.15) !important;
-                    }
-                    .btn-modern-settings.btn-test:hover {
-                        background: #10b981 !important;
-                        color: #ffffff !important;
-                        transform: translateY(-1px);
-                    }
-
-                    .settings-form-grid {
-                        display: grid !important;
-                        grid-template-columns: repeat(2, 1fr) !important;
-                        gap: 20px !important;
-                    }
-                    .settings-form-full {
-                        grid-column: span 2 !important;
-                    }
-                    @media (max-width: 768px) {
-                        .settings-form-grid {
-                            grid-template-columns: 1fr !important;
-                        }
-                        .settings-form-full {
-                            grid-column: span 1 !important;
-                        }
-                    }
-                </style>
-
-                <div class="card" style="box-shadow: var(--shadow-card); border-radius: var(--radius); border: 1px solid var(--border-color);">
-                    <div class="card-header" style="padding: 16px 24px !important;">
-                        <h3 class="card-title" style="margin: 0;"><i class="fa fa-sliders"></i> <?= ($langid == 'id') ? 'Pengaturan & Backup' : 'Settings & Backup' ?></h3>
+                <div class="mp-card">
+                    <div class="mp-card-header" style="padding: 16px 24px !important;">
+                        <h3 class="card-title"><i class="fa fa-sliders"></i> <?= ($langid == 'id') ? 'Pengaturan & Backup' : 'Settings & Backup' ?></h3>
                     </div>
-                    <div class="card-body" style="padding: 24px !important;">
+                    <div class="mp-card-body" style="padding: 24px !important;">
                         
                         <!-- Segmented local sub-tabs navigation -->
                         <div class="settings-subtabs-nav">

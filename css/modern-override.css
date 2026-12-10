@@ -4107,3 +4107,328 @@ body.login-page input.login-input {
     color: #94a3b8;
     line-height: 1.4;
 }
+
+/* ─── Gelombang 2i (2/2): Billing — tab History/Logs/GoPay/Settings ───
+   Dipindah dari tiga blok <style> tersisa settings/pending_transactions.php
+   (Logs ~863, GoPay ~942, Settings ~1260 @ main 27f17da8) dengan nama kelas
+   dan nilai yang sama persis, dilingkupi .mp-billing (kelas lingkup di div
+   root halaman — pola commit 1). Tanpa lingkup, aturan ini akan bocor:
+   .console-*/.log-* dipakai juga string JS halaman ini, .gopay-* dan
+   .subtab-*/.settings-form-*/.btn-modern-settings hanya dipakai tab ini.
+   Keyframes consoleFadeIn ditulis tanpa lingkup (keyframes bersifat
+   global; namanya unik untuk halaman ini — pola commit 1).
+   Satu-satunya penyesuaian selektor: aturan `#tab-settings .card,
+   #tab-settings .card-body` menjadi `#tab-settings .mp-card,
+   #tab-settings .mp-card-body` karena kartu Settings kini memakai
+   .mp-card (nilainya identik dengan .card global).
+   Kartu History/Logs/GoPay/Settings memakai .mp-card; tabel History +
+   mutasi GoPay memakai .mp-table-wrap + .mp-table; empty state History
+   + mutasi GoPay memakai .mp-empty (varian .mp-empty-sm untuk mutasi —
+   ikon 36px, nilai disalin persis; padding badan 30px menjadi 40px 20px
+   mengikuti komponen).
+   Yang TIDAK dipindah (tetap inline di file): blok <style> utama banner
+   (keluarga .dash-welcome/.welcome-badge/.sync-status/.status-dot —
+   memakai <?= $portal_accent_color ?> dinamis, pengecualian "nilai
+   dinamis" definisi selesai Fase 2; pola aksen login 2h).
+   .gopay-info-card dipertahankan sebagai kartu kustom (radius 12px +
+   padding 20px sendiri, bukan pola .card generik — pola kotak Analytics
+   commit 1 / kotak INCOME 2g); .gopay-grid/.gopay-stat-* juga tetap
+   kelas sendiri dengan nilai disalin persis. */
+/* Logs: konsol aktivitas real-time */
+.mp-billing .console-container {
+    background: #0f172a !important; /* Slate 900 */
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 16px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 12px;
+    color: #cbd5e1; /* Slate 300 */
+    min-height: 380px;
+    max-height: 520px;
+    overflow-y: auto;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
+}
+.mp-billing .console-line {
+    margin-bottom: 6px;
+    line-height: 1.5;
+    word-break: break-all;
+    animation: consoleFadeIn 0.2s ease-out;
+}
+@keyframes consoleFadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.mp-billing .log-time { color: #64748b; margin-right: 8px; }
+.mp-billing .log-ip { color: #38bdf8; margin-right: 8px; font-weight: bold; }
+.mp-billing .log-type {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: bold;
+    text-transform: uppercase;
+    margin-right: 8px;
+}
+.mp-billing .log-type.success { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+.mp-billing .log-type.error { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+.mp-billing .log-type.info { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+.mp-billing .log-type.warning { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+.mp-billing .console-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* GoPay Merchant */
+.mp-billing .gopay-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 20px !important;
+    margin-bottom: 24px !important;
+}
+@media (max-width: 900px) {
+    .mp-billing .gopay-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+.mp-billing .gopay-info-card {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: var(--shadow-card);
+}
+.mp-billing .gopay-stat-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--border-color);
+    font-size: 13px;
+}
+.mp-billing .gopay-stat-item:last-child {
+    border-bottom: none;
+}
+.mp-billing .gopay-stat-label {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+.mp-billing .gopay-stat-val {
+    color: var(--text-main);
+    font-weight: 700;
+}
+.mp-billing .gopay-guide-box {
+    background: rgba(0, 139, 201, 0.06);
+    border-left: 4px solid var(--primary, #008BC9);
+    padding: 14px 18px;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 20px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-main);
+}
+
+/* Settings & Backup */
+.mp-billing #tab-settings .form-group { margin-bottom: 20px; }
+.mp-billing #tab-settings .form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    text-align: left;
+}
+.mp-billing #tab-settings .form-control {
+    width: 100% !important;
+    height: 48px !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 12px !important;
+    background: var(--bg-card, #ffffff) !important;
+    color: var(--text-main) !important;
+    padding: 0 16px !important;
+    font-size: 14px !important;
+    outline: none !important;
+    transition: all 0.25s ease !important;
+    box-sizing: border-box !important;
+}
+.mp-billing #tab-settings .form-control:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3.5px var(--primary-glow) !important;
+}
+.mp-billing #tab-settings textarea.form-control {
+    height: auto !important;
+    padding: 12px 16px !important;
+}
+.mp-billing #tab-settings .mt-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin-top: 6px;
+    text-align: left;
+}
+.mp-billing #tab-settings .mt-color-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+.mp-billing #tab-settings .mt-color-row input[type="color"] {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    cursor: pointer;
+    padding: 4px;
+    background: var(--bg-card, #ffffff);
+    box-sizing: border-box;
+}
+.mp-billing #tab-settings .mt-color-row span {
+    font-family: monospace;
+    font-size: 14px;
+    color: var(--text-main);
+    font-weight: 700;
+}
+.mp-billing #tab-settings .mt-info-box {
+    background: var(--background-alt, #F8FAFC);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    text-align: left;
+}
+.mp-billing #tab-settings .mt-info-box strong { color: var(--text-main); }
+.mp-billing #tab-settings .mt-info-box code {
+    background: var(--primary-glow);
+    color: var(--primary);
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: monospace;
+}
+.mp-billing #tab-settings .mt-info-box ul { margin: 8px 0 0 20px; padding: 0; }
+
+/* Subtabs switch styling */
+.mp-billing .settings-subtabs-nav {
+    display: flex !important;
+    gap: 8px !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    padding-bottom: 12px !important;
+    margin-bottom: 24px !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important; /* Hide scrollbar for Firefox */
+}
+.mp-billing .settings-subtabs-nav::-webkit-scrollbar {
+    display: none !important; /* Hide scrollbar for Chrome/Safari/Opera */
+}
+.mp-billing .subtab-btn {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: var(--text-muted) !important;
+    padding: 8px 16px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    border-radius: 8px !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+}
+.mp-billing .subtab-btn:hover {
+    background: var(--primary-glow) !important;
+    color: var(--primary) !important;
+}
+.mp-billing .subtab-btn.active {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(0, 139, 201, 0.15) !important;
+}
+
+.mp-billing #tab-settings .mp-card,
+.mp-billing #tab-settings .mp-card-body {
+    background-color: var(--bg-card, #ffffff) !important;
+}
+
+.mp-billing .subtab-panel {
+    display: none;
+    width: 100%;
+    background: var(--bg-card, #ffffff) !important;
+}
+.mp-billing .subtab-panel.active {
+    display: block;
+}
+
+.mp-billing .subtab-panel-title {
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 1px !important;
+    color: var(--primary) !important;
+    margin-bottom: 20px !important;
+    border-bottom: 1px solid var(--primary-glow) !important;
+    padding-bottom: 8px !important;
+    text-align: left !important;
+    background: var(--bg-card, #ffffff) !important;
+}
+
+.mp-billing .btn-modern-settings {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 42px !important;
+    padding: 0 20px !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    gap: 8px !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    border: 1px solid transparent !important;
+    cursor: pointer !important;
+    text-decoration: none !important;
+    width: 100% !important;
+}
+.mp-billing .btn-modern-settings.btn-save {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(0, 139, 201, 0.2) !important;
+}
+.mp-billing .btn-modern-settings.btn-save:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(0, 139, 201, 0.3) !important;
+}
+.mp-billing .btn-modern-settings.btn-test {
+    background: rgba(16, 185, 129, 0.08) !important;
+    color: #10b981 !important;
+    border-color: rgba(16, 185, 129, 0.15) !important;
+}
+.mp-billing .btn-modern-settings.btn-test:hover {
+    background: #10b981 !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+}
+
+.mp-billing .settings-form-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 20px !important;
+}
+.mp-billing .settings-form-full {
+    grid-column: span 2 !important;
+}
+@media (max-width: 768px) {
+    .mp-billing .settings-form-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .mp-billing .settings-form-full {
+        grid-column: span 1 !important;
+    }
+}
