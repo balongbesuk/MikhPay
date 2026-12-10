@@ -32,14 +32,22 @@ if (!isset($_SESSION["mikhmon"])) {
 }
 ?>
 <div class="row">
+<style>
+/* Kolom terakhir dan nama host boleh membungkus agar tabel muat lebar layar (sebelumnya text-nowrap membuatnya terpotong di kanan). */
+#dataTable td:last-child, #dataTable th:last-child,
+#dataTable td.wrap-cell {
+    white-space: normal;
+    word-break: break-word;
+}
+</style>
 <div class="col-12">
 <div class="card">
 <div class="card-header">
 	<h3><i class=" fa fa-sitemap"></i> DHCP Leases 
 <?php
-if ($countlease < 2) {
+if ($countlease == 1) {
 	echo "$countlease item";
-} elseif ($countlease > 1) {
+} else {
 	echo "$countlease items";
 };
 echo "</th>";
@@ -95,7 +103,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 	echo "<td>" . $server . "</td>";
 	echo "<td>" . $aaddr . "</a></td>";
 	echo "<td>" . $amaca . "</td>";
-	echo "<td>" . $ahostname . "</td>";
+	echo "<td class=\"wrap-cell\">" . $ahostname . "</td>";
 	echo "<td>" . $status . "</td>";
 	echo "</tr>";
 }

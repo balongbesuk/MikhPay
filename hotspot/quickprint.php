@@ -81,6 +81,15 @@ for ($i = 0; $i < $TotalReg; $i++) {
         </div>
         <?php 
       }
+      if ($TotalReg == 0) {
+        ?>
+        <div class="col-12" style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+          <i class="fa fa-print" style="font-size: 48px; color: #94a3b8; display: block; margin-bottom: 12px;"></i>
+          <strong style="display: block; font-size: 15px; color: var(--text-main); margin-bottom: 4px;">Belum ada template Cetak Cepat</strong>
+          <span style="font-size: 13px;">Tambahkan template lewat halaman List.</span>
+        </div>
+        <?php
+      }
     }
     ?>
     </div>

@@ -57,6 +57,13 @@ if (!isset($_SESSION["mikhmon"])) {
 }
 ?>
 <div class="row">
+<style>
+/* Kolom Comment boleh membungkus agar tabel muat lebar layar (sebelumnya text-nowrap membuatnya terpotong di kanan). */
+#tFilter td:last-child, #tFilter th:last-child {
+    white-space: normal;
+    word-break: break-word;
+}
+</style>
 <div id="reloadHotspotActive">
 <div class="col-12">
 	<div class="card">
@@ -66,9 +73,9 @@ if (!isset($_SESSION["mikhmon"])) {
 				} else {
 					echo $serveractive . " ";
 				}
-				if ($counthotspotactive < 2) {
+				if ($counthotspotactive == 1) {
 					echo "$counthotspotactive item";
-				} elseif ($counthotspotactive > 1) {
+				} else {
 					echo "$counthotspotactive items";
 				};
 				if ($serveractive == "") {
@@ -111,7 +118,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 	$comment = $hotspotactive['comment'];
 	$uriprocess = "'./?remove-user-active=" . $id . "&session=" . $session . "'";
 	echo "<tr>";
-	echo "<td style='text-align:center;'><span class='pointer'  title='Remove " . $user . "' onclick=postpage(".$uriprocess.")><i class='fa fa-minus-square text-danger'></i></span></td>";
+	echo "<td style='text-align:center;'><span class='pointer'  title='Remove " . $user . "' aria-label='Hapus " . htmlspecialchars($user, ENT_QUOTES, 'UTF-8') . "' onclick=postpage(".$uriprocess.")><i class='fa fa-minus-square text-danger'></i></span></td>";
 	echo "<td><a  title='filter " . $server . "' href='./?hotspot=active&server=" . $server . "&session=" . $session . "'><i class='fa fa-server'></i> " . $server . "</a></td>";
 	echo "<td><a title='Open User " . $user . "' href=./?hotspot-user=" . $user . "&session=" . $session . "><i class='fa fa-edit'></i> " . $user . "</a></td>";
 	echo "<td>" . $address . "</td>";

@@ -61,6 +61,25 @@ if (!isset($_SESSION["mikhmon"])) {
                     }
                     ?>
                   </select>
+                  <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px;"><?= ($langid == 'id') ? 'Pilih antarmuka untuk mulai memantau trafik. Pilihan tersimpan otomatis di browser ini.' : 'Select an interface to start monitoring traffic. Your choice is saved automatically in this browser.' ?></div>
+                  <script>
+                  // Bila belum ada antarmuka tersimpan, pilih yang pertama agar grafik langsung tampil
+                  // (jalur yang sama seperti admin memilih manual: simpan lalu muat ulang).
+                  $(function() {
+                    var sel = document.getElementById("d_interface");
+                    var sesEl = document.getElementById("MikhmonSession");
+                    if (!sel || !sesEl || typeof(Storage) === "undefined") return;
+                    var sesKey = "Interface_" + sesEl.value;
+                    var stored = sessionStorage.getItem(sesKey);
+                    if (!stored && sel.options.length > 1) {
+                      sel.selectedIndex = 1;
+                      sessionStorage.setItem(sesKey, sel.value);
+                      window.location.reload();
+                    } else if (stored) {
+                      sel.value = stored;
+                    }
+                  });
+                  </script>
                   </div>
                   <script type="text/javascript"> 
                     var chart;

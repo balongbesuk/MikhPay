@@ -32,14 +32,21 @@ if (!isset($_SESSION["mikhmon"])) {
 }
 ?>
 <div class="row">
+<style>
+/* Kolom Comment boleh membungkus agar tabel muat lebar layar (sebelumnya text-nowrap membuatnya terpotong di kanan). */
+#dataTable td:last-child, #dataTable th:last-child {
+    white-space: normal;
+    word-break: break-word;
+}
+</style>
 <div class="col-12">
 <div class="card">
 <div class="card-header">
 	<h3><i class=" fa fa-clock-o"></i> System Scheduler 
 <?php
-if ($countsch < 2) {
+if ($countsch == 1) {
 	echo "$countsch item";
-} elseif ($countsch > 1) {
+} else {
 	echo "$countsch items";
 };
 echo "</th>";
@@ -81,15 +88,15 @@ for ($i = 0; $i < $TotalReg; $i++) {
 
 	echo "<tr>";
 	?>
-  	<td style='text-align:center;'><i class='fa fa-minus-square text-danger pointer' onclick="if(confirm('Are you sure to delete scheduler (<?= $name; ?>)?')){postpage('./?remove-scheduler=<?= $id; ?>&session=<?= $session; ?>')}else{}" title='Remove <?= $name; ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
+  	<td style='text-align:center;'><i class='fa fa-minus-square text-danger pointer' onclick="if(confirm('Are you sure to delete scheduler (<?= $name; ?>)?')){postpage('./?remove-scheduler=<?= $id; ?>&session=<?= $session; ?>')}else{}" title='Remove <?= $name; ?>' aria-label='Hapus scheduler <?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8'); ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
   	<?php
 
 		if ($disabled == "true") {
 			$uriprocess = "'./?enable-scheduler=" . $id . "&session=" . $session . "'";
-			echo "<span class='text-warning pointer' title='Enable Scheduler " . $name . "'  onclick=postpage(".$uriprocess.")><i class='fa fa-lock '></i></span></td>";
+			echo "<span class='text-warning pointer' title='Enable Scheduler " . $name . "' aria-label='Aktifkan scheduler " . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . "'  onclick=postpage(".$uriprocess.")><i class='fa fa-lock '></i></span></td>";
 		} else {
 			$uriprocess = "'./?disable-scheduler=" . $id . "&session=" . $session . "'";
-			echo "<span  class='pointer' title='Disable Scheduler " . $name . "'  onclick=postpage(".$uriprocess.")><i class='fa fa-unlock '></i></span></td>";
+			echo "<span  class='pointer' title='Disable Scheduler " . $name . "' aria-label='Nonaktifkan scheduler " . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . "'  onclick=postpage(".$uriprocess.")><i class='fa fa-unlock '></i></span></td>";
 		}
 		echo "<td>" . $name . "</td>";
 		echo "<td>" . $startd . "</td>";

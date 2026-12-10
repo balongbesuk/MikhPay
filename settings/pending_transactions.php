@@ -375,7 +375,8 @@ uasort($profileSales, function($a, $b) {
 /* Welcome Status Banner Styles */
 .dash-welcome {
     background: <?= $portal_accent_color ?> !important;
-    background: linear-gradient(135deg, <?= $portal_accent_color ?> 0%, color-mix(in srgb, <?= $portal_accent_color ?>, #000 25%) 50%, color-mix(in srgb, <?= $portal_accent_color ?>, #000 45%) 100%) !important;
+    /* Lapisan gelap di atas gradien agar teks putih tetap terbaca apapun warna aksen portal (mis. hijau muda). */
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.38) 0%, rgba(0, 0, 0, 0.30) 100%), linear-gradient(135deg, <?= $portal_accent_color ?> 0%, color-mix(in srgb, <?= $portal_accent_color ?>, #000 25%) 50%, color-mix(in srgb, <?= $portal_accent_color ?>, #000 45%) 100%) !important;
     border-radius: 24px;
     padding: 36px 40px;
     margin-bottom: 28px;
@@ -546,17 +547,14 @@ uasort($profileSales, function($a, $b) {
 }
 .tab-headers {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     border-bottom: 2px solid var(--border-color);
     padding-bottom: 12px;
     margin-bottom: 24px;
-    overflow-x: auto;
-    white-space: nowrap;
+    overflow-x: visible;
+    white-space: normal;
     -webkit-overflow-scrolling: touch;
-    scrollbar-width: none; /* Hide scrollbar for Firefox */
-}
-.tab-headers::-webkit-scrollbar {
-    display: none; /* Hide scrollbar for Chrome/Safari/Opera */
 }
 .tab-header-btn {
     background: transparent;
@@ -564,7 +562,7 @@ uasort($profileSales, function($a, $b) {
     padding: 10px 16px;
     font-size: 13px;
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--text-main);
     cursor: pointer;
     border-radius: 8px;
     transition: all 0.2s ease;
@@ -759,7 +757,7 @@ uasort($profileSales, function($a, $b) {
                     <i class="fa fa-qrcode"></i> GoPay Merchant
                 </button>
                 <button class="tab-header-btn" onclick="openTab('tab-settings', this)">
-                    <i class="fa fa-sliders"></i> <?= ($langid == 'id') ? 'Pengaturan & Backup' : 'Settings & Backup' ?>
+                    <i class="fa fa-sliders"></i> <?= ($langid == 'id') ? 'Pengaturan' : 'Settings' ?>
                 </button>
             </div>
 
@@ -928,7 +926,7 @@ uasort($profileSales, function($a, $b) {
                 <?php else: ?>
                     <div class="card">
                         <div class="card-header">
-                            <h3><i class="fa fa-history"></i> <?= ($langid == 'id') ? 'Riwayat Transaksi Sukses' : 'Successful Transaction History' ?></h3>
+                            <h3><i class="fa fa-history"></i> <?= ($langid == 'id') ? 'Riwayat Transaksi' : 'Transaction History' ?></h3>
                         </div>
                         <div class="card-body">
                             <!-- Filter Status Dropdown -->
@@ -1289,6 +1287,10 @@ uasort($profileSales, function($a, $b) {
                                                 <i class="fa fa-refresh"></i> Cek & Sinkronkan Sekarang
                                             </button>
                                         </form>
+                                    </div>
+                                    <!-- Zona berbahaya: dipisah jelas dari tombol aman di atas. -->
+                                    <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border-color);">
+                                        <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">Putuskan koneksi hanya bila ingin mengganti akun GoPay Merchant.</div>
                                         <form method="post" action="./admin.php?id=pending-transactions&tab=tab-gopay" onsubmit="return confirm('Yakin ingin memutuskan koneksi akun GoPay Merchant?');">
                                             <?= csrf_field() ?>
                                             <input type="hidden" name="action" value="gopay_disconnect" />
@@ -1334,9 +1336,9 @@ uasort($profileSales, function($a, $b) {
 
                                     <!-- Panduan Task Scheduler / Cron -->
                                     <div style="margin-top: 18px; background: rgba(0,0,0,0.03); border-radius: 8px; padding: 12px; font-size: 11px; color: var(--text-muted);">
-                                        <strong><i class="fa fa-terminal"></i> Otomasi 24 Jam via Windows Task Scheduler / Cron:</strong>
+                                        <strong><i class="fa fa-terminal"></i> Otomasi 24 Jam via Cron (Linux) — jalankan setiap menit:</strong>
                                         <div style="margin-top: 4px; font-family: monospace; word-break: break-all; background: var(--bg-card); padding: 6px; border-radius: 4px; border: 1px solid var(--border-color);">
-                                            php "<?= str_replace('/', '\\', realpath(__DIR__ . '/../process/gopay_sync.php')) ?>"
+                                            */1 * * * * php "<?= realpath(__DIR__ . '/../process/gopay_sync.php') ?>"
                                         </div>
                                     </div>
                                 </div>

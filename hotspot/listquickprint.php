@@ -541,6 +541,17 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
                             </tr>
                             <?php 
                             }
+                            if ($TotalReg == 0) {
+                            ?>
+                            <tr>
+                                <td colspan="14" style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+                                    <i class="fa fa-print" style="font-size: 36px; color: #94a3b8; display: block; margin-bottom: 10px;"></i>
+                                    <strong style="display: block; font-size: 14px; color: var(--text-main); margin-bottom: 4px;">Belum ada template Cetak Cepat</strong>
+                                    <span style="font-size: 13px;">Tambahkan template lewat formulir di sebelah kiri halaman ini.</span>
+                                </td>
+                            </tr>
+                            <?php
+                            }
                             ?>
                         </tbody>
                     </table>

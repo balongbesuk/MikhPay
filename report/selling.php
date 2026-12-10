@@ -309,6 +309,7 @@ $(document).ready(function(){
 			<?php if(!empty($idbl)){echo '<button name="resume" id="openResume" class="btn-modern-filter-action btn-secondary" title="Resume Report"><i class="fa fa-area-chart"></i> '.$_resume.'</button>';}else{
 				echo '<a class="btn-modern-filter-action btn-secondary" href="./?report=selling&idbl='.$idbl2.'&session='.$session.'" title="Show '.ucfirst(substr($idbl2,0,3).' '.substr($idbl2,3,5)).'"><i class="fa fa-search"></i> '.ucfirst(substr($idbl2,0,3).' '.substr($idbl2,3,5)).'</a>';}?>
 		  <button name="print" class="btn-modern-filter-action btn-secondary" onclick="window.open('./report/print.php?<?= explode("?report=selling&",$url)[1] ?>','_blank');" title="Print"><i class="fa fa-print"></i> <?= $_print ?></button>
+		  <span aria-hidden="true" style="width: 1px; align-self: stretch; background: var(--border-color); margin: 2px 6px;"></span>
 		  <button style="display: <?= $shd; ?>;" name="remdata" class="btn-modern-filter-action btn-danger" onclick="location.href='#remdata';" title="Delete Data <?= $filedownload; ?>"><i class="fa fa-trash"></i> <?= $_delete_data.' '. $filedownload; ?></button>
 		  <button id="remSelected" style="display: none;" class="btn-modern-filter-action btn-danger" onclick="MikhmonRemoveReportSelected()"><i class="fa fa-trash"></i> <span id="selected"></span> <?= $_selected ?></button>
 		</div>
@@ -365,10 +366,13 @@ $(document).ready(function(){
 										} elseif ($year1 != "") {
 											echo "<option>" . $year1 . "</option>";
 										}
+										// Tahun berjalan hanya ditambahkan bila belum tampil di atas (hindari opsi duplikat).
+										if ($year != date("Y") && $year1 != date("Y")) {
 											echo "<option>" . date("Y") . "</option>";
-										
+										}
+
 										for ($Y = 2018; $Y <= date("Y"); $Y++) {
-											if ($Y == date("Y")) {
+											if ($Y == date("Y") || $Y == $year || $Y == $year1) {
 											} else {
 												echo "<option value='" . $Y . "''>" . $Y . "</option>";
 											}

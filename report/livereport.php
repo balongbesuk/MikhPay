@@ -131,12 +131,12 @@ include('../lang/'.$langid.'.php');
                         <!-- Today -->
                         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">
                           <span style="font-size: 11px; font-weight: 600; color: var(--text-muted);"><?= $_today ?></span>
-                          <span style="font-size: 12px; font-weight: 700; color: var(--text-bright);"><?= $currency ?> <?= $dincome ?> <span style="font-size: 10px; font-weight: 600; color: #10b981; background: rgba(16, 185, 129, 0.1); padding: 1px 5px; border-radius: 10px; margin-left: 4px;"><?= $TotalRHr ?> vcr</span></span>
+                          <span style="font-size: 12px; font-weight: 700; color: var(--text-bright);"><?= $currency ?> <?= $dincome ?> <span style="font-size: 10px; font-weight: 600; color: #10b981; background: rgba(16, 185, 129, 0.1); padding: 1px 5px; border-radius: 10px; margin-left: 8px;"><?= $TotalRHr ?> voucher</span></span>
                         </div>
                         <!-- This Month -->
                         <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 2px;">
                           <span style="font-size: 11px; font-weight: 600; color: var(--text-muted);"><?= $_this_month ?></span>
-                          <span style="font-size: 12px; font-weight: 700; color: var(--primary);"><?= $currency ?> <?= $mincome ?> <span style="font-size: 10px; font-weight: 600; color: #10b981; background: rgba(16, 185, 129, 0.1); padding: 1px 5px; border-radius: 10px; margin-left: 4px;"><?= $TotalRBl ?> vcr</span></span>
+                          <span style="font-size: 12px; font-weight: 700; color: var(--primary);"><?= $currency ?> <?= $mincome ?> <span style="font-size: 10px; font-weight: 600; color: #10b981; background: rgba(16, 185, 129, 0.1); padding: 1px 5px; border-radius: 10px; margin-left: 8px;"><?= $TotalRBl ?> voucher</span></span>
                         </div>
                       </div>
                     </div>

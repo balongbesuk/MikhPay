@@ -148,9 +148,9 @@ if (!isset($_SESSION["mikhmon"])) {
           <div class="voucher-title">Profile: all</div>
           <div class="voucher-count">
             <?php $countuser = $API->comm("/ip/hotspot/user/print", array("count-only" => ""));
-            if ($countuser < 2) {
+            if ($countuser == 1) {
               echo $countuser . " Item";
-            } elseif ($countuser > 1) {
+            } else {
               echo $countuser . " Items";
             }
             ?>
@@ -178,9 +178,9 @@ if (!isset($_SESSION["mikhmon"])) {
             <div class="voucher-title">Profile: <?= htmlspecialchars($pname); ?></div>
             <div class="voucher-count">
               <?php	$countuser = $API->comm("/ip/hotspot/user/print", array("count-only" => "", "?profile" => "$pname", ));
-              if ($countuser < 2) {
+              if ($countuser == 1) {
                 echo $countuser . " Item";
-              } elseif ($countuser > 1) {
+              } else {
                 echo $countuser . " Items";
               }
               ?>

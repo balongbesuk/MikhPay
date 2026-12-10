@@ -748,12 +748,12 @@ if (!isset($_SESSION["mikhmon"])) {
                     <!-- Today -->
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
                       <span style="font-size: 12px; font-weight: 600; color: var(--text-muted);"><?= $_today ?></span>
-                      <span style="font-size: 14px; font-weight: 800; color: var(--text-bright);"><?= $currency ?> <?= $_SESSION[$session.'dincome'] ?> <span style="font-size: 10px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 2px 8px; border-radius: 10px; margin-left: 4px;"><?= $_SESSION[$session.'totalHr'] ?> vcr</span></span>
+                      <span style="font-size: 14px; font-weight: 800; color: var(--text-bright);"><?= $currency ?> <?= $_SESSION[$session.'dincome'] ?> <span style="font-size: 10px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 2px 8px; border-radius: 10px; margin-left: 8px;"><?= $_SESSION[$session.'totalHr'] ?> voucher</span></span>
                     </div>
                     <!-- This Month -->
                     <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 2px;">
                       <span style="font-size: 12px; font-weight: 600; color: var(--text-muted);"><?= $_this_month ?></span>
-                      <span style="font-size: 14px; font-weight: 800; color: var(--primary);"><?= $currency ?> <?= $_SESSION[$session.'mincome'] ?> <span style="font-size: 10px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 2px 8px; border-radius: 10px; margin-left: 4px;"><?= $_SESSION[$session.'totalBl'] ?> vcr</span></span>
+                      <span style="font-size: 14px; font-weight: 800; color: var(--primary);"><?= $currency ?> <?= $_SESSION[$session.'mincome'] ?> <span style="font-size: 10px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 2px 8px; border-radius: 10px; margin-left: 8px;"><?= $_SESSION[$session.'totalBl'] ?> voucher</span></span>
                     </div>
                   </div>
                 <?php 

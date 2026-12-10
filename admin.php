@@ -85,6 +85,20 @@ include_once('./include/config.php');
 include_once('./include/env_config.php');
 include_once('./include/autoload.php');
 
+// Landing setelah login: bila hanya ada 1 sesi router, langsung ke dashboard-nya;
+// bila ada 0 atau >1 sesi, tetap ke daftar sesi (admin.php?id=sessions).
+function mikhpay_post_login_url() {
+  try {
+    $sessions = isset($GLOBALS['dbSessions']) ? $GLOBALS['dbSessions']->getAll() : array();
+  } catch (Throwable $e) {
+    $sessions = array();
+  }
+  if (is_array($sessions) && count($sessions) === 1 && !empty($sessions[0]['session_name'])) {
+    return './?session=' . urlencode($sessions[0]['session_name']);
+  }
+  return './admin.php?id=sessions';
+}
+
 // PRG: Intercept save_settings POST before any HTML output
 // so accent color changes take effect immediately on redirect
 if ($id == 'pending-transactions' && isset($_POST['action']) && $_POST['action'] === 'save_settings' && isset($_SESSION['mikhmon'])) {
@@ -240,7 +254,7 @@ if ($id == "login" || substr($url, -1) == "p") {
           session_regenerate_id(true);
           $_SESSION["mikhmon"] = $user;
           $_SESSION['last_activity'] = time();
-          echo "<script>window.location='./admin.php?id=sessions'</script>";
+          echo "<script>window.location='" . mikhpay_post_login_url() . "'</script>";
         } else {
           // Record/Increment login attempt on failure
           $loginData = [];
@@ -281,7 +295,7 @@ if ($id == "login" || substr($url, -1) == "p") {
 } elseif (!isset($_SESSION["mikhmon"])) {
   echo "<script>window.location='./admin.php?id=login'</script>";
 } elseif (substr($url, -1) == "/" || substr($url, -4) == ".php") {
-  echo "<script>window.location='./admin.php?id=sessions'</script>";
+  echo "<script>window.location='" . mikhpay_post_login_url() . "'</script>";
 
 } elseif ($id == "sessions") {
   $_SESSION["connect"] = "";

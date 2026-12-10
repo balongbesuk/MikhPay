@@ -2,6 +2,22 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.4] - 2026-12-10
+
+### Diperbaiki (UI/UX Panel Admin)
+- **Kontras hero/tab MikhPay Billing (`settings/pending_transactions.php`)**: lapisan gelap ditambahkan di atas gradien hero agar teks putih tetap terbaca apapun warna aksen portal (mis. hijau muda); tab kini membungkus ke baris berikut (tidak lagi terpotong "Settings & B…"), label tab terakhir disingkat "Pengaturan"/"Settings", dan warna tab non-aktif digelapkan agar tidak pucat.
+- **Tabel admin muat lebar layar (`hotspot/users.php`, `hotspot/hotspotactive.php`, `system/scheduler.php`, `dhcp/dhcpleases.php`)**: kolom terakhir (Comment/Status) dan nama host di DHCP kini boleh membungkus sehingga tidak terpotong di kanan; sebelumnya `text-nowrap` memaksa scroll horizontal.
+- **Aksi hapus/nonaktifkan berlabel (`hotspot/users.php`, `hotspot/hotspotactive.php`, `system/scheduler.php`)**: ikon hapus (minus merah) dan gembok kini ber-`aria-label` ("Hapus user …", "Aktifkan/Nonaktifkan …") selain tooltip yang sudah ada; perilaku aksi tidak berubah.
+- **Quick Print tidak lagi kosong tanpa pesan (`hotspot/quickprint.php`, `hotspot/listquickprint.php`)**: bila belum ada template, tampil empty state yang jelas beserta petunjuk menambahkannya (lewat halaman List / formulir di halaman ini).
+- **Tombol destruktif dipisah dari tombol aman (`settings/pending_transactions.php`, `report/selling.php`)**: "Putuskan" GoPay kini berada di blok terpisah bergaris batas dengan keterangan, jauh dari "Cek & Sinkronkan Sekarang"; tombol "Delete data" di Report dipisah garis vertikal dari CSV/Print. Perilaku tombol tidak berubah (konfirmasi tetap ada).
+- **Format uang INCOME (`dashboard/home.php`, `report/livereport.php`)**: jumlah voucher kini tertulis "4 voucher" (bukan "4 vcr") dengan jarak lebih jelas dari angka, sehingga tidak lagi terbaca "14.0004 vcr"; diperbaiki di kedua template (awal + hasil polling AJAX) agar tidak tertimpa saat polling.
+- **Judul Riwayat Transaksi (`settings/pending_transactions.php`)**: "Riwayat Transaksi Sukses" menjadi "Riwayat Transaksi" karena tabel juga berisi transaksi Pending.
+- **Perintah cron GoPay (`settings/pending_transactions.php`)**: contoh perintah kini path Linux (`*/1 * * * * php "/.../process/gopay_sync.php"`) dengan label "Cron (Linux)"; sebelumnya path Windows (backslash).
+- **Traffic Monitor (`traffic/trafficmonitor.php`)**: bila belum ada antarmuka tersimpan, antarmuka pertama dipilih otomatis agar grafik langsung tampil; ditambah petunjuk di bawah dropdown, dan dropdown kini menampilkan pilihan tersimpan setelah muat ulang.
+- **Dropdown Tahun di Report (`report/selling.php`)**: opsi tahun berjalan tidak lagi duplikat (sebelumnya "2026" muncul dua kali saat melihat laporan 2026).
+- **Bentuk jamak "Item/Items" (`hotspot/userbyprofile.php`, `hotspot/hotspotactive.php`, `system/scheduler.php`, `dhcp/dhcpleases.php`)**: 0 kini "0 Items" (sebelumnya "0 Item"); 1 tetap "1 Item".
+- **Landing setelah login (`admin.php`)**: bila hanya ada 1 sesi router, login langsung membuka dashboard sesi tersebut; bila 0 atau lebih dari 1 sesi, tetap ke daftar sesi.
+
 ### [MikhPay v3.2.3] - 2026-12-10
 
 ### Diperbaiki (UI/UX)

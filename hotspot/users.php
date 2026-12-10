@@ -169,6 +169,11 @@ if (!isset($_SESSION["mikhmon"])) {
     flex-wrap: wrap;
     gap: 12px;
 }
+/* Kolom Comment boleh membungkus agar tabel muat lebar layar (sebelumnya text-nowrap membuatnya terpotong di kanan). */
+#dataTable td:last-child, #dataTable th:last-child {
+    white-space: normal;
+    word-break: break-word;
+}
 </style>
 
 <div class="row">
@@ -336,14 +341,14 @@ for ($i = $users_offset; $i < $users_end; $i++) {
 
   echo "<tr>";
   ?>
-  <td style='text-align:center;'>  <i class='fa fa-minus-square text-danger pointer' onclick="if(confirm('Are you sure to delete username (<?= $js_uname; ?>)?')){postpage('./?remove-hotspot-user=<?= $uid; ?>&session=<?= $session; ?>')}else{}" title='Remove <?= $s_uname; ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
+  <td style='text-align:center;'>  <i class='fa fa-minus-square text-danger pointer' onclick="if(confirm('Are you sure to delete username (<?= $js_uname; ?>)?')){postpage('./?remove-hotspot-user=<?= $uid; ?>&session=<?= $session; ?>')}else{}" title='Remove <?= $s_uname; ?>' aria-label='Hapus user <?= $s_uname; ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
   <?php
   if ($udisabled == "true") {
     $uriprocess = "'./?enable-hotspot-user=" . $uid . "&session=" . $session."'";
-    echo '<span class="text-warning pointer" title="Enable User ' . $s_uname . '"  onclick="postpage('.$uriprocess.')"><i class="fa fa-lock "></i></span></td>';
+    echo '<span class="text-warning pointer" title="Enable User ' . $s_uname . '" aria-label="Aktifkan user ' . $s_uname . '"  onclick="postpage('.$uriprocess.')"><i class="fa fa-lock "></i></span></td>';
   } else {
     $uriprocess = "'./?disable-hotspot-user=" . $uid . "&session=" . $session."'";
-    echo '<span class="pointer" title="Disable User ' . $s_uname . '"  onclick="postpage('.$uriprocess.')"><i class="fa fa-unlock "></i></span></td>';
+    echo '<span class="pointer" title="Disable User ' . $s_uname . '" aria-label="Nonaktifkan user ' . $s_uname . '"  onclick="postpage('.$uriprocess.')"><i class="fa fa-unlock "></i></span></td>';
   }
   echo "<td>" . $s_userver . "</td>";
   if ($uname == $upass) {
