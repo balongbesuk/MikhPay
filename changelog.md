@@ -2,6 +2,16 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.10] - 2026-12-10
+
+### Diubah (Fase 2c — Migrasi User Profile/Vouchers/Quick Print ke shell baru)
+- **Komponen empty state baru (`.mp-empty`, `css/modern-override.css`)**: pola dari "Belum ada template Cetak Cepat" (`f08deb8a`) — ikon + judul + satu kalimat, nilai disalin persis (ikon 48px/judul 15px; varian `.mp-empty-sm` ikon 36px/judul 14px untuk baris kosong di dalam tabel List Quick Print).
+- **Gaya kartu profil/voucher dipindah ke CSS (`hotspot/userbyprofile.php`)**: seluruh blok `<style>` (grid kartu `.voucher-grid-container`, `.voucher-card-premium`, avatar, judul, jumlah, tombol aksi) dipindah ke `css/modern-override.css` dengan nama kelas dan nilai yang sama persis — kelas-kelas ini hanya dipakai file itu, jadi dipindah tanpa penyesuaian. Kartu luar memakai `.mp-card`; header/body memakai `.mp-card-header`/`.mp-card-body` dengan padding inline dipertahankan (14px/24px — berbeda dari default komponen 16px/20px — supaya tampilan identik). File yang sama melayani dua rute (profil pengguna dan voucher); keduanya tetap bekerja karena logika dan URL tidak diubah.
+- **Migrasi Quick Print (`hotspot/quickprint.php`)**: kartu memakai `.mp-card`/`.mp-card-header`/`.mp-card-body`; empty state memakai `.mp-empty` (teks "Belum ada template Cetak Cepat" tetap sama). Pembungkus `overflow` + `max-height: 80vh` dipertahankan apa adanya (bukan tabel — bukan `.mp-table-wrap`, yang tingginya 75vh).
+- **Migrasi List Quick Print (`hotspot/listquickprint.php`)**: seluruh blok `<style>` dipindah ke `css/modern-override.css`; kelas bersama (`.form-field-group`, `.modern-input-group`, `.btn-modern-action` + varian) dilingkupi `.qp-layout-row` karena halaman lain (Tambah/Generate Pengguna, Pengaturan, Sesi) mendefinisikan versi sendiri dari kelas-kelas itu dengan nilai yang berbeda — tanpa pelingkupan, halaman-halaman itu ikut berubah. Tabel kustom `.table-modern-qp` + `.table-responsive-modern` dipertahankan apa adanya (bukan tabel standar — mengubahnya ke `.mp-table` akan merusak gaya th/td kustomnya). Empty state baris kosong memakai `.mp-empty.mp-empty-sm`. Query RouterOS, nama field form, URL aksi, dan `onclick` destruktif (`confirm()` hapus template) tidak diubah.
+- **Dilewati dengan alasan**: `confirm()` hapus template Quick Print tetap (diganti `mpConfirm()` di Fase 3); inline `style="…"` lain yang bukan nilai token (tata letak flex, `display: none`, lebar kolom aksi, warna harga) tetap; tabel kustom List Quick Print tidak diubah ke `.mp-table` (lihat di atas).
+- **Belum teruji live**: kartu profil + daftar voucher di kedua rute `userbyprofile` harus tampil identik (1280px + 390px); Quick Print empty state + daftar template; form tambah/edit template + tabel daftar di List Quick Print; filter/sorting/aksi tetap bekerja; aksi hapus template diuji sampai dialog konfirmasi saja (tekan Batal — tanpa mengeksekusi hapus).
+
 ### [MikhPay v3.2.9] - 2026-12-10
 
 ### Diubah (Fase 2b — Migrasi Hotspot Active/Scheduler/DHCP Leases ke shell baru)

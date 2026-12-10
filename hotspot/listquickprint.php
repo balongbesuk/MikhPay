@@ -152,191 +152,16 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
 
 }
 ?>
-<style>
-.qp-layout-row {
-    display: flex !important;
-    gap: 24px !important;
-    width: 100% !important;
-    flex-wrap: wrap !important;
-    box-sizing: border-box !important;
-}
-.qp-col-form {
-    flex: 1 1 360px !important;
-    box-sizing: border-box !important;
-    display: flex !important;
-    flex-direction: column !important;
-}
-.qp-col-table {
-    flex: 2 2 540px !important;
-    box-sizing: border-box !important;
-    display: flex !important;
-    flex-direction: column !important;
-}
-
-/* Form inputs & fields matching premium theme */
-.form-field-group {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-    margin-bottom: 18px !important;
-    width: 100% !important;
-    box-sizing: border-box;
-}
-.form-field-group label {
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    color: var(--text-muted) !important;
-    text-align: left !important;
-}
-.form-field-group input.form-control,
-.form-field-group select.form-control {
-    height: 48px !important;
-    border: 1px solid var(--border-color) !important;
-    border-radius: 12px !important;
-    background: var(--bg-card, #ffffff) !important;
-    color: var(--text-main) !important;
-    padding: 0 16px !important;
-    font-size: 14px !important;
-    outline: none !important;
-    transition: all 0.25s ease !important;
-    box-sizing: border-box !important;
-    width: 100% !important;
-}
-.form-field-group input.form-control:focus,
-.form-field-group select.form-control:focus {
-    border-color: var(--primary) !important;
-    box-shadow: 0 0 0 3.5px var(--primary-glow) !important;
-}
-
-/* Group inputs for Data Limit */
-.modern-input-group {
-    display: flex !important;
-    width: 100% !important;
-    gap: 8px !important;
-    box-sizing: border-box;
-}
-.modern-input-group input {
-    flex: 2 !important;
-}
-.modern-input-group select {
-    flex: 1 !important;
-    padding: 0 8px !important;
-}
-
-/* Buttons style */
-.btn-modern-action {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    height: 40px !important;
-    padding: 0 16px !important;
-    border-radius: 10px !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    gap: 8px !important;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    border: 1px solid transparent !important;
-    cursor: pointer !important;
-    text-decoration: none !important;
-}
-.btn-modern-action.btn-save {
-    background: var(--primary) !important;
-    color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(0, 139, 201, 0.2) !important;
-}
-.btn-modern-action.btn-save:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(0, 139, 201, 0.3) !important;
-}
-.btn-modern-action.btn-close {
-    background: rgba(245, 158, 11, 0.08) !important;
-    color: #f59e0b !important;
-    border-color: rgba(245, 158, 11, 0.15) !important;
-}
-.btn-modern-action.btn-close:hover {
-    background: #f59e0b !important;
-    color: #ffffff !important;
-}
-
-/* Table styling override */
-.table-responsive-modern {
-    border: 1px solid var(--border-color) !important;
-    border-radius: 12px !important;
-    overflow-x: auto !important;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.01) !important;
-    background: var(--bg-card, #ffffff) !important;
-    width: 100%;
-}
-.table-modern-qp {
-    border-collapse: collapse !important;
-    width: 100% !important;
-}
-.table-modern-qp th {
-    background: var(--table-header-bg, #F8FAFC) !important;
-    color: var(--text-muted) !important;
-    font-weight: 800 !important;
-    font-size: 11.5px !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.5px !important;
-    padding: 14px 16px !important;
-    border-bottom: 1px solid var(--border-color) !important;
-    text-align: left !important;
-}
-.table-modern-qp td {
-    padding: 12px 16px !important;
-    border-bottom: 1px solid var(--border-color) !important;
-    color: var(--text-main) !important;
-    font-size: 13px !important;
-    text-align: left !important;
-    vertical-align: middle !important;
-}
-.table-modern-qp tr:last-child td {
-    border-bottom: none !important;
-}
-.table-modern-qp tr:hover td {
-    background: var(--bg-card-hover, rgba(0,0,0,0.01)) !important;
-}
-
-/* Action link buttons inside table */
-.qp-action-icon {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 28px !important;
-    height: 28px !important;
-    border-radius: 8px !important;
-    cursor: pointer !important;
-    transition: all 0.2s !important;
-    text-decoration: none !important;
-    border: 1px solid transparent !important;
-}
-.qp-action-icon.qp-edit {
-    background: rgba(14, 165, 233, 0.08) !important;
-    color: #0ea5e9 !important;
-}
-.qp-action-icon.qp-edit:hover {
-    background: #0ea5e9 !important;
-    color: #ffffff !important;
-}
-.qp-action-icon.qp-delete {
-    background: rgba(239, 68, 68, 0.08) !important;
-    color: #ef4444 !important;
-}
-.qp-action-icon.qp-delete:hover {
-    background: #ef4444 !important;
-    color: #ffffff !important;
-}
-</style>
 
 <div class="qp-layout-row">
     
     <!-- Left Column: Add / Edit Quick Print -->
     <div class="qp-col-form">
-        <div class="card" style="box-shadow: var(--shadow-card); border-radius: var(--radius); border: 1px solid var(--border-color); height: 100%;">
-            <div class="card-header" style="padding: 14px 20px !important;">
+        <div class="mp-card" style="height: 100%;">
+            <div class="mp-card-header" style="padding: 14px 20px !important;">
                 <h3 class="card-title"><i class="fa fa-ticket"></i> <?php if(isset($qpid)){echo $_edit;}else{echo $_add;} echo ' '. $_quick_print ?> <small id="loader" style="display: none;" ><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></small></h3> 
             </div>
-            <div class="card-body" style="padding: 24px !important;">
+            <div class="mp-card-body" style="padding: 24px !important;">
                 <form autocomplete="off" method="post" action="">
                     
                     <div class="form-field-group">
@@ -460,11 +285,11 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
     
     <!-- Right Column: Package Quick Print List -->
     <div class="qp-col-table">
-        <div class="card" style="box-shadow: var(--shadow-card); border-radius: var(--radius); border: 1px solid var(--border-color);">
-            <div class="card-header" style="padding: 14px 20px !important;">
+        <div class="mp-card">
+            <div class="mp-card-header" style="padding: 14px 20px !important;">
                 <h3 class="card-title"><i class="fa fa-ticket"></i> <?= $_package.' '.  $_quick_print ?></h3>
             </div>
-            <div class="card-body" style="padding: 24px !important;">
+            <div class="mp-card-body" style="padding: 24px !important;">
                 <div class="table-responsive-modern">
                     <table class="table-modern-qp table-hover text-nowrap">
                         <thead>
@@ -544,10 +369,10 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
                             if ($TotalReg == 0) {
                             ?>
                             <tr>
-                                <td colspan="14" style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
-                                    <i class="fa fa-print" style="font-size: 36px; color: #94a3b8; display: block; margin-bottom: 10px;"></i>
-                                    <strong style="display: block; font-size: 14px; color: var(--text-main); margin-bottom: 4px;">Belum ada template Cetak Cepat</strong>
-                                    <span style="font-size: 13px;">Tambahkan template lewat formulir di sebelah kiri halaman ini.</span>
+                                <td colspan="14" class="mp-empty mp-empty-sm">
+                                    <i class="fa fa-print"></i>
+                                    <strong>Belum ada template Cetak Cepat</strong>
+                                    <span>Tambahkan template lewat formulir di sebelah kiri halaman ini.</span>
                                 </td>
                             </tr>
                             <?php

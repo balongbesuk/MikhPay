@@ -27,11 +27,11 @@ if (!isset($_SESSION["mikhmon"])) {
   ?>
 <div class="row">
 <div class="col-12">
-<div class="card">
-<div class="card-header">
+<div class="mp-card">
+<div class="mp-card-header">
 	<h3><i class=" fa fa-print"></i> <?= $_quick_print ?> &nbsp;&nbsp; | &nbsp;&nbsp;<a class="pointer" onclick="location.href='./?hotspot=list-quick-print&session=<?= $session ?>';"  title="Quick Print List"><i class="fa fa-list"></i> List</a></h3>
 </div>
-<div class="card-body">
+<div class="mp-card-body">
 <div class="overflow" style="max-height: 80vh">	
 <div class="row">
 <?php
@@ -83,10 +83,10 @@ for ($i = 0; $i < $TotalReg; $i++) {
       }
       if ($TotalReg == 0) {
         ?>
-        <div class="col-12" style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
-          <i class="fa fa-print" style="font-size: 48px; color: #94a3b8; display: block; margin-bottom: 12px;"></i>
-          <strong style="display: block; font-size: 15px; color: var(--text-main); margin-bottom: 4px;">Belum ada template Cetak Cepat</strong>
-          <span style="font-size: 13px;">Tambahkan template lewat halaman List.</span>
+        <div class="col-12 mp-empty">
+          <i class="fa fa-print"></i>
+          <strong>Belum ada template Cetak Cepat</strong>
+          <span>Tambahkan template lewat halaman List.</span>
         </div>
         <?php
       }

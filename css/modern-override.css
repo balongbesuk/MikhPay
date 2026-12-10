@@ -692,6 +692,332 @@ body {
     word-break: break-word;
 }
 
+/* ─── Gelombang 2c: kartu profil/voucher + Quick Print ───
+   .mp-empty: empty state standar (pola "Belum ada template Cetak Cepat"
+   f08deb8a di Quick Print; nilai disalin persis). Varian .mp-empty-sm
+   untuk baris kosong di dalam tabel List Quick Print (ikon 36px/judul
+   14px, bukan 48px/15px).
+   Gaya kartu profil/voucher (userbyprofile.php) dipindah apa adanya —
+   kelas .voucher-* hanya dipakai file itu.
+   Gaya List Quick Print dipindah apa adanya, KECUALI kelas bersama
+   (.form-field-group, .modern-input-group, .btn-modern-action) yang
+   dilingkupi .qp-layout-row: halaman lain (Tambah/Generate Pengguna,
+   Pengaturan, Sesi) mendefinisikan versi sendiri dari kelas-kelas itu
+   dengan nilai berbeda — tanpa pelingkupan, halaman-halaman itu ikut
+   berubah. Tabel kustom .table-modern-qp sengaja TIDAK diubah ke
+   .mp-table (gaya th/td kustomnya akan rusak); itu pekerjaan Fase 3. */
+.mp-empty {
+    text-align: center !important;
+    padding: 40px 20px !important;
+    color: var(--text-muted) !important;
+}
+.mp-empty > i {
+    font-size: 48px !important;
+    color: #94a3b8 !important;
+    display: block !important;
+    margin-bottom: 12px !important;
+}
+.mp-empty > strong {
+    display: block !important;
+    font-size: 15px !important;
+    color: var(--text-main) !important;
+    margin-bottom: 4px !important;
+}
+.mp-empty > span {
+    font-size: 13px !important;
+}
+.mp-empty.mp-empty-sm > i {
+    font-size: 36px !important;
+    margin-bottom: 10px !important;
+}
+.mp-empty.mp-empty-sm > strong {
+    font-size: 14px !important;
+}
+
+/* Kartu profil/voucher (dipindah dari <style> hotspot/userbyprofile.php;
+   nama kelas dan nilai sama persis). */
+.voucher-grid-container {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important;
+    gap: 20px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+.voucher-card-premium {
+    background: var(--bg-card, #ffffff) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 16px !important;
+    padding: 20px !important;
+    box-shadow: var(--shadow-card) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+    box-sizing: border-box !important;
+}
+.voucher-card-premium:hover {
+    border-color: var(--primary) !important;
+    box-shadow: 0 10px 25px rgba(0, 139, 201, 0.08) !important;
+    transform: translateY(-3px) !important;
+}
+.voucher-avatar {
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 14px !important;
+    background: var(--primary-glow) !important;
+    color: var(--primary) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 20px !important;
+    flex-shrink: 0 !important;
+    transition: all 0.3s ease !important;
+}
+.voucher-card-premium:hover .voucher-avatar {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+}
+.voucher-details {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    flex: 1 !important;
+    min-width: 0 !important;
+}
+.voucher-title {
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 1px !important;
+    color: var(--text-muted) !important;
+    margin-bottom: 2px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    width: 100% !important;
+    text-align: left !important;
+}
+.voucher-count {
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    color: var(--text-bright) !important;
+    margin-bottom: 8px !important;
+    text-align: left !important;
+}
+.voucher-actions {
+    display: flex !important;
+    gap: 8px !important;
+    width: 100% !important;
+}
+.voucher-actions .action-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 30px !important;
+    padding: 0 10px !important;
+    border-radius: 8px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    gap: 6px !important;
+    text-decoration: none !important;
+    transition: all 0.2s ease !important;
+    border: 1px solid transparent !important;
+    cursor: pointer !important;
+}
+.voucher-actions .action-btn.btn-open {
+    background: rgba(60, 80, 224, 0.08) !important;
+    color: var(--primary) !important;
+}
+.voucher-actions .action-btn.btn-open:hover {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+}
+.voucher-actions .action-btn.btn-generate {
+    background: rgba(33, 150, 83, 0.08) !important;
+    color: #219653 !important;
+}
+.voucher-actions .action-btn.btn-generate:hover {
+    background: #219653 !important;
+    color: #ffffff !important;
+}
+
+/* List Quick Print (dipindah dari <style> hotspot/listquickprint.php;
+   nilai sama persis; kelas bersama dilingkupi .qp-layout-row — lihat
+   komentar blok di atas). */
+.qp-layout-row {
+    display: flex !important;
+    gap: 24px !important;
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    box-sizing: border-box !important;
+}
+.qp-col-form {
+    flex: 1 1 360px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+.qp-col-table {
+    flex: 2 2 540px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+/* Form inputs & fields matching premium theme */
+.qp-layout-row .form-field-group {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    margin-bottom: 18px !important;
+    width: 100% !important;
+    box-sizing: border-box;
+}
+.qp-layout-row .form-field-group label {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--text-muted) !important;
+    text-align: left !important;
+}
+.qp-layout-row .form-field-group input.form-control,
+.qp-layout-row .form-field-group select.form-control {
+    height: 48px !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 12px !important;
+    background: var(--bg-card, #ffffff) !important;
+    color: var(--text-main) !important;
+    padding: 0 16px !important;
+    font-size: 14px !important;
+    outline: none !important;
+    transition: all 0.25s ease !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+}
+.qp-layout-row .form-field-group input.form-control:focus,
+.qp-layout-row .form-field-group select.form-control:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3.5px var(--primary-glow) !important;
+}
+
+/* Group inputs for Data Limit */
+.qp-layout-row .modern-input-group {
+    display: flex !important;
+    width: 100% !important;
+    gap: 8px !important;
+    box-sizing: border-box;
+}
+.qp-layout-row .modern-input-group input {
+    flex: 2 !important;
+}
+.qp-layout-row .modern-input-group select {
+    flex: 1 !important;
+    padding: 0 8px !important;
+}
+
+/* Buttons style */
+.qp-layout-row .btn-modern-action {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 40px !important;
+    padding: 0 16px !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    gap: 8px !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    border: 1px solid transparent !important;
+    cursor: pointer !important;
+    text-decoration: none !important;
+}
+.qp-layout-row .btn-modern-action.btn-save {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(0, 139, 201, 0.2) !important;
+}
+.qp-layout-row .btn-modern-action.btn-save:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(0, 139, 201, 0.3) !important;
+}
+.qp-layout-row .btn-modern-action.btn-close {
+    background: rgba(245, 158, 11, 0.08) !important;
+    color: #f59e0b !important;
+    border-color: rgba(245, 158, 11, 0.15) !important;
+}
+.qp-layout-row .btn-modern-action.btn-close:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+}
+
+/* Table styling override */
+.table-responsive-modern {
+    border: 1px solid var(--border-color) !important;
+    border-radius: 12px !important;
+    overflow-x: auto !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.01) !important;
+    background: var(--bg-card, #ffffff) !important;
+    width: 100%;
+}
+.table-modern-qp {
+    border-collapse: collapse !important;
+    width: 100% !important;
+}
+.table-modern-qp th {
+    background: var(--table-header-bg, #F8FAFC) !important;
+    color: var(--text-muted) !important;
+    font-weight: 800 !important;
+    font-size: 11.5px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    padding: 14px 16px !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    text-align: left !important;
+}
+.table-modern-qp td {
+    padding: 12px 16px !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    color: var(--text-main) !important;
+    font-size: 13px !important;
+    text-align: left !important;
+    vertical-align: middle !important;
+}
+.table-modern-qp tr:last-child td {
+    border-bottom: none !important;
+}
+.table-modern-qp tr:hover td {
+    background: var(--bg-card-hover, rgba(0,0,0,0.01)) !important;
+}
+
+/* Action link buttons inside table */
+.qp-action-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 8px !important;
+    cursor: pointer !important;
+    transition: all 0.2s !important;
+    text-decoration: none !important;
+    border: 1px solid transparent !important;
+}
+.qp-action-icon.qp-edit {
+    background: rgba(14, 165, 233, 0.08) !important;
+    color: #0ea5e9 !important;
+}
+.qp-action-icon.qp-edit:hover {
+    background: #0ea5e9 !important;
+    color: #ffffff !important;
+}
+.qp-action-icon.qp-delete {
+    background: rgba(239, 68, 68, 0.08) !important;
+    color: #ef4444 !important;
+}
+.qp-action-icon.qp-delete:hover {
+    background: #ef4444 !important;
+    color: #ffffff !important;
+}
+
 /* ─── Inputs & Forms ─── */
 .form-control, .group-item, input[type="text"], input[type="password"], input[type="number"], select, textarea {
     background-color: var(--input-bg) !important;
