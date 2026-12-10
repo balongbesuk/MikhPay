@@ -31,17 +31,17 @@ if (!isset($_SESSION["mikhmon"])) {
 ?>
 <div class="row">
 <div class="col-12">
-<div class="card">
-<div class="card-header">
+<div class="mp-card">
+<div class="mp-card-header">
     <h3><i class=" fa fa-align-justify"></i> <?= $_hotspot_log ?> &nbsp; | &nbsp;&nbsp;<i onclick="location.reload();" class="fa fa-refresh pointer " title="Reload data"></i></h3>
 </div>
-<div class="card-body">
+<div class="mp-card-body">
 
 <div style="max-width: 350px;">
     <input id="filterTable" type="text" class="form-control" placeholder="Search.."> 
 </div>
-<div style="padding: 5px; max-height: 75vh;" class="mr-t-10 overflow">
-<table class="table table-sm table-bordered table-hover" id="dataTable" >
+<div style="padding: 5px;" class="mp-table-wrap">
+<table class="mp-table" id="dataTable">
 	<thead>
         <tr>
             <th><?= $_time ?></th>

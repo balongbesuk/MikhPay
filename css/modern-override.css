@@ -839,6 +839,182 @@ body {
     gap: 12px;
 }
 
+/* ─── Gelombang 2e: Log / User Log / Report ───
+   Gaya baris filter + tanggal dipindah dari <style>
+   report/userlog.php dan report/selling.php; nama kelas dan nilai
+   sama persis, dilingkupi pelingkup per-halaman (.mp-userlog /
+   .mp-selling — pola .mp-users dari 2d): kelas-kelas ini juga
+   didefinisikan di hotspot/users.php dengan nilai yang BERBEDA
+   (.filter-control-modern di sana padding 8px 12px + flex: 1;
+   di sini padding 0 12px tanpa flex: 1), dan kedua file ini pun
+   berbeda satu sama lain (.filter-inputs-group di selling punya
+   flex-wrap: wrap, di userlog tidak; selling menambah varian
+   .btn-danger) — tanpa pelingkupan per-halaman, aturan ini akan
+   bocor ke halaman lain.
+   .mp-selling .mp-table-wrap mempertahankan max-height 70vh
+   (bukan 75vh default komponen) supaya tinggi area tabel Report
+   identik dengan sebelum migrasi.
+   report/livereport.php TIDAK diubah di gelombang ini: kotak
+   INCOME-nya digayakan oleh <style> inline dashboard/home.php
+   yang menarget #r_4 .box.box-bordered — mengganti kelasnya
+   sekarang akan membuat gayanya lepas; migrasi kotak itu
+   menjadi bagian gelombang 2g (Dashboard). */
+.mp-userlog .filter-row-flex {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 16px !important;
+    flex-wrap: wrap !important;
+    margin-bottom: 20px !important;
+    width: 100% !important;
+}
+.mp-userlog .filter-inputs-group {
+    display: flex !important;
+    gap: 8px !important;
+    flex: 1 1 auto !important;
+    min-width: 300px !important;
+}
+.mp-userlog .filter-dates-group {
+    display: flex !important;
+    gap: 8px !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+}
+.mp-userlog .filter-control-modern {
+    height: 38px !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 8px !important;
+    background: var(--bg-card, #ffffff) !important;
+    color: var(--text-main) !important;
+    padding: 0 12px !important;
+    font-size: 13px !important;
+    outline: none !important;
+    transition: all 0.2s ease !important;
+    box-sizing: border-box !important;
+}
+.mp-userlog .filter-control-modern:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px var(--primary-glow) !important;
+}
+.mp-userlog .btn-modern-filter-action {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 38px !important;
+    padding: 0 14px !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    gap: 6px !important;
+    transition: all 0.2s ease !important;
+    border: none !important;
+    cursor: pointer !important;
+    text-decoration: none !important;
+    box-sizing: border-box !important;
+}
+.mp-userlog .btn-modern-filter-action.btn-accent {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(0, 139, 201, 0.15) !important;
+}
+.mp-userlog .btn-modern-filter-action.btn-accent:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+}
+.mp-userlog .btn-modern-filter-action.btn-secondary {
+    background: rgba(148, 163, 184, 0.08) !important;
+    color: #475569 !important;
+    border: 1px solid rgba(148, 163, 184, 0.15) !important;
+}
+.mp-userlog .btn-modern-filter-action.btn-secondary:hover {
+    background: rgba(148, 163, 184, 0.15) !important;
+    color: #1e293b !important;
+}
+.mp-selling .filter-row-flex {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 16px !important;
+    flex-wrap: wrap !important;
+    margin-bottom: 20px !important;
+    width: 100% !important;
+}
+.mp-selling .filter-inputs-group {
+    display: flex !important;
+    gap: 8px !important;
+    flex: 1 1 auto !important;
+    min-width: 300px !important;
+    flex-wrap: wrap !important;
+}
+.mp-selling .filter-dates-group {
+    display: flex !important;
+    gap: 8px !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+}
+.mp-selling .filter-control-modern {
+    height: 38px !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 8px !important;
+    background: var(--bg-card, #ffffff) !important;
+    color: var(--text-main) !important;
+    padding: 0 12px !important;
+    font-size: 13px !important;
+    outline: none !important;
+    transition: all 0.2s ease !important;
+    box-sizing: border-box !important;
+}
+.mp-selling .filter-control-modern:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px var(--primary-glow) !important;
+}
+.mp-selling .btn-modern-filter-action {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 38px !important;
+    padding: 0 14px !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    gap: 6px !important;
+    transition: all 0.2s ease !important;
+    border: none !important;
+    cursor: pointer !important;
+    text-decoration: none !important;
+    box-sizing: border-box !important;
+}
+.mp-selling .btn-modern-filter-action.btn-accent {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(0, 139, 201, 0.15) !important;
+}
+.mp-selling .btn-modern-filter-action.btn-accent:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+}
+.mp-selling .btn-modern-filter-action.btn-danger {
+    background: var(--danger) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.15) !important;
+}
+.mp-selling .btn-modern-filter-action.btn-danger:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+}
+.mp-selling .btn-modern-filter-action.btn-secondary {
+    background: rgba(148, 163, 184, 0.08) !important;
+    color: #475569 !important;
+    border: 1px solid rgba(148, 163, 184, 0.15) !important;
+}
+.mp-selling .btn-modern-filter-action.btn-secondary:hover {
+    background: rgba(148, 163, 184, 0.15) !important;
+    color: #1e293b !important;
+}
+.mp-selling .mp-table-wrap {
+    max-height: 70vh !important;
+}
+
 /* Kartu profil/voucher (dipindah dari <style> hotspot/userbyprofile.php;
    nama kelas dan nilai sama persis). */
 .voucher-grid-container {

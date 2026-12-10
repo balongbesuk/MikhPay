@@ -95,87 +95,14 @@ if (!isset($_SESSION["mikhmon"])) {
         }
 
 		</script>
-<style>
-.filter-row-flex {
-    display: flex !important;
-    justify-content: space-between !important;
-    align-items: center !important;
-    gap: 16px !important;
-    flex-wrap: wrap !important;
-    margin-bottom: 20px !important;
-    width: 100% !important;
-}
-.filter-inputs-group {
-    display: flex !important;
-    gap: 8px !important;
-    flex: 1 1 auto !important;
-    min-width: 300px !important;
-}
-.filter-dates-group {
-    display: flex !important;
-    gap: 8px !important;
-    align-items: center !important;
-    flex-wrap: wrap !important;
-}
-.filter-control-modern {
-    height: 38px !important;
-    border: 1px solid var(--border-color) !important;
-    border-radius: 8px !important;
-    background: var(--bg-card, #ffffff) !important;
-    color: var(--text-main) !important;
-    padding: 0 12px !important;
-    font-size: 13px !important;
-    outline: none !important;
-    transition: all 0.2s ease !important;
-    box-sizing: border-box !important;
-}
-.filter-control-modern:focus {
-    border-color: var(--primary) !important;
-    box-shadow: 0 0 0 3px var(--primary-glow) !important;
-}
-.btn-modern-filter-action {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    height: 38px !important;
-    padding: 0 14px !important;
-    border-radius: 8px !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    gap: 6px !important;
-    transition: all 0.2s ease !important;
-    border: none !important;
-    cursor: pointer !important;
-    text-decoration: none !important;
-    box-sizing: border-box !important;
-}
-.btn-modern-filter-action.btn-accent {
-    background: var(--primary) !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 6px rgba(0, 139, 201, 0.15) !important;
-}
-.btn-modern-filter-action.btn-accent:hover {
-    opacity: 0.95;
-    transform: translateY(-1px);
-}
-.btn-modern-filter-action.btn-secondary {
-    background: rgba(148, 163, 184, 0.08) !important;
-    color: #475569 !important;
-    border: 1px solid rgba(148, 163, 184, 0.15) !important;
-}
-.btn-modern-filter-action.btn-secondary:hover {
-    background: rgba(148, 163, 184, 0.15) !important;
-    color: #1e293b !important;
-}
-</style>
 
-<div class="row">
+<div class="row mp-userlog">
 <div class="col-12">
-<div class="card" style="box-shadow: var(--shadow-card); border-radius: var(--radius); border: 1px solid var(--border-color);">
-<div class="card-header">
+<div class="mp-card">
+<div class="mp-card-header">
 	<h3><i class=" fa fa-align-justify"></i> User Log <?= $idhr . $idbl; ?></h3>
 </div>
-<div class="card-body" style="padding: 24px !important;">
+<div class="mp-card-body" style="padding: 24px !important;">
 	<div class="filter-row-flex">
 		<div class="filter-inputs-group">	   
 		  <input id="filterTable" type="text" class="filter-control-modern" style="flex: 1; min-width: 120px;" placeholder="Search..">
@@ -263,8 +190,8 @@ if (!isset($_SESSION["mikhmon"])) {
 			</script>
 		</div>
 	</div>  
-		  <div class="overflow box-bordered" style="max-height: 75vh;">
-			<table id="dataTable" class="table table-bordered table-hover text-nowrap">
+		  <div class="mp-table-wrap">
+			<table id="dataTable" class="mp-table">
 				<thead>
 				<tr>
 				  <th colspan=6 >User Log <?= $filedownload; ?></th>

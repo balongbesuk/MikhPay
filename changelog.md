@@ -2,6 +2,15 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.12] - 2026-12-10
+
+### Diubah (Fase 2e — Migrasi Log/User Log/Report/Live Report ke shell baru)
+- **Migrasi tiga halaman (`hotspot/log.php`, `report/userlog.php`, `report/selling.php`)**: kartu memakai `.mp-card`, wrapper tabel memakai `.mp-table-wrap`, tabel memakai `.mp-table`. Header memakai `.mp-card-header` dan body memakai `.mp-card-body` (padding inline 24px dipertahankan di User Log dan Report — berbeda dari default komponen 20px — supaya tampilan identik, pola yang sama seperti gelombang 2c/2d). Filter tanggal (Day/Month/Year) + tombol CSV + ekspor tetap bekerja; query RouterOS, nama field form, URL aksi, dan `onclick` destruktif tidak diubah.
+- **Gaya baris filter + tanggal dipindah ke CSS (`css/modern-override.css`)**: seluruh blok `<style>` User Log dan Report dipindah dengan nama kelas dan nilai yang sama persis, dilingkupi pelingkup per-halaman (`.mp-userlog` / `.mp-selling` — pola `.mp-users` dari 2d) karena nilainya berbeda dari Users (`.filter-control-modern` di sini padding 0 12px tanpa `flex: 1`; di Users padding 8px 12px + `flex: 1`) dan kedua file ini pun berbeda satu sama lain (`.filter-inputs-group` di Report punya `flex-wrap: wrap`, di User Log tidak; Report menambah varian tombol `.btn-danger`) — tanpa pelingkupan, aturan ini akan bocor ke halaman lain. Tinggi area tabel Report dipertahankan 70vh lewat `.mp-selling .mp-table-wrap` (bukan 75vh default komponen).
+- **Pemisah tombol destruktif di Report dipertahankan**: pembatas vertikal sebelum tombol "Delete data" (perbaikan `f08deb8a`) tetap apa adanya; tombol "Delete data" + modal konfirmasi `#remdata` (POST) dan tombol hapus pilihan `#remSelected` tidak diubah.
+- **Dilewati dengan alasan**: `report/livereport.php` tidak diubah — kotak INCOME-nya digayakan oleh `<style>` inline `dashboard/home.php` yang menarget `#r_4 .box.box-bordered`; mengganti kelas kotaknya sekarang akan membuat gaya dasbornya lepas, jadi migrasi kotak itu menjadi bagian gelombang 2g (Dashboard). Inline `style="…"` lain yang bukan nilai token tetap (lebar kotak Search di Log, `padding: 5px` pada pembungkus tabel Log, `text-align` per sel tabel, `display: none` pada `#loader`/`#remSelected`, lebar select tanggal). Tidak ada teks "Zona berbahaya" harfiah di `selling.php` — pemisah `f08deb8a` di sana adalah pembatas vertikal sebelum tombol Delete (dipertahankan, lihat di atas). Klaim rencana bahwa judul "Transaction History" diperbaiki di `livereport.php` tidak terbukti di isi file saat ini (tidak ada teks itu di sana) — perbaikan itu ada di file lain dan tidak disentuh.
+- **Belum teruji live**: keempat halaman harus tampil identik dengan sebelum migrasi (1280px + 390px); filter tanggal + pencarian di tiap halaman; Report: pembatas sebelum tombol "Delete data" terlihat + aksi "Delete data" diuji sampai dialog konfirmasi saja (tekan Batal — tanpa mengeksekusi hapus); sorting klik-header; header tabel menempel saat digulir.
+
 ### [MikhPay v3.2.11] - 2026-12-10
 
 ### Diubah (Fase 2d — Migrasi Users ke shell baru)
