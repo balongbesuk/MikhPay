@@ -453,7 +453,15 @@ if($idleto != "disable"){
   <div class="menu text-center align-middle card-header" style="border-radius:0;"><h3><?= $mp_sidebar_title; ?></h3></div>
 <?php } ?>
 <?php mp_menu_render_sidebar($MP_MENU, $mp_active_key, $mp_is_billing, $mp_billing_tab); ?>
+<?php /* Fase 5 (v3.2.21): wadah perkakas drawer HP — kosong di desktop
+   (JS js/mikhmon.js memindahkan ke sini, hanya ≤768px, pemilih sesi
+   router + pemilih bahasa + idle timer dari navbar; tanpa node di
+   dalamnya div ini tingginya nol sehingga desktop tidak berubah). */ ?>
+<div id="mpDrawerTools"></div>
 </div>
+<?php /* Fase 5 (v3.2.21): scrim penutup drawer — klik menutup drawer;
+   hanya tampil saat body.mp-nav-open di ≤768px (CSS). */ ?>
+<div id="mpNavScrim"></div>
 
 <script>
 $(document).ready(function(){

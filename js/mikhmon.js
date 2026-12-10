@@ -267,3 +267,153 @@ if (getID !== "login" && idto !== "disable") {
   idleTimer();
   startTimer();
 }
+
+// ─── Drawer navigasi HP (Fase 5, v3.2.21) ───
+// Tombol #openNav/#closeNav sudah ada di include/menu.php sejak Mikhmon
+// hulu, tapi tidak ada satu pun pengikat JS di repo ini (mekanisme lamanya
+// hidup di js/mikhmon-ui.{theme}.min.js hulu, yang tidak ada di repo)
+// sehingga kedua tombol itu mati. Blok ini mengaktifkannya kembali.
+//   ≤768px: sidebar jadi drawer lewat class mp-nav-open di <body>.
+//     Buka: #openNav. Tutup: #closeNav, klik scrim #mpNavScrim, tombol
+//     Escape, atau klik tautan menu di dalam drawer. Pemilih sesi router,
+//     pemilih bahasa, dan idle timer dipindah ke #mpDrawerTools di dalam
+//     drawer (dikembalikan ke navbar saat layar melebar lagi).
+//   >768px: kedua tombol memakai mekanisme lama (inline style width
+//     210px/0 di #sidenav + margin-left #main — dipetakan CSS di
+//     modern-override.css) sehingga sidebar desktop tetap bisa dilipat.
+// Tidak ada signature yang diubah: postpage/notify/sortTable/mpConfirm
+// tetap seperti sebelumnya.
+(function() {
+  var mq = window.matchMedia("(max-width: 768px)");
+  var sidenav = document.getElementById("sidenav");
+  var main = document.getElementById("main");
+  var openBtn = document.getElementById("openNav");
+  var closeBtn = document.getElementById("closeNav");
+  var scrim = document.getElementById("mpNavScrim");
+  var drawerTools = document.getElementById("mpDrawerTools");
+  var navbarRight = document.querySelector(".navbar-right");
+
+  if (!sidenav || !openBtn || !closeBtn) {
+    return;
+  }
+
+  // Perkakas navbar yang pindah ke drawer di HP (urutan tampil di drawer:
+  // sesi, bahasa, idle timer). Posisi asal disimpan untuk dikembalikan.
+  var drawerItems = [];
+  if (navbarRight && drawerTools) {
+    var nodes = [
+      navbarRight.querySelector("select.connect"),
+      navbarRight.querySelector("select.slang"),
+      navbarRight.querySelector('a[title="Idle Timeout"]')
+    ];
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i]) {
+        drawerItems.push({ node: nodes[i], parent: nodes[i].parentNode, next: nodes[i].nextSibling });
+      }
+    }
+  }
+
+  function mpIsMobile() {
+    return mq.matches;
+  }
+
+  function mpPlaceTools() {
+    if (!drawerItems.length) {
+      return;
+    }
+    var i, item;
+    if (mpIsMobile()) {
+      for (i = 0; i < drawerItems.length; i++) {
+        drawerTools.appendChild(drawerItems[i].node);
+      }
+    } else {
+      // Kembalikan dari yang paling akhir supaya nextSibling tetap valid.
+      for (i = drawerItems.length - 1; i >= 0; i--) {
+        item = drawerItems[i];
+        item.parent.insertBefore(item.node, item.next);
+      }
+    }
+  }
+
+  function mpOpenNav() {
+    if (mpIsMobile()) {
+      document.body.classList.add("mp-nav-open");
+    } else {
+      sidenav.style.width = "210px";
+      if (main) {
+        main.style.marginLeft = "210px";
+      }
+      openBtn.style.display = "none";
+      closeBtn.style.display = "block";
+    }
+  }
+
+  function mpCloseNav() {
+    if (mpIsMobile()) {
+      document.body.classList.remove("mp-nav-open");
+    } else {
+      sidenav.style.width = "0";
+      if (main) {
+        main.style.marginLeft = "0";
+      }
+      openBtn.style.display = "block";
+      closeBtn.style.display = "none";
+    }
+  }
+
+  openBtn.addEventListener("click", function(e) {
+    e.preventDefault();
+    mpOpenNav();
+  });
+  closeBtn.addEventListener("click", function(e) {
+    e.preventDefault();
+    mpCloseNav();
+  });
+  if (scrim) {
+    scrim.addEventListener("click", mpCloseNav);
+  }
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape" && document.body.classList.contains("mp-nav-open")) {
+      mpCloseNav();
+    }
+  });
+  // Klik tautan menu menutup drawer (hanya HP). Tombol grup dropdown
+  // bukan tautan sehingga submenu tetap bisa dibuka-tutup; tautan tanpa
+  // href nyata (mis. jangkar idle timer) tidak menutup drawer.
+  sidenav.addEventListener("click", function(e) {
+    if (!mpIsMobile() || !e.target.closest) {
+      return;
+    }
+    var link = e.target.closest("a[href]");
+    if (!link) {
+      return;
+    }
+    var href = link.getAttribute("href") || "";
+    if (href !== "" && href !== "javascript:void(0)" && href.charAt(0) !== "#") {
+      mpCloseNav();
+    }
+  });
+
+  // Pindah perkakas saat melewati breakpoint; saat masuk HP, bersihkan
+  // inline style peninggalan lipatan desktop supaya drawer mulai bersih.
+  function mpOnBreakpoint() {
+    if (mpIsMobile()) {
+      document.body.classList.remove("mp-nav-open");
+      sidenav.style.width = "";
+      if (main) {
+        main.style.marginLeft = "";
+      }
+      openBtn.style.display = "";
+      closeBtn.style.display = "";
+    } else {
+      document.body.classList.remove("mp-nav-open");
+    }
+    mpPlaceTools();
+  }
+  if (typeof mq.addEventListener === "function") {
+    mq.addEventListener("change", mpOnBreakpoint);
+  } else if (typeof mq.addListener === "function") {
+    mq.addListener(mpOnBreakpoint);
+  }
+  mpPlaceTools();
+})();

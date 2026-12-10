@@ -246,7 +246,7 @@ for ($i = $users_offset; $i < $users_end; $i++) {
 
   echo "<tr>";
   ?>
-  <td style='text-align:center;'>  <i class='fa fa-minus-square text-danger pointer' onclick="mpConfirm('Hapus Pengguna', 'Hapus pengguna <?= $js_uname; ?>? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./?remove-hotspot-user=<?= $uid; ?>&session=<?= $session; ?>');}); return false;" title='Remove <?= $s_uname; ?>' aria-label='Hapus user <?= $s_uname; ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
+  <td style='text-align:center;' data-label="Aksi">  <i class='fa fa-minus-square text-danger pointer' onclick="mpConfirm('Hapus Pengguna', 'Hapus pengguna <?= $js_uname; ?>? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./?remove-hotspot-user=<?= $uid; ?>&session=<?= $session; ?>');}); return false;" title='Remove <?= $s_uname; ?>' aria-label='Hapus user <?= $s_uname; ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
   <?php
   if ($udisabled == "true") {
     $uriprocess = "'./?enable-hotspot-user=" . $uid . "&session=" . $session."'";
@@ -255,7 +255,7 @@ for ($i = $users_offset; $i < $users_end; $i++) {
     $uriprocess = "'./?disable-hotspot-user=" . $uid . "&session=" . $session."'";
     echo '<span class="pointer" title="Disable User ' . $s_uname . '" aria-label="Nonaktifkan user ' . $s_uname . '"  onclick="postpage('.$uriprocess.')"><i class="fa fa-unlock "></i></span></td>';
   }
-  echo "<td>" . $s_userver . "</td>";
+  echo "<td data-label=\"Server\">" . $s_userver . "</td>";
   if ($uname == $upass) {
     $usermode = "vc";
   } else {
@@ -263,14 +263,14 @@ for ($i = $users_offset; $i < $users_end; $i++) {
   }
   $popup = "javascript:window.open('./voucher/print.php?user=" . $usermode . "-" . urlencode($uname) . "&qr=no&session=" . $session . "','_blank','width=320,height=550').print();";
   $popupQR = "javascript:window.open('./voucher/print.php?user=" . $usermode . "-" . urlencode($uname) . "&qr=yes&session=" . $session . "','_blank','width=320,height=550').print();";
-  echo "<td><a title='Open User " . $s_uname . "' href=./?hotspot-user=" . $uid . "&session=" . $session . "><i class='fa fa-edit'></i> " . $s_uname . " </a>";
-  echo '</td><td class="text-center"><a title="Print ' . $s_uname . '" href="' . $popup . '"><i class="fa fa-print"></i></a> &nbsp <a title="Print ' . $s_uname . '" href="' . $popupQR . '"><i class="fa fa-qrcode"></i> </a></td>';
-  echo "<td>" . $s_uprofile . "</td>";
-  echo "<td style=' text-align:left'>" . $s_umacadd . "</td>";
-  echo "<td style=' text-align:right'>" . $s_uuptime . "</td>";
-  echo "<td style=' text-align:right'>" . $s_ubytesi . "</td>";
-  echo "<td style=' text-align:right'>" . $s_ubyteso . "</td>";
-  echo "<td>";
+  echo "<td data-label=\"" . $_name . "\"><a title='Open User " . $s_uname . "' href=./?hotspot-user=" . $uid . "&session=" . $session . "><i class='fa fa-edit'></i> " . $s_uname . " </a>";
+  echo '</td><td data-label="Print" class="text-center"><a title="Print ' . $s_uname . '" href="' . $popup . '"><i class="fa fa-print"></i></a> &nbsp <a title="Print ' . $s_uname . '" href="' . $popupQR . '"><i class="fa fa-qrcode"></i> </a></td>';
+  echo "<td data-label=\"" . $_profile . "\">" . $s_uprofile . "</td>";
+  echo "<td data-label=\"Mac Address\" style=' text-align:left'>" . $s_umacadd . "</td>";
+  echo "<td data-label=\"" . $_uptime_user . "\" style=' text-align:right'>" . $s_uuptime . "</td>";
+  echo "<td data-label=\"Bytes In\" style=' text-align:right'>" . $s_ubytesi . "</td>";
+  echo "<td data-label=\"Bytes Out\" style=' text-align:right'>" . $s_ubyteso . "</td>";
+  echo "<td data-label=\"" . $_comment . "\">";
   if ($uname == "default-trial") {
   } else if (substr($ucomment,0,3) == "vc-" || substr($ucomment,0,3) == "up-") {
     echo "<a href=./?hotspot=users&comment=" . urlencode($ucomment) . "&session=" . $session . " title='Filter by " . $s_ucomment . "'><i class='fa fa-search'></i> ". $s_ucomment." ". $s_udatalimit ." ".$s_utimelimit . "</a>";

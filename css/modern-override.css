@@ -4625,3 +4625,281 @@ body.login-page input.login-input {
 }
 #mpTopCards .box a { text-decoration: none !important; }
 
+/* ─── Fase 5 (v3.2.21): responsif HP — drawer + topbar + tabel HP ───
+   SEMUA aturan di bawah ini hidup di dalam @media (max-width: 768px):
+   desktop (di atas 768px) TIDAK berubah. Mekanisme drawer:
+   - JS (js/mikhmon.js) menambah/menghapus class mp-nav-open di <body>
+     saat #openNav/#closeNav diklik (≤768px). Class itu yang menggeser
+     #sidenav masuk/keluar + menampilkan scrim #mpNavScrim.
+   - Di atas 768px kedua tombol memakai mekanisme lama (inline style
+     width 210px/0 di #sidenav + margin-left #main, dipetakan CSS di
+     blok min-width:750px) — blok ini tidak menyentuhnya.
+   - Zona tumpang tindih 751–768px: blok min-width:750px juga cocok di
+     sana; selektor di sini ditulis setara/lebih spesifik (#sidenav,
+     #main:not([style]) dst.) dan file ini lebih akhir, jadi aturan
+     drawer yang menang.
+   - Pemilih sesi router, pemilih bahasa, dan idle timer pindah ke
+     dalam drawer: JS memindahkan node-nya ke #mpDrawerTools (di dalam
+     #sidenav); CSS di sini menyembunyikannya dari navbar HP — setelah
+     dipindah, selektor .navbar-right tidak lagi cocok sehingga mereka
+     tampil di drawer; saat layar melebar JS mengembalikannya.
+   - Tabel Users jadi kartu-per-baris (data-label di markup
+     hotspot/users.php); tabel Selling tetap tabel: scroll horizontal
+     lewat .mp-table-wrap + kolom pertama menempel (sticky).
+   - Tab Billing sudah flex-wrap: wrap sejak f08deb8a — tidak disentuh.
+   - Warna/ukuran baru memakai token yang sudah ada; tidak ada
+     hard-code warna aksen baru di blok ini. */
+@media (max-width: 768px) {
+    /* ── Drawer: #main tidak terdorong, sidenav jadi panel geser ── */
+    #main:not([style]),
+    #main[style*="margin-left: 210px"],
+    #main[style*="margin-left: 0"] {
+        margin-left: 0 !important;
+    }
+    #sidenav {
+        position: fixed !important;
+        top: 50px !important;
+        left: 0 !important;
+        margin-top: 0 !important;
+        width: 280px !important;
+        max-width: 85vw !important;
+        transform: translateX(-105%) !important;
+        visibility: hidden !important;
+        z-index: 200 !important;
+        box-shadow: 8px 0 30px rgba(0, 0, 0, 0.4) !important;
+    }
+    body.mp-nav-open #sidenav {
+        transform: translateX(0) !important;
+        visibility: visible !important;
+    }
+    /* Scrim di bawah navbar (top: 50px) supaya hamburger tetap bisa
+       diklik untuk menutup. */
+    #mpNavScrim {
+        display: none !important;
+    }
+    body.mp-nav-open #mpNavScrim {
+        display: block !important;
+        position: fixed !important;
+        top: 50px !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        background: rgba(0, 0, 0, 0.5) !important;
+        z-index: 150 !important;
+    }
+    /* ── Topbar HP: brand + hamburger + tema + keluar ── */
+    #brand {
+        display: flex !important;
+        min-width: 0 !important;
+        width: auto !important;
+        padding: 0 14px !important;
+    }
+    /* Brand tetap terlihat bila sidebar sempat dilipat di desktop
+       (inline width:0 + body:has(...) menyembunyikannya). */
+    body:has(.sidenav[style*="width: 0"]) #brand {
+        width: auto !important;
+        min-width: 0 !important;
+        padding: 0 14px !important;
+        border-right: 1px solid var(--border-color) !important;
+        opacity: 1 !important;
+        overflow: visible !important;
+    }
+    #cpage {
+        display: none !important;
+    }
+    #openNav {
+        display: flex !important;
+    }
+    #closeNav {
+        display: none !important;
+    }
+    body.mp-nav-open #openNav {
+        display: none !important;
+    }
+    body.mp-nav-open #closeNav {
+        display: flex !important;
+    }
+    /* Perkakas yang pindah ke drawer: sembunyikan dari navbar HP. */
+    .navbar-right select.connect,
+    .navbar-right select.slang,
+    .navbar-right a[title="Idle Timeout"] {
+        display: none !important;
+    }
+    /* ── Isi drawer: perkakas pindahan ── */
+    #mpDrawerTools {
+        display: block !important;
+        margin: 12px 12px 0 12px !important;
+        padding: 14px 2px 4px 2px !important;
+        border-top: 1px solid var(--border-color) !important;
+    }
+    #mpDrawerTools select {
+        display: block !important;
+        width: 100% !important;
+        min-height: 44px !important;
+        margin: 0 0 8px 0 !important;
+        box-sizing: border-box !important;
+    }
+    /* Hanya saat idle timer aktif (inline display:block); saat
+       dinonaktifkan inline-nya display:none dan aturan ini tidak
+       cocok sehingga tetap tersembunyi. */
+    #mpDrawerTools > a[style*="display:block"] {
+        display: flex !important;
+        align-items: center !important;
+        min-height: 44px !important;
+        gap: 8px !important;
+    }
+    /* ── Target sentuh ≥44px di HP ── */
+    .sidenav a, .sidenav .dropdown-btn {
+        min-height: 44px !important;
+    }
+    .theme-toggle-btn {
+        width: 44px !important;
+        min-height: 44px !important;
+    }
+    #logout {
+        min-height: 44px !important;
+        min-width: 44px !important;
+    }
+    .mp-users .btn-modern-filter-action,
+    .mp-selling .btn-modern-filter-action,
+    .mp-table td .btn,
+    .mp-table td button {
+        min-height: 44px !important;
+    }
+    .mp-users .filter-control-modern,
+    .mp-selling .filter-control-modern {
+        min-height: 44px !important;
+    }
+    /* ── Tabel Users: kartu-per-baris ──
+       thead disembunyikan; tiap baris jadi kartu flex kolom; label
+       diambil dari atribut data-label di markup; Nama jadi judul
+       kartu, Aksi jadi baris ikon di bawahnya, Profil + Terkoneksi
+       naik tepat setelah Aksi (order), sisanya mengikuti urutan DOM. */
+    .mp-users #dataTable thead {
+        display: none !important;
+    }
+    .mp-users #dataTable,
+    .mp-users #dataTable tbody {
+        display: block !important;
+    }
+    .mp-users #dataTable tr {
+        display: flex !important;
+        flex-direction: column !important;
+        background: var(--bg-card) !important;
+        border: 1px solid var(--border-color) !important;
+        border-radius: var(--radius) !important;
+        margin-bottom: 12px !important;
+        padding: 8px 12px !important;
+    }
+    .mp-users #dataTable td {
+        display: flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        padding: 8px 4px !important;
+        border-bottom: 1px solid var(--table-border) !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+        font-size: 13px !important;
+    }
+    .mp-users #dataTable td:last-child {
+        border-bottom: none !important;
+    }
+    .mp-users #dataTable td::before {
+        content: attr(data-label);
+        flex: 0 0 96px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-muted);
+    }
+    .mp-users #dataTable td:nth-child(3) {
+        order: -4;
+        font-size: 15px !important;
+        font-weight: 700 !important;
+        padding-top: 4px !important;
+    }
+    .mp-users #dataTable td:nth-child(3)::before {
+        display: none !important;
+    }
+    .mp-users #dataTable td:nth-child(3) a {
+        font-size: 15px !important;
+    }
+    .mp-users #dataTable td:nth-child(1) {
+        order: -3;
+        gap: 4px !important;
+        padding-top: 0 !important;
+        padding-bottom: 4px !important;
+        font-size: 0 !important;
+    }
+    .mp-users #dataTable td:nth-child(1)::before {
+        display: none !important;
+    }
+    .mp-users #dataTable td:nth-child(5) {
+        order: -2;
+    }
+    .mp-users #dataTable td:nth-child(7) {
+        order: -1;
+    }
+    /* Ikon aksi (hapus, kunci, cetak) bisa diketuk: area 44px. */
+    .mp-users #dataTable td:nth-child(1) i,
+    .mp-users #dataTable td:nth-child(1) span,
+    .mp-users #dataTable td:nth-child(4) a {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-width: 44px !important;
+        min-height: 44px !important;
+        font-size: 16px !important;
+    }
+    /* ── Tabel Selling: scroll horizontal + kolom pertama menempel ──
+       Kembalikan tabel ke display:table (aturan ≤750px memaksanya
+       display:block + overflow-x:auto pada tabel itu sendiri, yang
+       mematikan sticky kolom); scroll ditangani .mp-table-wrap.
+       Kolom pertama = № (disisipkan JS window.onload selling.php). */
+    .mp-selling #dataTable {
+        display: table !important;
+        overflow-x: visible !important;
+    }
+    .mp-selling #dataTable thead tr:last-child th:first-child,
+    .mp-selling #dataTable tbody td:first-child {
+        position: sticky !important;
+        left: 0 !important;
+        z-index: 2 !important;
+        box-shadow: 1px 0 0 var(--border-color) !important;
+    }
+    .mp-selling #dataTable thead tr:last-child th:first-child {
+        z-index: 3 !important;
+        background-color: var(--table-header-bg) !important;
+    }
+    .mp-selling #dataTable tbody td:first-child {
+        background-color: var(--bg-card) !important;
+    }
+    .mp-selling #dataTable tbody tr:hover td:first-child {
+        background-color: var(--hover-bg) !important;
+    }
+    /* ── Grafik dasbor + Billing lebar penuh di HP ──
+       Kartu atas + kotak Hotspot Overview jadi 2-per-baris; kartu
+       grafik (trafik, penjualan bulanan, kedua grafik Analytics
+       Billing) melebar penuh. Tab Billing sudah wrap (f08deb8a) —
+       tidak disentuh. */
+    #mpTopCards .col-3,
+    #r_2 .row > .col-3 {
+        flex: 1 1 45% !important;
+        max-width: 50% !important;
+    }
+    #trafficMonitor,
+    #incomeChartContainer {
+        width: 100% !important;
+    }
+    #tab-analytics .row > .col-4,
+    #tab-analytics .row > .col-8 {
+        flex: 1 1 100% !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+    .mp-billing #dailySalesChart,
+    .mp-billing #profileSalesChart {
+        width: 100% !important;
+    }
+}
