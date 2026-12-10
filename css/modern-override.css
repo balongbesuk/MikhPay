@@ -734,6 +734,111 @@ body {
     font-size: 14px !important;
 }
 
+/* ─── Gelombang 2d: Users ───
+   Gaya baris filter + header Users (dipindah dari <style>
+   hotspot/users.php; nama kelas dan nilai sama persis).
+   Dilingkupi .mp-users: kelas-kelas ini juga didefinisikan di
+   report/userlog.php dan report/selling.php dengan nilai yang
+   BERBEDA (.filter-control-modern di sana padding 0 12px tanpa
+   flex: 1; di Users padding 8px 12px + flex: 1) — tanpa
+   pelingkupan, aturan ini akan bocor ke halaman-halaman itu
+   (dan gelombang 2e yang akan memindahkannya).
+   Aturan wrap kolom (#dataTable td:last-child) TIDAK dipindah
+   lagi ke sini — sudah ada di CSS global dari gelombang 2b
+   (selektor + nilai sama persis).
+   Catatan cascade: .mp-users memberi spesifisitas lebih tinggi
+   dari aturan responsif ≤600px di akhir file, sehingga hasil
+   akhirnya sama persis seperti saat aturan ini masih inline di
+   <body> (inline selalu menang atas <link> di <head>). */
+.mp-users .filter-row-flex {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 16px !important;
+    flex-wrap: wrap !important;
+    margin-bottom: 20px !important;
+    width: 100% !important;
+}
+.mp-users .filter-inputs-group {
+    display: flex !important;
+    gap: 8px !important;
+    flex: 1 1 auto !important;
+    min-width: 300px !important;
+}
+.mp-users .filter-actions-group {
+    display: flex !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+}
+.mp-users .filter-control-modern {
+    height: 38px !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 8px !important;
+    background: var(--bg-card, #ffffff) !important;
+    color: var(--text-main) !important;
+    padding: 8px 12px !important;
+    font-size: 13px !important;
+    outline: none !important;
+    transition: all 0.2s ease !important;
+    box-sizing: border-box !important;
+    flex: 1 !important;
+}
+.mp-users .filter-control-modern:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px var(--primary-glow) !important;
+}
+.mp-users .btn-modern-filter-action {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 38px !important;
+    padding: 0 14px !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    gap: 6px !important;
+    transition: all 0.2s ease !important;
+    border: none !important;
+    cursor: pointer !important;
+    text-decoration: none !important;
+    box-sizing: border-box !important;
+}
+.mp-users .btn-modern-filter-action.btn-accent {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(0, 139, 201, 0.15) !important;
+}
+.mp-users .btn-modern-filter-action.btn-accent:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+}
+.mp-users .btn-modern-filter-action.btn-danger {
+    background: var(--danger) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.15) !important;
+}
+.mp-users .btn-modern-filter-action.btn-danger:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+}
+.mp-users .btn-modern-filter-action.btn-secondary {
+    background: rgba(148, 163, 184, 0.08) !important;
+    color: #475569 !important;
+    border: 1px solid rgba(148, 163, 184, 0.15) !important;
+}
+.mp-users .btn-modern-filter-action.btn-secondary:hover {
+    background: rgba(148, 163, 184, 0.15) !important;
+    color: #1e293b !important;
+}
+.mp-users .header-actions-wrapper {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
 /* Kartu profil/voucher (dipindah dari <style> hotspot/userbyprofile.php;
    nama kelas dan nilai sama persis). */
 .voucher-grid-container {

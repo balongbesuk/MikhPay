@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.11] - 2026-12-10
+
+### Diubah (Fase 2d — Migrasi Users ke shell baru)
+- **Migrasi Users (`hotspot/users.php`, tabel terbesar panel admin)**: kartu memakai `.mp-card`, wrapper tabel memakai `.mp-table-wrap` (tanpa `style="max-height: 75vh"` inline lagi), tabel memakai `.mp-table`. Header memakai `.mp-card-header` dan body memakai `.mp-card-body` dengan padding inline dipertahankan (16px 24px / 24px — berbeda dari default komponen 16px 20px / 20px — supaya tampilan identik, pola yang sama seperti gelombang 2c). Pagination 50/halaman dari `62c3f7b3` ("Menampilkan X–Y dari Z user") dan aturan wrap kolom dari `f08deb8a` tetap utuh; query RouterOS, nama field form, URL aksi, dan `onclick` destruktif (`postpage()` + `confirm()`) tidak diubah.
+- **Gaya baris filter + header dipindah ke CSS (`css/modern-override.css`)**: seluruh blok `<style>` dipindah dengan nama kelas dan nilai yang sama persis, dilingkupi `.mp-users` (kelas penanda di pembungkus luar halaman) karena `report/userlog.php` dan `report/selling.php` mendefinisikan versi sendiri dari kelas-kelas itu dengan nilai yang berbeda (`.filter-control-modern` di sana padding 0 12px tanpa `flex: 1`; di Users padding 8px 12px + `flex: 1`) — tanpa pelingkupan, aturan ini akan bocor ke halaman-halaman itu (dan gelombang 2e yang akan memindahkannya). Aturan wrap kolom (`#dataTable td:last-child`) tidak dipindah lagi — sudah ada di CSS global dari gelombang 2b (selektor + nilai sama persis). Pelengkapan `.mp-users` juga menjaga hasil cascade tetap sama persis seperti saat aturan masih inline di `<body>` (spesifisitas lebih tinggi dari aturan responsif ≤600px di akhir file).
+- **Dilewati dengan alasan**: `confirm()` hapus/nonaktifkan user dan `alert()` di `printV()` tetap (diganti `mpConfirm()`/`notify()` di Fase 3); inline `style="…"` lain yang bukan nilai token (tata letak flex di `.gen-actions-wrapper` dan `.users-pagination`, `text-align`/`min-width` per sel tabel, `margin: 0` pada `<h3>`, `display: none` pada `#loader`) tetap; pagination dan filter client-side tidak diubah perilakunya (catatan `62c3f7b3`: filter hanya mencari di halaman yang tampil — dipertahankan, bukan "diperbaiki").
+- **Belum teruji live**: tabel terbesar harus tampil identik dengan sebelum migrasi (1280px + 390px); pagination halaman 2 tetap bekerja + filter tetap hanya mencari di halaman tampil; sorting klik-header; header tabel menempel saat digulir; aksi hapus/nonaktifkan diuji sampai dialog konfirmasi saja (tekan Batal — tanpa mengeksekusi hapus).
+
 ### [MikhPay v3.2.10] - 2026-12-10
 
 ### Diubah (Fase 2c — Migrasi User Profile/Vouchers/Quick Print ke shell baru)
