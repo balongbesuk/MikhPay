@@ -2,6 +2,11 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.5] - 2026-12-10
+
+### Diperbaiki (Hotfix Regresi GoPay)
+- **Menu MikhPay Billing di sidebar router (`include/menu.php`)**: grup "MikhPay Billing" (keenam tab: Antrean Tertunda, Analitik Penjualan, Riwayat Transaksi, Log Aktivitas, GoPay Merchant, Pengaturan & Backup) kini juga tampil di sidebar dasbor router, memakai pola dropdown yang sama seperti di sidebar admin. Sebelumnya, setelah login dengan 1 sesi router, pengguna diarahkan ke dasbor router yang sidebar-nya tidak punya menu Billing sehingga GoPay Merchant tidak bisa dijangkau (regresi dari landing baru `mikhpay_post_login_url()` di v3.2.4). Perilaku landing login tidak diubah.
+
 ### [MikhPay v3.2.4] - 2026-12-10
 
 ### Diperbaiki (UI/UX Panel Admin)

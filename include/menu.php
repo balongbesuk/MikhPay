@@ -354,6 +354,18 @@ include('./info.php');
   <a href="./?interface=traffic-monitor&session=<?= $session; ?>" class="menu <?= $strafficmonitor; ?>"><i class=" fa fa-area-chart"></i> <?= $_traffic_monitor ?></a>
   <!--report-->
   <a href="./?report=selling&idbl=<?= strtolower(date("M")) . date("Y"); ?>&session=<?= $session; ?>" class="menu <?= $sselling; ?>"><i class="nav-icon fa fa-money"></i> <?= $_report ?></a>
+  <!--mikhpay billing (hotfix regresi GoPay 2026-12-10: menu Billing juga harus ada di sidebar router, bukan hanya di sidebar admin)-->
+  <div class="dropdown-btn <?= ($id == 'pending-transactions') ? 'active' : ''; ?>"><i class="fa fa-credit-card"></i> MikhPay Billing
+    <i class="fa fa-caret-down"></i>
+  </div>
+  <div class="dropdown-container <?= ($id == 'pending-transactions') ? 'menu-open' : ''; ?>">
+    <a href="./admin.php?id=pending-transactions&tab=tab-pending" class="<?= ($id == 'pending-transactions' && ($_GET['tab'] == 'tab-pending' || empty($_GET['tab']))) ? 'active' : ''; ?>"><i class="fa fa-clock-o"></i> <?= ($langid == 'id') ? 'Antrean Tertunda' : 'Pending Queue' ?></a>
+    <a href="./admin.php?id=pending-transactions&tab=tab-analytics" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-analytics') ? 'active' : ''; ?>"><i class="fa fa-line-chart"></i> <?= ($langid == 'id') ? 'Analitik Penjualan' : 'Sales Analytics' ?></a>
+    <a href="./admin.php?id=pending-transactions&tab=tab-history" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-history') ? 'active' : ''; ?>"><i class="fa fa-history"></i> <?= ($langid == 'id') ? 'Riwayat Transaksi' : 'Transaction History' ?></a>
+    <a href="./admin.php?id=pending-transactions&tab=tab-logs" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-logs') ? 'active' : ''; ?>"><i class="fa fa-terminal"></i> Log Aktivitas</a>
+    <a href="./admin.php?id=pending-transactions&tab=tab-gopay" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-gopay') ? 'active' : ''; ?>"><i class="fa fa-qrcode"></i> GoPay Merchant</a>
+    <a href="./admin.php?id=pending-transactions&tab=tab-settings" class="<?= ($id == 'pending-transactions' && $_GET['tab'] == 'tab-settings') ? 'active' : ''; ?>"><i class="fa fa-sliders"></i> <?= ($langid == 'id') ? 'Pengaturan & Backup' : 'Settings & Backup' ?></a>
+  </div>
   <!--settings-->
   <div class="dropdown-btn <?= $ssett; ?>"><i class=" fa fa-gear"></i> <?= $_settings ?> 
     <i class="fa fa-caret-down"></i>
