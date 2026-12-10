@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.24] - 2026-12-10
+
+### Diperbaiki (Spam reload Upload Logo / Template Editor)
+- **Fallback sesi di `index.php` mengulang tanpa henti (`index.php`)**: pengalihan fallback v3.2.23 membungkus URL dengan `htmlspecialchars()` — di dalam string JavaScript, `&` pemisah parameter berubah jadi `&amp;`, sehingga `$_GET['session']` hilang dan fallback mengulang ke URL yang sama tanpa henti (spam reload). Kena semua tautan menu dengan `&` (`?hotspot=uplogo&session=`, `?hotspot=template-editor&template=default&session=`, Hosts, Users, dst.); Dashboard lolos karena tautannya hanya `?session=` (tanpa `&`). Perbaikan: `htmlspecialchars()` dicabut — `http_build_query()` sudah mengodekan nilai (tanda kutip jadi `%27`/`%22`), jadi string aman di dalam kutip tunggal JS. Fallback `admin.php` tidak kena (tidak memakai `htmlspecialchars`).
+- **Belum teruji live**: dari Admin Settings tanpa pilih router, klik Upload Logo, Template Editor, Hosts, dan Dashboard — semuanya harus langsung terbuka di router terakhir tanpa reload berulang.
+
 ### [MikhPay v3.2.23] - 2026-12-10
 
 ### Diperbaiki (Tabel peyot, Billing, jebakan navigasi)

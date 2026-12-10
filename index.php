@@ -81,7 +81,12 @@ if (!isset($_SESSION["mikhmon"]) || $is_portal_request) {
       parse_str($query, $qs);
     }
     $qs['session'] = $fallbackSession;
-    echo "<script>window.location='./?" . htmlspecialchars(http_build_query($qs), ENT_QUOTES, 'UTF-8') . "'</script>";
+    // JANGAN pakai htmlspecialchars di sini: di dalam string JS, & harus tetap
+    // literal — htmlspecialchars mengubahnya jadi &amp; sehingga $_GET['session']
+    // hilang dan fallback mengulang tanpa henti (spam reload). http_build_query
+    // sudah mengodekan nilai (tanda kutip jadi %27/%22), jadi string ini aman
+    // di dalam kutip tunggal JS. (Regresi v3.2.23, ketemu 2026-12-10.)
+    echo "<script>window.location='./?" . http_build_query($qs) . "'</script>";
   } else {
     echo "<script>window.location='./admin.php?id=sessions'</script>";
   }
