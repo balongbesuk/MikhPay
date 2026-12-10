@@ -136,180 +136,6 @@ if (!isset($_SESSION["mikhmon"])) {
   }
 </script>
 
-<style>
-.settings-row-flex {
-    display: flex !important;
-    gap: 24px !important;
-    width: 100% !important;
-    flex-wrap: wrap !important;
-    box-sizing: border-box !important;
-}
-.settings-col-flex {
-    flex: 1 1 calc(50% - 12px) !important;
-    min-width: 320px !important;
-    box-sizing: border-box !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 20px !important;
-}
-
-/* Form Styles matching premium theme */
-.form-field-group {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-    margin-bottom: 18px !important;
-    width: 100% !important;
-    box-sizing: border-box;
-}
-.form-field-group label {
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    color: var(--text-muted) !important;
-    text-align: left !important;
-}
-.form-field-group input.form-control,
-.form-field-group select.form-control {
-    height: 48px !important;
-    border: 1px solid var(--border-color) !important;
-    border-radius: 12px !important;
-    background: var(--bg-card, #ffffff) !important;
-    color: var(--text-main) !important;
-    padding: 0 16px !important;
-    font-size: 14px !important;
-    outline: none !important;
-    transition: all 0.25s ease !important;
-    box-sizing: border-box !important;
-    width: 100% !important;
-}
-.form-field-group input.form-control:focus,
-.form-field-group select.form-control:focus {
-    border-color: var(--primary) !important;
-    box-shadow: 0 0 0 3.5px var(--primary-glow) !important;
-}
-
-/* Modern Input Groups */
-.modern-input-group-wrapper {
-    display: flex !important;
-    width: 100% !important;
-    box-sizing: border-box;
-}
-.modern-input-group-wrapper input.form-control {
-    border-radius: 12px 0 0 12px !important;
-    border-right: none !important;
-    flex: 1 !important;
-}
-.modern-input-group-wrapper input.form-control:focus {
-    border-right: 1px solid var(--primary) !important;
-}
-.modern-input-group-wrapper select.form-control {
-    border-radius: 12px 0 0 12px !important;
-    border-right: none !important;
-    flex: 1 !important;
-}
-.modern-input-group-wrapper select.form-control:focus {
-    border-right: 1px solid var(--primary) !important;
-}
-.modern-input-group-addon {
-    border-radius: 0 12px 12px 0 !important;
-    border: 1px solid var(--border-color) !important;
-    background: var(--background-alt, #F5F6F7) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 60px !important;
-    height: 48px !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    color: var(--text-muted) !important;
-    box-sizing: border-box !important;
-}
-
-/* Password Toggle Wrapper */
-.modern-password-wrapper {
-    position: relative !important;
-    width: 100% !important;
-    display: flex !important;
-    align-items: center !important;
-    box-sizing: border-box;
-}
-.modern-password-wrapper input {
-    padding-right: 48px !important;
-}
-.password-toggle-btn {
-    position: absolute !important;
-    right: 4px !important;
-    top: 50% !important;
-    transform: translateY(-50%) !important;
-    background: transparent !important;
-    border: none !important;
-    color: var(--text-muted) !important;
-    width: 40px !important;
-    height: 40px !important;
-    cursor: pointer !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    border-radius: 50% !important;
-    transition: all 0.2s !important;
-}
-.password-toggle-btn:hover {
-    color: var(--primary) !important;
-    background: var(--primary-glow) !important;
-}
-
-/* Buttons style */
-.btn-modern-action {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    height: 40px !important;
-    padding: 0 16px !important;
-    border-radius: 10px !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    gap: 8px !important;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    border: 1px solid transparent !important;
-    cursor: pointer !important;
-    text-decoration: none !important;
-}
-.btn-modern-action.btn-save {
-    background: var(--primary) !important;
-    color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(0, 139, 201, 0.2) !important;
-}
-.btn-modern-action.btn-save:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(0, 139, 201, 0.3) !important;
-}
-.btn-modern-action.btn-connect {
-    background: rgba(16, 185, 129, 0.08) !important;
-    color: #10b981 !important;
-    border-color: rgba(16, 185, 129, 0.15) !important;
-}
-.btn-modern-action.btn-connect:hover {
-    background: #10b981 !important;
-    color: #ffffff !important;
-}
-.btn-modern-action.btn-ping {
-    background: rgba(245, 158, 11, 0.08) !important;
-    color: #f59e0b !important;
-    border-color: rgba(245, 158, 11, 0.15) !important;
-}
-.btn-modern-action.btn-ping:hover {
-    background: #f59e0b !important;
-    color: #ffffff !important;
-}
-.btn-modern-action.btn-reload {
-    background: rgba(148, 163, 184, 0.08) !important;
-    color: #475569 !important;
-    border-color: rgba(148, 163, 184, 0.15) !important;
-}
-.btn-modern-action.btn-reload:hover {
-    background: rgba(148, 163, 184, 0.15) !important;
-}
-</style>
 
 <form autocomplete="off" method="post" action="" name="settings">  
 <?= function_exists('csrf_field') ? csrf_field() : '' ?>
@@ -319,13 +145,13 @@ if (!isset($_SESSION["mikhmon"])) {
 <?php if (!empty($settings_error)): ?>
 <div class="alert alert-danger" style="margin: 0 0 16px 0;"><?= htmlspecialchars($settings_error, ENT_QUOTES, 'UTF-8') ?></div>
 <?php endif; ?>
-<div class="row">
+<div class="row mp-settings-page">
 	<div class="col-12">
-  		<div class="card" style="box-shadow: var(--shadow-card); border-radius: var(--radius); border: 1px solid var(--border-color);">
-  			<div class="card-header" style="padding: 16px 24px !important;">
+  		<div class="mp-card">
+  			<div class="mp-card-header" style="padding: 16px 24px !important;">
   				<h3 class="card-title" style="margin: 0;"><i class="fa fa-gear"></i> <?= $_session_settings ?> &nbsp; | &nbsp;&nbsp;<i onclick="location.reload();" class="fa fa-refresh pointer " title="Reload data"></i></h3>
   			</div>
-        <div class="card-body" style="padding: 24px !important;">
+        <div class="mp-card-body" style="padding: 24px !important;">
     	   <div class="settings-row-flex">
 			     <div class="settings-col-flex">
               

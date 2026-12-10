@@ -2829,3 +2829,1099 @@ select.dropd:hover {
         align-self: flex-end !important;
     }
 }
+
+/* ─── Gelombang 2h: Halaman admin ───
+   Blok <style> settings/sessions.php (3 blok), settings/settings.php,
+   settings/uplogo.php, settings/vouchereditor.php, include/about.php dan
+   include/login.php dipindah ke sini dengan nama kelas dan nilai yang sama
+   persis, KECUALI penyesuaian pelingkupan di bawah. Aturan dipindah ke
+   AKHIR file supaya menang atas aturan lama — sama seperti saat masih
+   inline di <body> (inline selalu menang atas <link> di <head>).
+   - Aturan form (.form-field-group, .modern-password-wrapper,
+     .password-toggle-btn, .btn-modern-action, .settings-row-flex,
+     .settings-col-flex) dipakai BERSAMA settings.php + sessions.php dengan
+     nilai IDENTIK — ditulis sekali, dilingkupi .mp-settings-page (kelas
+     lingkup di div root kedua halaman). Tanpa lingkup akan bocor ke
+     hotspot/adduser.php + hotspot/generateuser.php yang memakai nama kelas
+     yang sama dengan nilai berbeda dan <style> sendiri (belum dimigrasi),
+     dan ke .qp-layout-row gelombang 2c.
+   - Aturan .modern-input-group-wrapper/.modern-input-group-addon hanya
+     dipakai settings.php — ikut dilingkupi .mp-settings-page.
+   - Aturan .box.box-bordered / .box-group-* / .action-link-btn dari blok kedua
+     sessions.php TIDAK dipindah: tidak dipakai elemen mana pun di halaman
+     itu (aturan mati di sini); memindahnya global akan mengubah dasbor +
+     Billing yang memakai .box.box-bordered dengan nilai berbeda.
+   - Aturan kartu sesi router (.router-grid-container, .session-card-*,
+     .metric-pill-*) + .btn-delete-modern (uplogo) + .about-card +
+     .login-* punya nama unik, tapi tetap dilingkupi per-halaman
+     (.mp-settings-page / .mp-uplogo / .mp-about / .login-page-wrapper)
+     mengikuti pola gelombang 2c/2d/2e agar tidak bocor ke halaman lain.
+   - .about-card TIDAK diganti ke .mp-card: kartu kustom radius 20px +
+     padding 28px, berbeda dari token .mp-card (radius 8px, padding 20px).
+   - login.php: warna aksen dinamis <?= $portal_accent_color ?> (dari DB)
+     TIDAK bisa dibekukan ke CSS statis — diganti var(--login-accent)
+     yang diisi satu baris <style> tersisa di login.php. Aturan generik
+     .sr-only/.text-green/.text-indigo/.bg-danger dilingkupi
+     .login-page-wrapper (.text-green dipakai halaman lain; .bg-danger
+     dipakai semua halaman; .wrapper tidak bisa dilingkupi karena ia
+     leluhur — aturannya tetap di <style> login.php).
+   - @keyframes (pulse-dot-checking, updatePulse, leftContentFadeIn,
+     leftFloat, rightContentFadeIn, shakeAlert) dipindah global — nama
+     unik, tidak ada definisi lain. */
+
+/* Pengaturan Sesi + Pengaturan Admin (settings.php, sessions.php) */
+.mp-settings-page .settings-row-flex {
+    display: flex !important;
+    gap: 24px !important;
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    box-sizing: border-box !important;
+}
+.mp-settings-page .settings-col-flex {
+    flex: 1 1 calc(50% - 12px) !important;
+    min-width: 320px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 20px !important;
+}
+
+/* Form Styles matching premium theme */
+.mp-settings-page .form-field-group {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    margin-bottom: 18px !important;
+    width: 100% !important;
+    box-sizing: border-box;
+}
+.mp-settings-page .form-field-group label {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--text-muted) !important;
+    text-align: left !important;
+}
+.mp-settings-page .form-field-group input.form-control,
+.mp-settings-page .form-field-group select.form-control {
+    height: 48px !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 12px !important;
+    background: var(--bg-card, #ffffff) !important;
+    color: var(--text-main) !important;
+    padding: 0 16px !important;
+    font-size: 14px !important;
+    outline: none !important;
+    transition: all 0.25s ease !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+}
+.mp-settings-page .form-field-group input.form-control:focus,
+.mp-settings-page .form-field-group select.form-control:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3.5px var(--primary-glow) !important;
+}
+
+/* Modern Input Groups */
+.mp-settings-page .modern-input-group-wrapper {
+    display: flex !important;
+    width: 100% !important;
+    box-sizing: border-box;
+}
+.mp-settings-page .modern-input-group-wrapper input.form-control {
+    border-radius: 12px 0 0 12px !important;
+    border-right: none !important;
+    flex: 1 !important;
+}
+.mp-settings-page .modern-input-group-wrapper input.form-control:focus {
+    border-right: 1px solid var(--primary) !important;
+}
+.mp-settings-page .modern-input-group-wrapper select.form-control {
+    border-radius: 12px 0 0 12px !important;
+    border-right: none !important;
+    flex: 1 !important;
+}
+.mp-settings-page .modern-input-group-wrapper select.form-control:focus {
+    border-right: 1px solid var(--primary) !important;
+}
+.mp-settings-page .modern-input-group-addon {
+    border-radius: 0 12px 12px 0 !important;
+    border: 1px solid var(--border-color) !important;
+    background: var(--background-alt, #F5F6F7) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 60px !important;
+    height: 48px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--text-muted) !important;
+    box-sizing: border-box !important;
+}
+
+/* Password Toggle Wrapper */
+.mp-settings-page .modern-password-wrapper {
+    position: relative !important;
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    box-sizing: border-box;
+}
+.mp-settings-page .modern-password-wrapper input {
+    padding-right: 48px !important;
+}
+.mp-settings-page .password-toggle-btn {
+    position: absolute !important;
+    right: 4px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    background: transparent !important;
+    border: none !important;
+    color: var(--text-muted) !important;
+    width: 40px !important;
+    height: 40px !important;
+    cursor: pointer !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    transition: all 0.2s !important;
+}
+.mp-settings-page .password-toggle-btn:hover {
+    color: var(--primary) !important;
+    background: var(--primary-glow) !important;
+}
+
+/* Buttons style */
+.mp-settings-page .btn-modern-action {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 40px !important;
+    padding: 0 16px !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    gap: 8px !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    border: 1px solid transparent !important;
+    cursor: pointer !important;
+    text-decoration: none !important;
+}
+.mp-settings-page .btn-modern-action.btn-save {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(0, 139, 201, 0.2) !important;
+}
+.mp-settings-page .btn-modern-action.btn-save:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(0, 139, 201, 0.3) !important;
+}
+.mp-settings-page .btn-modern-action.btn-connect {
+    background: rgba(16, 185, 129, 0.08) !important;
+    color: #10b981 !important;
+    border-color: rgba(16, 185, 129, 0.15) !important;
+}
+.mp-settings-page .btn-modern-action.btn-connect:hover {
+    background: #10b981 !important;
+    color: #ffffff !important;
+}
+.mp-settings-page .btn-modern-action.btn-ping {
+    background: rgba(245, 158, 11, 0.08) !important;
+    color: #f59e0b !important;
+    border-color: rgba(245, 158, 11, 0.15) !important;
+}
+.mp-settings-page .btn-modern-action.btn-ping:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+}
+.mp-settings-page .btn-modern-action.btn-reload {
+    background: rgba(148, 163, 184, 0.08) !important;
+    color: #475569 !important;
+    border-color: rgba(148, 163, 184, 0.15) !important;
+}
+.mp-settings-page .btn-modern-action.btn-reload:hover {
+    background: rgba(148, 163, 184, 0.15) !important;
+}
+
+/* Kartu sesi router (sessions.php, blok <style> pertama) */
+.mp-settings-page .router-grid-container {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)) !important;
+    gap: 20px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+.mp-settings-page .session-card-modern {
+    background: var(--bg-card, #ffffff) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.02) !important;
+    padding: 20px !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+}
+.mp-settings-page .session-card-modern:hover {
+    border-color: var(--primary) !important;
+    box-shadow: 0 10px 25px rgba(0, 139, 201, 0.08) !important;
+    transform: translateY(-3px) !important;
+}
+.mp-settings-page .session-card-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+}
+.mp-settings-page .session-card-meta {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+}
+.mp-settings-page .session-icon-avatar {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 12px !important;
+    background: var(--primary-glow) !important;
+    color: var(--primary) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 18px !important;
+}
+.mp-settings-page .session-title-details {
+    text-align: left !important;
+}
+.mp-settings-page .session-title-details h4 {
+    margin: 0 0 4px 0 !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    color: var(--text-main) !important;
+}
+.mp-settings-page .session-name-tag {
+    font-size: 11.5px !important;
+    color: var(--text-muted) !important;
+    display: block !important;
+}
+.mp-settings-page .session-status-badge {
+    display: inline-flex !important;
+}
+.mp-settings-page .status-indicator {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    padding: 4px 10px !important;
+    border-radius: 20px !important;
+    background: rgba(148, 163, 184, 0.08) !important;
+    color: var(--text-muted) !important;
+}
+.mp-settings-page .session-card-body {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    background: var(--background-alt, #F8FAFC) !important;
+    border-radius: 12px !important;
+    padding: 14px !important;
+    box-sizing: border-box !important;
+}
+.mp-settings-page .metric-pill {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+}
+.mp-settings-page .metric-pill-icon {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 8px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 12px !important;
+}
+.mp-settings-page .metric-pill-icon.cpu-icon {
+    background: rgba(14, 165, 233, 0.08) !important;
+    color: #0ea5e9 !important;
+}
+.mp-settings-page .metric-pill-icon.users-icon {
+    background: rgba(139, 92, 246, 0.08) !important;
+    color: #8b5cf6 !important;
+}
+.mp-settings-page .metric-pill-icon.uptime-icon {
+    background: rgba(245, 158, 11, 0.08) !important;
+    color: #f59e0b !important;
+}
+.mp-settings-page .metric-pill-info {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    flex: 1 !important;
+    font-size: 12.5px !important;
+}
+.mp-settings-page .metric-pill-label {
+    color: var(--text-muted) !important;
+    font-weight: 600 !important;
+}
+.mp-settings-page .metric-pill-info strong {
+    color: var(--text-main) !important;
+    font-weight: 700 !important;
+}
+.mp-settings-page .session-card-footer {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+    width: 100% !important;
+}
+.mp-settings-page .session-card-footer .action-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 36px !important;
+    border-radius: 8px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    gap: 6px !important;
+    text-decoration: none !important;
+    transition: all 0.2s ease !important;
+    border: 1px solid transparent !important;
+    cursor: pointer !important;
+}
+.mp-settings-page .session-card-footer .action-btn.btn-open {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(0, 139, 201, 0.15) !important;
+}
+.mp-settings-page .session-card-footer .action-btn.btn-open:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+}
+.mp-settings-page .session-card-footer .action-btn.btn-edit {
+    background: rgba(14, 165, 233, 0.08) !important;
+    color: #0ea5e9 !important;
+    border-color: rgba(14, 165, 233, 0.15) !important;
+}
+.mp-settings-page .session-card-footer .action-btn.btn-edit:hover {
+    background: #0ea5e9 !important;
+    color: #ffffff !important;
+}
+.mp-settings-page .session-card-footer .action-btn.btn-delete {
+    background: rgba(239, 68, 68, 0.08) !important;
+    color: #ef4444 !important;
+    border-color: rgba(239, 68, 68, 0.15) !important;
+}
+.mp-settings-page .session-card-footer .action-btn.btn-delete:hover {
+    background: #ef4444 !important;
+    color: #ffffff !important;
+}
+@keyframes pulse-dot-checking {
+    0% { transform: scale(0.85); opacity: 0.5; }
+    50% { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(0.85); opacity: 0.5; }
+}
+
+/* Unggah Logo (settings/uplogo.php) */
+.mp-uplogo .upload-area-card {
+    border: 2px dashed var(--border-color);
+    border-radius: 16px;
+    padding: 36px 20px;
+    text-align: center;
+    background: var(--bg-body);
+    transition: all 0.25s ease;
+    margin-bottom: 24px;
+    box-sizing: border-box;
+}
+.mp-uplogo .upload-area-card:hover {
+    border-color: var(--primary);
+    background: var(--primary-glow);
+}
+.mp-uplogo .upload-icon-box {
+    font-size: 36px;
+    color: var(--primary);
+    margin-bottom: 12px;
+}
+.mp-uplogo .custom-file-upload {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text-main);
+    transition: all 0.2s;
+    margin-top: 8px;
+}
+.mp-uplogo .custom-file-upload:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+.mp-uplogo .upload-submit-btn {
+    height: 40px;
+    border-radius: 10px !important;
+    padding: 0 24px !important;
+    font-weight: 700 !important;
+    background: var(--primary) !important;
+    color: #fff !important;
+    border: none !important;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+}
+.mp-uplogo .upload-submit-btn:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+}
+.mp-uplogo .table-logo-preview {
+    max-height: 40px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    padding: 4px;
+    background: #ffffff; /* background putih untuk logo kontras */
+}
+.mp-uplogo .btn-delete-modern {
+    background: rgba(211, 64, 83, 0.1) !important;
+    color: var(--danger) !important;
+    border: 1px solid rgba(211, 64, 83, 0.2) !important;
+    padding: 8px 16px !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    text-decoration: none !important;
+    transition: all 0.2s ease;
+    font-size: 13px !important;
+}
+.mp-uplogo .btn-delete-modern:hover {
+    background: var(--danger) !important;
+    color: #fff !important;
+    border-color: var(--danger) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(211, 64, 83, 0.15);
+}
+
+/* Editor Templat Voucher (settings/vouchereditor.php) */
+.mp-vouchereditor .editor-row-flex {
+    display: flex !important;
+    gap: 24px !important;
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    box-sizing: border-box !important;
+}
+.mp-vouchereditor .editor-col-left {
+    flex: 1 1 calc(75% - 12px) !important;
+    min-width: 500px !important;
+    box-sizing: border-box !important;
+}
+.mp-vouchereditor .editor-col-right {
+    flex: 1 1 calc(25% - 12px) !important;
+    min-width: 250px !important;
+    box-sizing: border-box !important;
+}
+.mp-vouchereditor .CodeMirror {
+  border: 1px solid var(--border-color) !important;
+  height: 520px !important;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: inset 0 2px 8px rgba(0,0,0,0.05);
+}
+.mp-vouchereditor textarea {
+  font-size: 12px;
+  border: 1px solid var(--border-color) !important;
+}
+.mp-vouchereditor .btn-editor-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 8px !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: none !important;
+    text-decoration: none !important;
+    color: #fff !important;
+}
+.mp-vouchereditor .btn-editor-action.bg-primary {
+    background: var(--primary) !important;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+}
+.mp-vouchereditor .btn-editor-action.bg-primary:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+}
+.mp-vouchereditor .btn-editor-action.bg-success {
+    background: #10b981 !important;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+}
+.mp-vouchereditor .btn-editor-action.bg-success:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+}
+.mp-vouchereditor .editor-select-modern {
+    height: 38px !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--border-color) !important;
+    background: var(--card-bg, #fff) !important;
+    color: var(--text-main) !important;
+    padding: 0 12px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    outline: none !important;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+.mp-vouchereditor .editor-select-modern:focus {
+    border-color: var(--primary) !important;
+}
+.mp-vouchereditor .variable-box-modern {
+    width: 100% !important;
+    height: 520px !important;
+    background: #0f172a !important;
+    color: #e2e8f0 !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 12px !important;
+    padding: 18px !important;
+    font-family: 'Fira Code', 'Courier New', monospace !important;
+    font-size: 12px !important;
+    line-height: 1.6 !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+}
+
+/* Tentang (include/about.php) */
+.mp-about .about-row-flex {
+    display: flex !important;
+    gap: 24px !important;
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    box-sizing: border-box !important;
+}
+.mp-about .about-col-flex {
+    flex: 1 1 calc(50% - 12px) !important;
+    min-width: 320px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+.mp-about .about-card {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
+    padding: 28px !important;
+    box-sizing: border-box !important;
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+.mp-about .about-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    background: var(--primary-glow) !important;
+    color: var(--primary) !important;
+    border: 1px solid var(--border-color) !important;
+    margin-bottom: 16px;
+}
+.mp-about .changelog-container {
+    flex: 1;
+    max-height: 480px;
+    overflow-y: auto;
+    background: var(--bg-body) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 14px;
+    padding: 24px;
+    font-size: 13.5px;
+    box-sizing: border-box;
+}
+.mp-about .about-list {
+    list-style: none;
+    padding: 0;
+    margin: 20px 0;
+}
+.mp-about .about-list li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    color: var(--text-main);
+}
+.mp-about .about-list li strong {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+.mp-about .about-list li a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 700;
+}
+.mp-about .update-box {
+    margin-top: 16px;
+    margin-bottom: 8px;
+    padding: 14px 16px;
+    background: var(--bg-body) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 14px;
+}
+.mp-about .btn-update-subtle {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.mp-about .btn-update-subtle:hover {
+    background: var(--border-color);
+}
+.mp-about .btn-update-action {
+    background: #10b981;
+    border: none;
+    color: #ffffff;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    animation: updatePulse 2s infinite;
+}
+.mp-about .btn-update-action:hover {
+    background: #059669;
+}
+@keyframes updatePulse {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+    70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+/* Login (include/login.php) — warna aksen dinamis <?= $portal_accent_color ?>
+   diganti var(--login-accent); variabel diisi satu baris <style> tersisa
+   di login.php (.login-page-wrapper { --login-accent: ... }). */
+.login-page-wrapper .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+body.login-page {
+    margin: 0;
+    padding: 0;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background: #f8fafc; /* Soft light background */
+    min-height: 100vh;
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
+    overflow: hidden;
+}
+
+.login-page-wrapper {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    box-sizing: border-box;
+}
+
+/* LEFT PANEL */
+.login-left-panel {
+    flex: 1.2;
+    background: #0f172a;
+    background-image:
+        radial-gradient(at 0% 0%, hsla(222, 47%, 11%, 1) 0, transparent 60%),
+        radial-gradient(at 100% 0%, var(--login-accent) 0, transparent 60%),
+        radial-gradient(at 100% 100%, hsla(222, 47%, 11%, 0.8) 0, transparent 60%),
+        radial-gradient(at 0% 100%, var(--login-accent) 0, transparent 60%);
+    background-size: cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 60px;
+    box-sizing: border-box;
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+}
+
+.login-left-content {
+    max-width: 480px;
+    z-index: 10;
+    position: relative;
+    animation: leftContentFadeIn 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes leftContentFadeIn {
+    0% { opacity: 0; transform: translateX(-30px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+.login-left-logo {
+    font-size: 40px;
+    color: var(--login-accent);
+    margin-bottom: 24px;
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.1);
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+}
+
+.login-left-title {
+    font-size: 42px;
+    font-weight: 800;
+    margin: 0 0 16px 0;
+    background: linear-gradient(135deg, #ffffff 40%, var(--login-accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -1px;
+}
+
+.login-left-desc {
+    font-size: 16px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.7);
+    margin: 0 0 40px 0;
+}
+
+.login-left-stats {
+    display: flex;
+    gap: 20px;
+}
+
+.stat-card {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 16px 20px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex: 1;
+}
+
+.stat-icon {
+    font-size: 20px;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.15);
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.stat-text {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+.stat-text strong {
+    font-size: 13px;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.stat-text span {
+    font-size: 12px;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.login-page-wrapper .text-green { color: #34d399; }
+.login-page-wrapper .text-indigo { color: #a5b4fc; }
+
+.login-page-wrapper .text-green i { font-size: 8px; }
+
+/* Left Panel Blobs */
+.left-panel-bg-blobs {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.left-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(100px);
+    opacity: 0.15;
+    animation: leftFloat 20s infinite alternate ease-in-out;
+}
+
+.left-blob-1 {
+    width: 300px;
+    height: 300px;
+    background: var(--login-accent);
+    top: -50px;
+    left: -50px;
+}
+
+.left-blob-2 {
+    width: 400px;
+    height: 400px;
+    background: var(--login-accent);
+    bottom: -100px;
+    right: -100px;
+    animation-delay: -7s;
+}
+
+@keyframes leftFloat {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(60px, -40px) scale(1.1); }
+}
+
+
+/* RIGHT PANEL */
+.login-right-panel {
+    flex: 1;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    box-sizing: border-box;
+    position: relative;
+}
+
+.login-form-container {
+    width: 100%;
+    max-width: 400px;
+    animation: rightContentFadeIn 1s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 10;
+}
+
+@keyframes rightContentFadeIn {
+    0% { opacity: 0; transform: translateX(30px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+.login-logo-mobile {
+    margin-bottom: 32px;
+    text-align: left;
+}
+
+.login-logo-mobile img {
+    width: 64px;
+    height: 64px;
+    background: #f8fafc;
+    padding: 10px;
+    border-radius: 18px;
+    border: 1px solid #e2e8f0;
+    box-sizing: border-box;
+}
+
+.login-form-title {
+    font-size: 32px;
+    font-weight: 800;
+    color: #0f172a !important;
+    margin: 0 0 8px 0;
+    letter-spacing: -0.5px;
+    text-align: left;
+}
+
+.login-form-subtitle {
+    font-size: 15px;
+    color: #64748b !important;
+    margin: 0 0 40px 0;
+    text-align: left;
+}
+
+/* Inputs */
+.login-form-group {
+    position: relative;
+    margin-bottom: 24px;
+}
+
+.login-form-group i:not(.password-toggle-icon) {
+    position: absolute;
+    left: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #64748b;
+    font-size: 18px;
+    transition: color 0.3s ease;
+}
+
+body.login-page input.login-input {
+    width: 100% !important;
+    height: 56px !important;
+    padding: 0 18px 0 54px !important;
+    box-sizing: border-box !important;
+    border-radius: 16px !important;
+    border: 1.5px solid #e2e8f0 !important;
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    font-size: 15px !important;
+    font-family: inherit !important;
+    outline: none !important;
+    transition: all 0.3s ease !important;
+}
+
+.login-input::placeholder {
+    color: #94a3b8;
+}
+
+.login-input:focus {
+    border-color: var(--login-accent) !important;
+    background: #ffffff !important;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12) !important;
+}
+
+.login-form-group:focus-within i {
+    color: var(--login-accent);
+}
+
+.password-toggle-icon {
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    left: auto !important;
+    cursor: pointer;
+    color: #64748b;
+    font-size: 16px;
+    transition: color 0.3s ease;
+}
+
+.password-toggle-icon:hover {
+    color: #0f172a;
+}
+
+/* Button */
+.login-submit-btn {
+    width: 100% !important;
+    height: 56px !important;
+    border-radius: 16px !important;
+    border: none !important;
+    background: var(--login-accent) !important;
+    color: #ffffff !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    font-family: inherit !important;
+    cursor: pointer !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.2) !important;
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.login-submit-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(99, 102, 241, 0.35) !important;
+    opacity: 0.95;
+}
+
+.login-submit-btn:active {
+    transform: translateY(0);
+}
+
+/* Error Alert */
+.login-form-container .bg-danger {
+    margin-top: 24px;
+    padding: 14px 18px !important;
+    background: rgba(239, 68, 68, 0.06) !important;
+    border: 1px solid rgba(239, 68, 68, 0.18) !important;
+    border-radius: 16px !important;
+    color: #ef4444 !important;
+    font-size: 14px !important;
+    text-align: left !important;
+    animation: shakeAlert 0.4s ease;
+    width: 100% !important;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+@keyframes shakeAlert {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
+
+.login-form-container .bg-danger i {
+    font-size: 16px;
+    color: #ef4444;
+}
+
+.login-right-footer {
+    margin-top: 48px;
+    font-size: 12px;
+    color: #94a3b8;
+    text-align: left;
+}
+
+.login-right-footer a {
+    color: #64748b;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s ease;
+}
+
+.login-right-footer a:hover {
+    color: var(--login-accent);
+}
+
+/* RESPONSIVE LAYOUT */
+@media (max-width: 1024px) {
+    .login-left-panel {
+        padding: 40px;
+    }
+    .login-left-title {
+        font-size: 36px;
+    }
+}
+
+@media (max-width: 768px) {
+    .login-left-panel {
+        display: none; /* Hide visual panel on mobile/tablet */
+    }
+    .login-right-panel {
+        flex: 1;
+        background: #ffffff;
+    }
+    .login-form-container {
+        max-width: 360px;
+    }
+}

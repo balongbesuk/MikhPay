@@ -81,97 +81,14 @@ if (!isset($_SESSION["mikhmon"])) {
 }
 ?>
 
-<style>
-.upload-area-card {
-    border: 2px dashed var(--border-color);
-    border-radius: 16px;
-    padding: 36px 20px;
-    text-align: center;
-    background: var(--bg-body);
-    transition: all 0.25s ease;
-    margin-bottom: 24px;
-    box-sizing: border-box;
-}
-.upload-area-card:hover {
-    border-color: var(--primary);
-    background: var(--primary-glow);
-}
-.upload-icon-box {
-    font-size: 36px;
-    color: var(--primary);
-    margin-bottom: 12px;
-}
-.custom-file-upload {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 20px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    cursor: pointer;
-    font-weight: 600;
-    color: var(--text-main);
-    transition: all 0.2s;
-    margin-top: 8px;
-}
-.custom-file-upload:hover {
-    border-color: var(--primary);
-    color: var(--primary);
-}
-.upload-submit-btn {
-    height: 40px;
-    border-radius: 10px !important;
-    padding: 0 24px !important;
-    font-weight: 700 !important;
-    background: var(--primary) !important;
-    color: #fff !important;
-    border: none !important;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
-}
-.upload-submit-btn:hover {
-    opacity: 0.95;
-    transform: translateY(-1px);
-}
-.table-logo-preview {
-    max-height: 40px;
-    border-radius: 8px;
-    border: 1px solid var(--border-color);
-    padding: 4px;
-    background: #ffffff; /* background putih untuk logo kontras */
-}
-.btn-delete-modern {
-    background: rgba(211, 64, 83, 0.1) !important;
-    color: var(--danger) !important;
-    border: 1px solid rgba(211, 64, 83, 0.2) !important;
-    padding: 8px 16px !important;
-    border-radius: 10px !important;
-    font-weight: 700 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    text-decoration: none !important;
-    transition: all 0.2s ease;
-    font-size: 13px !important;
-}
-.btn-delete-modern:hover {
-    background: var(--danger) !important;
-    color: #fff !important;
-    border-color: var(--danger) !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(211, 64, 83, 0.15);
-}
-</style>
 
-<div class="row">
+<div class="row mp-uplogo">
 <div class="col-12">
-  <div class="card" style="box-shadow: var(--shadow-card); border-radius: var(--radius); border: 1px solid var(--border-color);">
-    <div class="card-header">
+  <div class="mp-card">
+    <div class="mp-card-header">
         <h3 class="card-title"><i class="fa fa-upload"></i> <?= $_upload_logo ?></h3>
     </div>
-    <div class="card-body" style="padding: 24px !important;">
+    <div class="mp-card-body" style="padding: 24px !important;">
     <?= $galat; ?>
     
       <form action="" method="post" enctype="multipart/form-data">
@@ -196,7 +113,8 @@ if (!isset($_SESSION["mikhmon"])) {
       </form>
 
       <div class="mr-t-10">
-      <table class="table table-bordered table-hover">
+      <div class="mp-table-wrap">
+      <table class="mp-table">
         <thead>
         <tr>
           <th><?= $_list_logo ?></th>
@@ -241,6 +159,7 @@ if (!isset($_SESSION["mikhmon"])) {
 ?>
       </tbody>
     </table>
+      </div>
   </div>
   
   </div>

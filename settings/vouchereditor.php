@@ -79,107 +79,14 @@ if (!isset($_SESSION["mikhmon"])) {
 <link rel="stylesheet" href="./css/editor.min.css">
 <script src="./js/editor.min.js"></script>	
 
-<style>
-.editor-row-flex {
-    display: flex !important;
-    gap: 24px !important;
-    width: 100% !important;
-    flex-wrap: wrap !important;
-    box-sizing: border-box !important;
-}
-.editor-col-left {
-    flex: 1 1 calc(75% - 12px) !important;
-    min-width: 500px !important;
-    box-sizing: border-box !important;
-}
-.editor-col-right {
-    flex: 1 1 calc(25% - 12px) !important;
-    min-width: 250px !important;
-    box-sizing: border-box !important;
-}
-.CodeMirror {
-  border: 1px solid var(--border-color) !important;
-  height: 520px !important;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: inset 0 2px 8px rgba(0,0,0,0.05);
-}
-textarea{
-  font-size:12px;
-  border: 1px solid var(--border-color) !important;
-}
-.btn-editor-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 38px;
-    padding: 0 16px;
-    border-radius: 8px !important;
-    font-weight: 700 !important;
-    font-size: 13px !important;
-    gap: 6px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    border: none !important;
-    text-decoration: none !important;
-    color: #fff !important;
-}
-.btn-editor-action.bg-primary {
-    background: var(--primary) !important;
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
-}
-.btn-editor-action.bg-primary:hover {
-    opacity: 0.95;
-    transform: translateY(-1px);
-}
-.btn-editor-action.bg-success {
-    background: #10b981 !important;
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
-}
-.btn-editor-action.bg-success:hover {
-    opacity: 0.95;
-    transform: translateY(-1px);
-}
-.editor-select-modern {
-    height: 38px !important;
-    border-radius: 8px !important;
-    border: 1px solid var(--border-color) !important;
-    background: var(--card-bg, #fff) !important;
-    color: var(--text-main) !important;
-    padding: 0 12px !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-    outline: none !important;
-    box-sizing: border-box;
-    cursor: pointer;
-}
-.editor-select-modern:focus {
-    border-color: var(--primary) !important;
-}
-.variable-box-modern {
-    width: 100% !important;
-    height: 520px !important;
-    background: #0f172a !important;
-    color: #e2e8f0 !important;
-    border: 1px solid var(--border-color) !important;
-    border-radius: 12px !important;
-    padding: 18px !important;
-    font-family: 'Fira Code', 'Courier New', monospace !important;
-    font-size: 12px !important;
-    line-height: 1.6 !important;
-    overflow-y: auto !important;
-    box-sizing: border-box !important;
-    margin: 0 !important;
-}
-</style>
 
-<div class="editor-row-flex">
+<div class="editor-row-flex mp-vouchereditor">
     <div class="editor-col-left">
-        <div class="card" style="box-shadow: var(--shadow-card); border-radius: var(--radius); border: 1px solid var(--border-color);">
-            <div class="card-header">
+        <div class="mp-card">
+            <div class="mp-card-header">
                 <h3><i class="fa fa-edit"></i> <?= $_template_editor ?></h3>
             </div>
-            <div class="card-body" style="padding: 24px !important;">
+            <div class="mp-card-body" style="padding: 24px !important;">
                 <form autocomplete="off" method="post" action="">
                     <?php include_once(__DIR__ . '/../include/csrf.php'); echo csrf_field(); ?>
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 16px;">
@@ -242,11 +149,11 @@ textarea{
     </div>
     
     <div class="editor-col-right">
-        <div class="card" style="box-shadow: var(--shadow-card); border-radius: var(--radius); border: 1px solid var(--border-color); height: 100%;">
-            <div class="card-header">
+        <div class="mp-card" style="height: 100%;">
+            <div class="mp-card-header">
                 <h3>Variable</h3>
             </div>
-            <div class="card-body" style="padding: 24px !important;">
+            <div class="mp-card-body" style="padding: 24px !important;">
                 <textarea id="var" class="variable-box-modern" readonly disabled><?= file_get_contents('./voucher/variable.php'); ?></textarea>
             </div>
         </div>
