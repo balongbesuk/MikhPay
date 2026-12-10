@@ -692,31 +692,31 @@ body {
     word-break: break-word;
 }
 
-/* Perbaikan kolom terakhir di HP (v3.2.13): aturan wrap di atas membuat
-   kolom terakhir satu-satunya kolom yang boleh membungkus, sementara
-   semua kolom lain nowrap dan tabel width: 100% — di layar sempit
-   (~390px) layout otomatis memberi kolom terakhir sisa lebar yang
-   hampir nol sehingga teks menumpuk satu huruf per baris (Hotspot Log /
-   MESSAGES, User Log / VALIDITY, Report / PRICE + TOTAL di header).
-   min-width di bawah memaksa kolom terakhir punya lebar minimal
-   sehingga tabel melebar dan .mp-table-wrap menggulir horizontal
-   seperti sebelumnya. Dibatasi max-width: 750px (breakpoint yang sama
-   dengan aturan tabel scroll di bawah) agar tampilan desktop TIDAK
-   berubah. Berlaku untuk SEMUA tabel yang memakai #dataTable/#tFilter
-   (gelombang 2a–2e + profil), bukan hanya halaman 2e. */
-@media (max-width: 750px) {
-    #tFilter td:last-child, #tFilter th:last-child,
-    #dataTable td:last-child, #dataTable th:last-child,
-    #dataTable td.wrap-cell {
-        min-width: 120px;
-    }
-    /* Kolom MESSAGES (Hotspot Log, pelingkup .mp-log di hotspot/log.php)
-       berisi teks panjang — beri lebih lebar supaya tidak jadi menara
-       baris yang sangat tinggi. */
-    .mp-log #dataTable td:last-child,
-    .mp-log #dataTable th:last-child {
-        min-width: 220px;
-    }
+/* Kolom terakhir tabel: min-width di SEMUA lebar (v3.2.13 → v3.2.23).
+   Aturan wrap di atas membuat kolom terakhir satu-satunya kolom yang
+   boleh membungkus, sementara semua kolom lain nowrap dan tabel
+   width: 100% — layout otomatis memberi kolom terakhir HANYA sisa lebar
+   setelah kolom-kolom nowrap. Di layar sempit (~390px) sisanya hampir nol
+   sehingga teks menumpuk satu huruf per baris (Hotspot Log / MESSAGES,
+   User Log / VALIDITY, Report / PRICE + TOTAL); di lebar desktop pun
+   sama — diuji di Chromium: wadah 442px → kolom terakhir 40px, wadah
+   602px → 90px, padahal isi (mis. "Ap Tenda 01 POE") butuh ~110px.
+   v3.2.13 hanya memasang min-width di ≤750px sehingga desktop tidak
+   tertolong. min-width di bawah memaksa kolom terakhir punya lebar
+   minimal sehingga tabel melebar dan .mp-table-wrap menggulir
+   horizontal seperti sebelumnya. Berlaku untuk SEMUA tabel yang memakai
+   #dataTable/#tFilter (gelombang 2a–2e + profil), bukan hanya halaman 2e. */
+#tFilter td:last-child, #tFilter th:last-child,
+#dataTable td:last-child, #dataTable th:last-child,
+#dataTable td.wrap-cell {
+    min-width: 120px;
+}
+/* Kolom MESSAGES (Hotspot Log, pelingkup .mp-log di hotspot/log.php)
+   berisi teks panjang — beri lebih lebar supaya tidak jadi menara
+   baris yang sangat tinggi. */
+.mp-log #dataTable td:last-child,
+.mp-log #dataTable th:last-child {
+    min-width: 220px;
 }
 
 /* ─── Gelombang 2c: kartu profil/voucher + Quick Print ───
@@ -4030,6 +4030,33 @@ body.login-page input.login-input {
     color: #4B5563;
 }
 
+/* Badge .sync-status di kartu terang Billing (kepala GoPay, status
+   Telegram — v3.2.23): aturan global .sync-status.* ditulis untuk
+   spanduk dasbor yang gelap (teks mint muda di atas gradien gelap) —
+   di atas kartu putih tema terang teksnya hampir tak terbaca (diuji:
+   #a7f3d0 di atas pil hijau muda). Lingkup .mp-billing mengembalikan
+   pil berlatar penuh + teks gelap, sepalet .badge-status di atas,
+   supaya terbaca di tema terang maupun gelap. Spesifisitas lebih
+   tinggi dari aturan global dan dari blok <style> inline
+   pending_transactions.php, jadi menang tanpa mengubah keduanya.
+   Spanduk dasbor tidak kena (di luar .mp-billing). */
+.mp-billing .sync-status.connected {
+    background: #D1FAE5 !important;
+    color: #047857 !important;
+    border: 1px solid rgba(16, 185, 129, 0.35) !important;
+}
+.mp-billing .sync-status.disconnected,
+.mp-billing .sync-status.offline {
+    background: #FEE2E2 !important;
+    color: #B91C1C !important;
+    border: 1px solid rgba(239, 68, 68, 0.35) !important;
+}
+.mp-billing .sync-status.syncing {
+    background: #FEF3C7 !important;
+    color: #92400E !important;
+    border: 1px solid rgba(245, 158, 11, 0.35) !important;
+}
+
 /* Alerts */
 .mp-billing .alert-box {
     padding: 12px 16px;
@@ -4113,8 +4140,12 @@ body.login-page input.login-input {
    (Logs ~863, GoPay ~942, Settings ~1260 @ main 27f17da8) dengan nama kelas
    dan nilai yang sama persis, dilingkupi .mp-billing (kelas lingkup di div
    root halaman — pola commit 1). Tanpa lingkup, aturan ini akan bocor:
-   .console-*/.log-* dipakai juga string JS halaman ini, .gopay-* dan
-   .subtab-*/.settings-form-*/.btn-modern-settings hanya dipakai tab ini.
+   .console-* / .log-* dipakai juga string JS halaman ini, .gopay-* dan
+   .subtab-* / .settings-form-* / .btn-modern-settings hanya dipakai tab ini.
+   (Catatan v3.2.23: dua baris di atas pernah memuat urutan penutup
+   komentar di tengah kalimat, sehingga komentar terpotong di sini dan
+   parser CSS membuang 118 aturan sesudah blok ini — jangan pernah
+   menulis urutan penutup komentar di dalam komentar CSS.)
    Keyframes consoleFadeIn ditulis tanpa lingkup (keyframes bersifat
    global; namanya unik untuk halaman ini — pola commit 1).
    Satu-satunya penyesuaian selektor: aturan `#tab-settings .card,

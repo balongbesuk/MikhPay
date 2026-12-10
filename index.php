@@ -48,10 +48,50 @@ if (!isset($_SESSION["mikhmon"]) || $is_portal_request) {
   include_once(__DIR__ . '/frontpage.php');
   exit;
 } elseif (empty($session)) {
-  echo "<script>window.location='./admin.php?id=sessions'</script>";
+  // Jebakan navigasi (v3.2.23): dari daftar sesi (Admin Settings) semua
+  // tautan menu router membawa session kosong dan langsung memantul
+  // kembali ke daftar sesi, jadi pengguna terkunci sampai memilih router
+  // di kartu sesi. Pakai sesi terakhir yang masih terdaftar, atau
+  // satu-satunya sesi bila hanya ada satu — lalu lanjut ke URL yang
+  // diminta (parameter lain dipertahankan). Tanpa sesi yang bisa dipakai,
+  // tetap ke daftar sesi seperti sebelumnya. Sesi basi aman: readcfg.php
+  // mengembalikan sesi tak dikenal ke daftar sesi juga.
+  $fallbackSession = '';
+  try {
+    include_once(__DIR__ . '/include/config.php');
+    $sessionsList = isset($dbSessions) ? $dbSessions->getAll() : array();
+    if (!empty($_SESSION['mikhpay_last_session'])) {
+      foreach ($sessionsList as $s) {
+        if (isset($s['session_name']) && $s['session_name'] === $_SESSION['mikhpay_last_session']) {
+          $fallbackSession = $_SESSION['mikhpay_last_session'];
+          break;
+        }
+      }
+    }
+    if ($fallbackSession === '' && is_array($sessionsList) && count($sessionsList) === 1 && !empty($sessionsList[0]['session_name'])) {
+      $fallbackSession = $sessionsList[0]['session_name'];
+    }
+  } catch (Throwable $e) {
+    $fallbackSession = '';
+  }
+  if ($fallbackSession !== '') {
+    $query = parse_url($url, PHP_URL_QUERY);
+    $qs = array();
+    if (is_string($query) && $query !== '') {
+      parse_str($query, $qs);
+    }
+    $qs['session'] = $fallbackSession;
+    echo "<script>window.location='./?" . htmlspecialchars(http_build_query($qs), ENT_QUOTES, 'UTF-8') . "'</script>";
+  } else {
+    echo "<script>window.location='./admin.php?id=sessions'</script>";
+  }
 } else {
   $_SESSION["$session"] = $session;
   $setsession = $_SESSION["$session"];
+  // Ingat sesi terakhir untuk fallback navigasi (v3.2.23): bila pengguna
+  // membuka Admin Settings lalu mengeklik menu router, index.php memakai
+  // sesi ini supaya tidak memantul ke daftar sesi.
+  $_SESSION['mikhpay_last_session'] = $session;
 
   $_SESSION["connect"] = "";
 

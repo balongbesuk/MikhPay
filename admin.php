@@ -386,7 +386,38 @@ if ($id == "login" || substr($url, -1) == "p") {
 } elseif (empty($id)) {
   echo "<script>window.location='./admin.php?id=sessions'</script>";
 } elseif(in_array($id, $ids) && empty($session)){
-	echo "<script>window.location='./admin.php?id=sessions'</script>";
+	// Jebakan navigasi (v3.2.23): sama seperti fallback index.php —
+	// tautan Pengaturan Sesi / Ubah Templat / Unggah Logo dari daftar sesi
+	// membawa session kosong dan memantul ke daftar sesi. Pakai sesi
+	// terakhir yang masih terdaftar, atau satu-satunya sesi; tanpa itu
+	// tetap ke daftar sesi. Alur Tambah Router tidak kena (cabang
+	// id=settings dengan router=new cocok lebih dulu di atas, dan
+	// dijaga lagi oleh syarat $router kosong di sini). Validasi simpan
+	// di settings.php tidak berubah (tetap butuh session saat menyimpan).
+	$fallbackSession = '';
+	if (empty($router)) {
+		try {
+			$sessionsList = isset($GLOBALS['dbSessions']) ? $GLOBALS['dbSessions']->getAll() : array();
+			if (!empty($_SESSION['mikhpay_last_session'])) {
+				foreach ($sessionsList as $s) {
+					if (isset($s['session_name']) && $s['session_name'] === $_SESSION['mikhpay_last_session']) {
+						$fallbackSession = $_SESSION['mikhpay_last_session'];
+						break;
+					}
+				}
+			}
+			if ($fallbackSession === '' && is_array($sessionsList) && count($sessionsList) === 1 && !empty($sessionsList[0]['session_name'])) {
+				$fallbackSession = $sessionsList[0]['session_name'];
+			}
+		} catch (Throwable $e) {
+			$fallbackSession = '';
+		}
+	}
+	if ($fallbackSession !== '') {
+		echo "<script>window.location='./admin.php?id=" . $id . "&session=" . urlencode($fallbackSession) . "'</script>";
+	} else {
+		echo "<script>window.location='./admin.php?id=sessions'</script>";
+	}
 }
 ?>
 <script src="js/mikhmon-ui.<?= $theme; ?>.min.js?v=<?= @filemtime(__DIR__ . '/js/mikhmon-ui.' . $theme . '.min.js') ?: 1 ?>"></script>
