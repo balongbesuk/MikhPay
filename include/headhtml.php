@@ -39,6 +39,8 @@ error_reporting(0);
 		<link rel="icon" href="./img/favicon.png" />
 		<!-- jQuery -->
 		<script src="js/jquery.min.js"></script>
+		<!-- Token CSRF untuk aksi POST via postpage() (js/mikhmon.js) -->
+		<script>window.MIKHPAY_CSRF_TOKEN = <?= json_encode(function_exists('csrf_token') ? csrf_token() : '') ?>;</script>
 		<!-- pace -->
 		<link href="css/pace.<?= $theme; ?>.css" rel="stylesheet" />
 		<script src="js/pace.min.js"></script>

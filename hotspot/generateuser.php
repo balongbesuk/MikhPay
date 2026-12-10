@@ -518,7 +518,7 @@ if (!isset($_SESSION["mikhmon"])) {
           
           <div class="gen-actions-wrapper" style="margin-bottom: 24px; display: flex; gap: 8px; flex-wrap: wrap;">
             <?php if ($_SESSION['ubp'] != "") {
-              echo "    <a class='btn-modern-action btn-close' href='./?hotspot=users&profile=" . $_SESSION['ubp'] . "&session=" . $session . "'> <i class='fa fa-close'></i> ".$_close."</a>";
+              echo "    <a class='btn-modern-action btn-close' href='./?hotspot=users&profile=" . urlencode($_SESSION['ubp']) . "&session=" . urlencode($session) . "'> <i class='fa fa-close'></i> ".$_close."</a>";
             } elseif ($_SESSION['vcr'] = "active") {
               echo "    <a class='btn-modern-action btn-close' href='./?hotspot=users-by-profile&session=" . $session . "'> <i class='fa fa-close'></i> ".$_close."</a>";
             } else {
@@ -526,7 +526,7 @@ if (!isset($_SESSION["mikhmon"])) {
             }
             ?>
             
-            <a class="btn-modern-action btn-list" title="Open User List by Profile" href="./?hotspot=users&profile=<?php echo ($_SESSION['ubp'] == "") ? "all" : $uprofile; ?>&session=<?= $session; ?>"> <i class="fa fa-users"></i> <?= $_user_list ?></a>
+            <a class="btn-modern-action btn-list" title="Open User List by Profile" href="./?hotspot=users&profile=<?php echo ($_SESSION['ubp'] == "") ? "all" : urlencode($uprofile); ?>&session=<?= urlencode($session); ?>"> <i class="fa fa-users"></i> <?= $_user_list ?></a>
             <button type="submit" name="save" onclick="loader()" class="btn-modern-action btn-submit" title="Generate User"> <i class="fa fa-save"></i> <?= $_generate ?></button>
             <a class="btn-modern-action btn-print" title="Print Default" href="./voucher/print.php?id=<?= $urlprint; ?>&qr=no&session=<?= $session; ?>" target="_blank"> <i class="fa fa-print"></i> <?= $_print ?></a>
             <a class="btn-modern-action btn-qr" title="Print QR" href="./voucher/print.php?id=<?= $urlprint; ?>&qr=yes&session=<?= $session; ?>" target="_blank"> <i class="fa fa-qrcode"></i> <?= $_print_qr ?></a>

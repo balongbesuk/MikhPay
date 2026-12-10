@@ -281,6 +281,18 @@ if (isset($_GET['claim_order']) && !empty(trim($_GET['claim_order']))) {
     }
     if (file_exists($filepath)) {
         $trans = readTransactionFile($filepath);
+        // Cek kepemilikan (pola yang sama seperti check_order): order hanya
+        // bisa diklaim oleh sesi/perangkat yang membuatnya, atau oleh admin.
+        // Tanpa ini, siapa pun yang menebak Order ID bisa mengambil voucher lunas.
+        $isOwner = !$trans
+            || empty($trans['session_id'])
+            || $trans['session_id'] === session_id()
+            || (!empty($client_mac) && !empty($trans['client_mac']) && $trans['client_mac'] === $client_mac)
+            || isset($_SESSION['mikhmon']);
+        if (!$isOwner) {
+            $error_msg = "Order ID ini tidak dapat diklaim dari perangkat/sesi ini. Silakan klaim dari perangkat yang sama saat membeli, atau hubungi Admin.";
+            $trans = null;
+        }
         // Jika masih pending dan auto-sync GoPay aktif, picu pengecekan langsung ke GoBiz
         if ($trans && isset($trans['status']) && $trans['status'] === 'pending') {
             $orderCreated = isset($trans['created_at']) ? (int)$trans['created_at'] : 0;
@@ -553,7 +565,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy_profile'])) {
                         $validity = isset($exploded[3]) ? $exploded[3] : '';
 
                         // Generate Order ID unik dengan suffix acak agar tidak bisa ditebak
-                        $rand_suffix = strtoupper(bin2hex(random_bytes(3)));
+                        $rand_suffix = strtoupper(bin2hex(random_bytes(8)));
                         $snap_order_id = "MK-" . preg_replace('/[^a-zA-Z0-9]/', '', $selected_session) . "-" . preg_replace('/[^a-zA-Z0-9]/', '', $profile_to_buy) . "-" . time() . "-" . $rand_suffix;
                         
                         if ($qris_mode && !empty($qris_static_string)) {

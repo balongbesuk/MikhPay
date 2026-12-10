@@ -75,7 +75,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 	$uriprocess = "'./?remove-cookie=" . $id . "&session=" . $session . "'";
 
 	echo "<tr>";
-	echo "<td style='text-align:center;'><span class='pointer'  title='Remove " . $user . "' onclick=loadpage(".$uriprocess.")><i class='fa fa-minus-square text-danger'></i></span></td>";
+	echo "<td style='text-align:center;'><span class='pointer'  title='Remove " . $user . "' onclick=postpage(".$uriprocess.")><i class='fa fa-minus-square text-danger'></i></span></td>";
 	echo "<td>" . $user . "</td>";
 	echo "<td>" . $maca . "</td>";
 	echo "<td>" . $domain . "</td>";

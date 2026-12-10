@@ -621,7 +621,7 @@ function randN($length) {
 	$result = "";
 	for($i=1;$i<=$length;$i++)
 	{
-		$randChar = rand(0,$charCount-1);
+		$randChar = random_int(0,$charCount-1);
 		$result .= $charArray[$randChar];
 	}
 	return $result;
@@ -634,7 +634,7 @@ function randUC($length) {
 	$result = "";
 	for($i=1;$i<=$length;$i++)
 	{
-		$randChar = rand(0,$charCount-1);
+		$randChar = random_int(0,$charCount-1);
 		$result .= $charArray[$randChar];
 	}
 	return $result;
@@ -646,7 +646,7 @@ function randLC($length) {
 	$result = "";
 	for($i=1;$i<=$length;$i++)
 	{
-		$randChar = rand(0,$charCount-1);
+		$randChar = random_int(0,$charCount-1);
 		$result .= $charArray[$randChar];
 	}
 	return $result;
@@ -659,7 +659,7 @@ function randULC($length) {
 	$result = "";
 	for($i=1;$i<=$length;$i++)
 	{
-		$randChar = rand(0,$charCount-1);
+		$randChar = random_int(0,$charCount-1);
 		$result .= $charArray[$randChar];
 	}
 	return $result;
@@ -672,7 +672,7 @@ function randNLC($length) {
 	$result = "";
 	for($i=1;$i<=$length;$i++)
 	{
-		$randChar = rand(0,$charCount-1);
+		$randChar = random_int(0,$charCount-1);
 		$result .= $charArray[$randChar];
 	}
 	return $result;
@@ -685,7 +685,7 @@ function randNUC($length) {
 	$result = "";
 	for($i=1;$i<=$length;$i++)
 	{
-		$randChar = rand(0,$charCount-1);
+		$randChar = random_int(0,$charCount-1);
 		$result .= $charArray[$randChar];
 	}
 	return $result;
@@ -698,7 +698,7 @@ function randNULC($length) {
 	$result = "";
 	for($i=1;$i<=$length;$i++)
 	{
-		$randChar = rand(0,$charCount-1);
+		$randChar = random_int(0,$charCount-1);
 		$result .= $charArray[$randChar];
 	}
 	return $result;

@@ -60,7 +60,7 @@ class Database {
             return;
         }
 
-        @chmod($this->dbFile, 0666);
+        @chmod($this->dbFile, 0600);
         $fp = @fopen($this->dbFile, 'rb');
         if ($fp) {
             $locked = flock($fp, LOCK_SH);
@@ -86,7 +86,7 @@ class Database {
      * Menyimpan seluruh data ke file PHP/JSON dengan penguncian berkas (exclusive lock)
      */
     public function saveAll($mutator = null) {
-        @chmod($this->dbFile, 0666);
+        @chmod($this->dbFile, 0600);
         $fp = @fopen($this->dbFile, 'c+b');
         if ($fp) {
             $locked = flock($fp, LOCK_EX);

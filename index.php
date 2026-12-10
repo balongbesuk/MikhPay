@@ -137,6 +137,28 @@ if (!isset($_SESSION["mikhmon"]) || $is_portal_request) {
   $pageppp = array('secrets','profiles','active',);
   $pagereport = array('userlog','selling');
 
+  // Aksi ubah-state (hapus/aktifkan/nonaktifkan/reset) hanya boleh lewat POST
+  // dengan token CSRF yang valid — tautan GET biasa tidak lagi dieksekusi.
+  // Semua tombol hapus di panel admin memakai postpage() (js/mikhmon.js)
+  // yang mengirim token CSRF via POST. Ini menutup CSRF pada seluruh aksi
+  // destruktif di satu titik, apa pun jalur pemanggilannya.
+  include_once('./include/csrf.php');
+  $isStateChanging = $removeuseractive != "" || $removehost != "" || $removecookie != ""
+    || $removeipbinding != "" || $removehotspotuser != "" || $removehotspotusers != ""
+    || $removeuserprofile != "" || $resethotspotuser != "" || $removehotspotuserbycomment != ""
+    || $removeexpiredhotspotuser != "" || $enablehotspotuser != "" || $disablehotspotuser != ""
+    || $enableipbinding != "" || $disableipbinding != "" || $enablesch != "" || $disablesch != ""
+    || $removesch != "" || $enablesecr != "" || $disablesecr != "" || $removesecr != ""
+    || $removepprofile != "" || $removepactive != "" || $removereport != "" || $macbinding != "";
+  if ($isStateChanging) {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+      http_response_code(403);
+      echo 'Aksi ini hanya dapat dilakukan melalui panel admin (POST).';
+      exit;
+    }
+    csrf_verify();
+  }
+
   include_once('./include/headhtml.php');
 
   include_once('./include/menu.php');

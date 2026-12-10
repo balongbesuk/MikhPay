@@ -410,7 +410,7 @@ if (!isset($_SESSION["mikhmon"])) {
           <!-- Form Footer Actions -->
           <div class="form-actions-footer">
             <?php if ($_SESSION['ubp'] != "") {
-              echo "<a class='btn-modern-secondary' href='./?hotspot=users&profile=" . $_SESSION['ubp'] . "&session=" . $session . "'><i class='fa fa-close'></i> Batal</a>";
+              echo "<a class='btn-modern-secondary' href='./?hotspot=users&profile=" . urlencode($_SESSION['ubp']) . "&session=" . urlencode($session) . "'><i class='fa fa-close'></i> Batal</a>";
             } else {
               echo "<a class='btn-modern-secondary' href='./?hotspot=users&profile=all&session=" . $session . "'><i class='fa fa-close'></i> Batal</a>";
             }

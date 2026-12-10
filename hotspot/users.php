@@ -244,9 +244,9 @@ if (!isset($_SESSION["mikhmon"])) {
  
     <div class="filter-actions-group">
       <?php if ($comm != "") { ?>
-        <button class="btn-modern-filter-action btn-danger" onclick="if(confirm('Are you sure to delete username by comment (<?= addslashes($comm); ?>)?')){loadpage('./?remove-hotspot-user-by-comment=<?= urlencode($comm); ?>&session=<?= $session; ?>');loader();}else{}" title="Remove user by comment <?= htmlspecialchars($comm, ENT_QUOTES); ?>"><i class="fa fa-trash"></i> <?= $_by_comment ?></button>
+        <button class="btn-modern-filter-action btn-danger" onclick="if(confirm('Are you sure to delete username by comment (<?= addslashes($comm); ?>)?')){postpage('./?remove-hotspot-user-by-comment=<?= urlencode($comm); ?>&session=<?= $session; ?>');loader();}else{}" title="Remove user by comment <?= htmlspecialchars($comm, ENT_QUOTES); ?>"><i class="fa fa-trash"></i> <?= $_by_comment ?></button>
       <?php } else if ($exp == "1") { ?>
-        <button class="btn-modern-filter-action btn-danger" onclick="if(confirm('Are you sure to delete users?')){loadpage('./?remove-hotspot-user-expired=1&session=<?= $session; ?>');loader();}else{}" title="Remove user expired"><i class="fa fa-trash"></i> Expired Users</button>
+        <button class="btn-modern-filter-action btn-danger" onclick="if(confirm('Are you sure to delete users?')){postpage('./?remove-hotspot-user-expired=1&session=<?= $session; ?>');loader();}else{}" title="Remove user expired"><i class="fa fa-trash"></i> Expired Users</button>
       <?php } ?>
 
       <script>
@@ -329,14 +329,14 @@ for ($i = 0; $i < $TotalReg; $i++) {
 
   echo "<tr>";
   ?>
-  <td style='text-align:center;'>  <i class='fa fa-minus-square text-danger pointer' onclick="if(confirm('Are you sure to delete username (<?= $js_uname; ?>)?')){loadpage('./?remove-hotspot-user=<?= $uid; ?>&session=<?= $session; ?>')}else{}" title='Remove <?= $s_uname; ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
+  <td style='text-align:center;'>  <i class='fa fa-minus-square text-danger pointer' onclick="if(confirm('Are you sure to delete username (<?= $js_uname; ?>)?')){postpage('./?remove-hotspot-user=<?= $uid; ?>&session=<?= $session; ?>')}else{}" title='Remove <?= $s_uname; ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
   <?php
   if ($udisabled == "true") {
     $uriprocess = "'./?enable-hotspot-user=" . $uid . "&session=" . $session."'";
-    echo '<span class="text-warning pointer" title="Enable User ' . $s_uname . '"  onclick="loadpage('.$uriprocess.')"><i class="fa fa-lock "></i></span></td>';
+    echo '<span class="text-warning pointer" title="Enable User ' . $s_uname . '"  onclick="postpage('.$uriprocess.')"><i class="fa fa-lock "></i></span></td>';
   } else {
     $uriprocess = "'./?disable-hotspot-user=" . $uid . "&session=" . $session."'";
-    echo '<span class="pointer" title="Disable User ' . $s_uname . '"  onclick="loadpage('.$uriprocess.')"><i class="fa fa-unlock "></i></span></td>';
+    echo '<span class="pointer" title="Disable User ' . $s_uname . '"  onclick="postpage('.$uriprocess.')"><i class="fa fa-unlock "></i></span></td>';
   }
   echo "<td>" . $s_userver . "</td>";
   if ($uname == $upass) {

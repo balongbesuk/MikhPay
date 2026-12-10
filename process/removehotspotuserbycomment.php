@@ -55,9 +55,9 @@ if (is_array($getuser)) {
 }
 
 if ($_SESSION['ubp'] != "") {
-  echo "<script>window.location='./?hotspot=users&profile=" . $_SESSION['ubp'] . "&session=" . $session . "'</script>";
+  echo "<script>window.location='./?hotspot=users&profile=" . urlencode($_SESSION['ubp']) . "&session=" . urlencode($session) . "'</script>";
 } else {
-  echo "<script>window.location='./?hotspot=users&profile=all&session=" . $session . "'</script>";
+  echo "<script>window.location='./?hotspot=users&profile=all&session=" . urlencode($session) . "'</script>";
 }
 
 ?>

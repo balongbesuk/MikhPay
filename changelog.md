@@ -2,6 +2,17 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.2] - 2026-12-10
+
+### Diperbaiki (Keamanan)
+- **Updater 1-Klik (`process/admin_system_update.php`)**: nyalakan verifikasi SSL (`CURLOPT_SSL_VERIFYPEER => true`, `CURLOPT_SSL_VERIFYHOST => 2`) saat mengunduh dari GitHub, dan tolak entri ZIP berisi `..` atau path absolut sebelum ekstraksi (cegah Zip Slip / RCE via MITM).
+- **Kunci Enkripsi Default (`include/env_config.php`, `settings/settings.php`)**: `ENCRYPTION_KEY` yang masih `"128"` atau placeholder kini ditandai tidak aman — penyimpanan password router baru DITOLAK sampai kunci acak diatur di `.env.php`, disertai peringatan keras di panel admin dan log audit.
+- **Aksi Destruktif Admin Jadi POST + CSRF (`index.php`, `admin.php`, `js/mikhmon.js`, `include/headhtml.php`)**: semua aksi hapus/aktifkan/nonaktifkan/reset kini wajib POST dengan token CSRF (helper baru `postpage()`); request GET ke aksi tersebut ditolak 403. Nilai `profile`/`comment` yang di-echo ke redirect JavaScript kini di-`urlencode()` (cegah XSS).
+- **Order ID (`frontpage.php`)**: entropi suffix naik dari `random_bytes(3)` (24 bit) menjadi `random_bytes(8)` (64 bit), dan `claim_order` kini memeriksa kepemilikan seperti `check_order` (session_id / MAC / admin) — voucher lunas tidak bisa lagi diklaim hanya dengan menebak Order ID.
+- **Perbandingan Token Waktu-Konstan (`include/env_config.php`, `api.php`, `qris_verify.php`, `process/cron_qris.php`, `process/gopay_sync.php`)**: helper baru `verifySecret()` berbasis `hash_equals()` menggantikan perbandingan `===` untuk API key dan token QRIS.
+- **Kode Voucher (`lib/routeros_api.class.php`)**: ketujuh generator kode voucher (`randN`, `randUC`, `randLC`, `randULC`, `randNLC`, `randNUC`, `randNULC`) kini memakai `random_int()` (CSPRNG) menggantikan `rand()`.
+- **Izin File Database (`src/Database.php`)**: `data/database.php` kini dibuat dengan `chmod 0600` (sebelumnya `0666` world-writable yang ditulis ulang aplikasi di setiap request).
+
 ### [MikhPay v3.2.1] - 2026-11-29
 
 ### Ditambahkan & Ditingkatkan

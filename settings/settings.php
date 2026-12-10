@@ -42,7 +42,19 @@ if (!isset($_SESSION["mikhmon"])) {
     $livereport = 'disable';
   }
 
-  if (isset($_POST['save'])) {
+  // Kunci enkripsi default/placeholder: tolak penyimpanan password router baru.
+  // Password yang dienkripsi dengan kunci yang diketahui publik praktis tidak
+  // terenkripsi. Atur ENCRYPTION_KEY acak di .env.php terlebih dahulu.
+  // (Flag $encryption_key_insecure didefinisikan di include/env_config.php.)
+  $settings_save_blocked = !empty($GLOBALS['encryption_key_insecure']);
+  if (isset($_POST['save']) && $settings_save_blocked) {
+    include_once(__DIR__ . '/../include/csrf.php');
+    csrf_verify();
+    writeAppLog('SECURITY_WARNING', 'Penyimpanan password router ditolak: ENCRYPTION_KEY masih memakai nilai default/placeholder yang diketahui publik. Atur kunci acak di .env.php terlebih dahulu.');
+    $settings_error = 'Password router TIDAK disimpan: kunci enkripsi (ENCRYPTION_KEY) masih memakai nilai default/placeholder yang diketahui publik. Atur kunci acak (minimal 32 karakter) di file .env.php, lalu simpan ulang.';
+  }
+
+  if (isset($_POST['save']) && !$settings_save_blocked) {
     include_once(__DIR__ . '/../include/csrf.php');
     csrf_verify();
 
@@ -301,6 +313,12 @@ if (!isset($_SESSION["mikhmon"])) {
 
 <form autocomplete="off" method="post" action="" name="settings">  
 <?= function_exists('csrf_field') ? csrf_field() : '' ?>
+<?php if (!empty($GLOBALS['encryption_key_insecure'])): ?>
+<div class="alert alert-danger" style="margin: 0 0 16px 0;"><i class="fa fa-warning"></i> <strong>Peringatan keamanan:</strong> kunci enkripsi <code>ENCRYPTION_KEY</code> masih memakai nilai default/placeholder yang diketahui publik. Password router yang disimpan dengan kunci ini dapat didekripsi siapa pun. Atur kunci acak (minimal 32 karakter) di file <code>.env.php</code> sebelum menyimpan password router.</div>
+<?php endif; ?>
+<?php if (!empty($settings_error)): ?>
+<div class="alert alert-danger" style="margin: 0 0 16px 0;"><?= htmlspecialchars($settings_error, ENT_QUOTES, 'UTF-8') ?></div>
+<?php endif; ?>
 <div class="row">
 	<div class="col-12">
   		<div class="card" style="box-shadow: var(--shadow-card); border-radius: var(--radius); border: 1px solid var(--border-color);">

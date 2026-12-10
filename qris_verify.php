@@ -45,8 +45,8 @@ if (strpos($contentType, 'application/json') !== false) {
     }
 }
 
-// Validasi Token
-if (empty($qris_secret_token) || $token !== $qris_secret_token) {
+// Validasi Token (perbandingan waktu-konstan via verifySecret() — anti timing attack)
+if (!verifySecret($token, $qris_secret_token)) {
     http_response_code(403);
     echo json_encode(['status' => 'error', 'message' => 'Token tidak valid.']);
     exit;

@@ -13,7 +13,7 @@ if (php_sapi_name() !== 'cli') {
     $headers = function_exists('getallheaders') ? getallheaders() : [];
     $apiKey = isset($headers['X-API-Key']) ? $headers['X-API-Key'] : (isset($headers['x-api-key']) ? $headers['x-api-key'] : (isset($_GET['api_key']) ? $_GET['api_key'] : ''));
     
-    if (empty($mikhmon_api_key) || $apiKey !== $mikhmon_api_key) {
+    if (!verifySecret($apiKey, $mikhmon_api_key)) {
         http_response_code(403);
         echo json_encode(['status' => 'error', 'message' => 'Forbidden. Invalid API Key.']);
         exit;

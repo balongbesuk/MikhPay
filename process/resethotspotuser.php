@@ -40,6 +40,6 @@ $API->comm("/system/scheduler/remove", array(
 	".id" => "$removesch",
 ));
 
-echo "<script>window.location='./?hotspot-user=" . $resethotspotuser . "&session=" . $session . "'</script>";
+echo "<script>window.location='./?hotspot-user=" . urlencode($resethotspotuser) . "&session=" . urlencode($session) . "'</script>";
 
 ?>

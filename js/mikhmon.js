@@ -96,6 +96,15 @@ function loadpage(e) {
   $("#temp").load(e);
 }
 
+// Seperti loadpage(), tapi memakai POST + token CSRF (untuk aksi destruktif:
+// hapus/aktifkan/nonaktifkan/reset). jQuery .load(url, dataObj) memakai POST
+// bila argumen kedua berupa objek. Token diisi dari window.MIKHPAY_CSRF_TOKEN
+// (include/headhtml.php). Tanpa token yang valid, index.php/admin.php
+// menolak aksi dengan 403.
+function postpage(e) {
+  $("#temp").load(e, {_csrf_token: window.MIKHPAY_CSRF_TOKEN || ''});
+}
+
 function sortTable(e, t, n) {
   var l, o = e.tBodies[0],
       i = Array.prototype.slice.call(o.rows, 0);

@@ -319,7 +319,7 @@ if (!isset($_SESSION["mikhmon"])) {
                   <div class="session-card-footer">
                     <span class="connect pointer action-btn btn-open" id="<?= $s_val; ?>"><i class="fa fa-external-link"></i> <?= $_open ?></span>
                     <a class="action-btn btn-edit" href="./admin.php?id=settings&session=<?= $u_val; ?>"><i class="fa fa-edit"></i> <?= $_edit ?></a>
-                    <a class="action-btn btn-delete" href="javascript:void(0)" onclick="if(confirm('Are you sure to delete data <?= $s_val; ?>?')){loadpage('./admin.php?id=remove-session&session=<?= $u_val; ?>')}"><i class="fa fa-remove"></i> <?= $_delete ?></a>
+                    <a class="action-btn btn-delete" href="javascript:void(0)" onclick="if(confirm('Are you sure to delete data <?= $s_val; ?>?')){postpage('./admin.php?id=remove-session&session=<?= $u_val; ?>')}"><i class="fa fa-remove"></i> <?= $_delete ?></a>
                   </div>
                 </div>
               <?php

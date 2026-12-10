@@ -336,6 +336,7 @@ if ($id == "login" || substr($url, -1) == "p") {
 } elseif ($id == "shutdown"  && !empty($session)) {
   include_once('./process/shutdown.php');
 } elseif ($id == "remove-session" && $session != "") {
+  csrf_verify();
   include_once('./include/menu.php');
   $dbSessions = new \App\Models\RouterSession();
   $dbSessions->delete($session);
@@ -357,6 +358,7 @@ if ($id == "login" || substr($url, -1) == "p") {
     window.location='./admin.php?id=login';
   </script>";
 } elseif ($id == "remove-logo" && $logo != ""  && !empty($session)) {
+  csrf_verify();
   include_once('./include/menu.php');
   $safeLogo = basename($logo);
   $remlogo = "./img/" . $safeLogo;

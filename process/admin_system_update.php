@@ -39,8 +39,8 @@ function fetchRemoteUrl($url, $timeout = 15) {
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_TIMEOUT => $timeout,
-        CURLOPT_SSL_VERIFYPEER => false,
-        CURLOPT_SSL_VERIFYHOST => false,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_USERAGENT => 'MikhPay-Updater/' . (defined('MIKHPAY_VERSION') ? MIKHPAY_VERSION : '3.2')
     ]);
     $res = curl_exec($ch);
@@ -183,6 +183,32 @@ if ($action === 'apply') {
                             // Hilangkan folder root pembungkus dari GitHub zip (MikhPay-main/)
                             $relName = preg_replace('/^[^\/]+\//', '', $name);
                             if (empty($relName)) continue;
+
+                            // Tolak entri ZIP berbahaya (Zip Slip): path absolut atau
+                            // mengandung ".." yang bisa menulis ke luar web root.
+                            if ($relName[0] === '/' || strpos($relName, '..') !== false) {
+                                $outputLog[] = "Entri ZIP berbahaya ditolak: " . $relName;
+                                continue;
+                            }
+                            // Pertahanan berlapis: pastikan target tetap di dalam web root.
+                            $targetDir = realpath(dirname($rootDir . '/' . $relName));
+                            if ($targetDir === false) {
+                                // Direktori belum ada: validasi tiap segmen path hasil normalisasi.
+                                $parts = explode('/', str_replace('\\', '/', $relName));
+                                $depth = 0;
+                                $isSafe = true;
+                                foreach ($parts as $part) {
+                                    if ($part === '..') { $depth--; } elseif ($part !== '' && $part !== '.') { $depth++; }
+                                    if ($depth < 0) { $isSafe = false; break; }
+                                }
+                                if (!$isSafe) {
+                                    $outputLog[] = "Entri ZIP berbahaya ditolak: " . $relName;
+                                    continue;
+                                }
+                            } elseif ($targetDir !== $rootDir && strpos($targetDir, $rootDir . '/') !== 0) {
+                                $outputLog[] = "Entri ZIP berbahaya ditolak: " . $relName;
+                                continue;
+                            }
 
                             // Lewati folder/file terlindungi
                             $skip = false;

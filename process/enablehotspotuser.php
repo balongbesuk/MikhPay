@@ -24,11 +24,11 @@ $API->comm("/ip/hotspot/user/set", array(
 	"disabled" => "no",
 ));
 if ($_SESSION['ubp'] != "") {
-	echo "<script>window.location='./?hotspot=users&profile=" . $_SESSION['ubp'] . "&session=" . $session . "'</script>";
+	echo "<script>window.location='./?hotspot=users&profile=" . urlencode($_SESSION['ubp']) . "&session=" . urlencode($session) . "'</script>";
 } elseif ($_SESSION['ubc'] != "") {
-	echo "<script>window.location='./?hotspot=users&comment=" . $_SESSION['ubc'] . "&session=" . $session . "'</script>";
+	echo "<script>window.location='./?hotspot=users&comment=" . urlencode($_SESSION['ubc']) . "&session=" . urlencode($session) . "'</script>";
 } else {
-	echo "<script>window.location='./?hotspot=users&profile=all&session=" . $session . "'</script>";
+	echo "<script>window.location='./?hotspot=users&profile=all&session=" . urlencode($session) . "'</script>";
 }
 
 

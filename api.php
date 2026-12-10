@@ -109,8 +109,9 @@ $apiKey = isset($headers['X-API-Key'])
 $apiKey = trim((string)$apiKey);
 
 // Validasi: Terima MIKHMON_API_KEY atau QRIS_SECRET_TOKEN
-$isValidApiKey = (!empty($mikhmon_api_key) && $apiKey === $mikhmon_api_key) 
-    || (!empty($qris_secret_token) && $apiKey === $qris_secret_token);
+// (perbandingan waktu-konstan via verifySecret() — anti timing attack)
+$isValidApiKey = verifySecret($apiKey, $mikhmon_api_key)
+    || verifySecret($apiKey, $qris_secret_token);
 
 if (!$isValidApiKey) {
     http_response_code(401);

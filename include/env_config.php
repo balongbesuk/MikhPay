@@ -228,6 +228,28 @@ $ws_scheme = mikhmonEnv('WS_SCHEME', "");
 
 $encryption_key = mikhmonEnv('ENCRYPTION_KEY', "128");
 
+// Kunci enkripsi default/placeholder diketahui publik — password router yang
+// disimpan dengan kunci ini praktis tidak terenkripsi. Jangan ubah logika
+// enkripsi/dekripsi yang sudah berjalan (data lama tetap harus bisa dibaca),
+// tapi tandai agar penyimpanan password router BARU ditolak sampai kunci
+// diganti dengan nilai acak (lihat settings/settings.php).
+$encryption_key_insecure = ($encryption_key === '' || $encryption_key === '128'
+    || in_array($encryption_key, ['mikhmon_secure_key_placeholder', 'ganti_dengan_kunci_enkripsi_unik_anda'], true));
+
+/**
+ * Perbandingan rahasia dalam waktu konstan (anti timing attack).
+ * Dipakai untuk API key dan token QRIS. Mengembalikan false bila salah
+ * satu sisi kosong — hash_equals() melempar ValueError untuk string kosong.
+ */
+if (!function_exists('verifySecret')) {
+    function verifySecret($input, $expected) {
+        if (!is_string($input) || !is_string($expected) || $input === '' || $expected === '') {
+            return false;
+        }
+        return hash_equals($expected, $input);
+    }
+}
+
 /**
  * Membaca data transaksi dengan aman (mendukung enkapsulasi PHP pelindung)
  */
