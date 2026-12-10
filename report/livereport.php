@@ -108,7 +108,7 @@ include('../lang/'.$langid.'.php');
 }
 ?>
             <div id="r_4_inner" style="height: 100%;">
-              <div class="box bmh-75 box-bordered" style="height: 100%;">
+              <div class="box bmh-75 box-bordered mp-card" style="height: 100%;">
                 <div class="box-group">
                   <div class="box-group-icon icon-emerald"><i class="fa fa-money"></i></div>
                   <div class="box-group-area" style="width: 100%;">

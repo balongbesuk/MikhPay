@@ -103,564 +103,6 @@ if (!isset($_SESSION["mikhmon"])) {
 }
 ?>
     
-<style>
-/* ═══════════════════════════════════════════════════════════════
-   MIKHTRANS DASHBOARD — FRESH DARK MODERN DESIGN
-   ═══════════════════════════════════════════════════════════════ */
-
-#reloadHome {
-    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif !important;
-}
-
-/* ─── Welcome Banner ─── */
-.dash-welcome {
-    background: var(--welcome-bg) !important;
-    border-radius: 24px;
-    padding: 36px 40px;
-    margin-bottom: 28px;
-    position: relative;
-    overflow: hidden;
-    border: none !important;
-    box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.25) !important;
-}
-.dash-welcome::before {
-    content: '';
-    position: absolute;
-    top: -80px;
-    right: -80px;
-    width: 320px;
-    height: 320px;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.25) 0%, transparent 70%);
-    border-radius: 50%;
-    pointer-events: none;
-}
-.dash-welcome::after {
-    content: '';
-    position: absolute;
-    bottom: -100px;
-    left: -60px;
-    width: 360px;
-    height: 360px;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
-    border-radius: 50%;
-    pointer-events: none;
-}
-.dash-welcome-content {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-}
-.dash-welcome h2 {
-    font-size: 28px;
-    font-weight: 800;
-    color: #ffffff !important;
-    margin: 8px 0 16px 0;
-    letter-spacing: -0.5px;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
-}
-.dash-welcome p {
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.65);
-    margin: 0;
-    font-weight: 500;
-}
-.dash-welcome-tag {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.8) !important;
-}
-.sync-status.connected {
-    background: rgba(16, 185, 129, 0.22) !important;
-    color: #a7f3d0 !important;
-    border: 1px solid rgba(16, 185, 129, 0.35) !important;
-    padding: 4px 14px !important;
-    border-radius: 30px !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-}
-.sync-status.offline {
-    background: rgba(239, 68, 68, 0.22) !important;
-    color: #fca5a5 !important;
-    border: 1px solid rgba(239, 68, 68, 0.35) !important;
-    padding: 4px 14px !important;
-    border-radius: 30px !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-}
-.sync-status.syncing {
-    background: rgba(245, 158, 11, 0.22) !important;
-    color: #fde68a !important;
-    border: 1px solid rgba(245, 158, 11, 0.35) !important;
-    padding: 4px 14px !important;
-    border-radius: 30px !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-}
-.status-dot {
-    width: 7px; height: 7px; border-radius: 50%; display: inline-block;
-}
-.status-dot.connected {
-    background: #10B981 !important;
-    box-shadow: 0 0 8px #10B981 !important;
-}
-.status-dot.offline {
-    background: #EF4444 !important;
-    box-shadow: 0 0 8px #EF4444 !important;
-}
-.status-dot.syncing {
-    background: #F59E0B !important;
-    box-shadow: 0 0 8px #F59E0B !important;
-}
-.dash-welcome-badges {
-    display: flex;
-    gap: 14px;
-    flex-wrap: wrap;
-}
-.welcome-badge {
-    background: rgba(255, 255, 255, 0.12) !important;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    color: #ffffff !important;
-    padding: 10px 18px !important;
-    border-radius: 14px !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
-.welcome-badge:hover {
-    background: rgba(255, 255, 255, 0.2) !important;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-}
-.dash-welcome-time {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: right;
-}
-.dash-welcome-time .time-big {
-    font-size: 40px;
-    font-weight: 800;
-    color: #ffffff;
-    letter-spacing: -1px;
-    line-height: 1;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-}
-.dash-welcome-time .time-date {
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.65);
-    font-weight: 600;
-    margin-top: 8px;
-}
-
-/* ─── System Resource Cards (r_1) ─── */
-#r_1 {
-    display: contents !important;
-}
-#r_1 > .col-4,
-#r_1 > .col-3,
-.row > .col-4,
-.row > .col-3 {
-    display: flex !important;
-    flex-direction: column !important;
-}
-#r_1 .box.box-bordered {
-    background: var(--bg-card) !important;
-    border: 1px solid var(--border-color) !important;
-    border-radius: 20px !important;
-    padding: 28px !important;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    box-sizing: border-box;
-    height: 100% !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
-    flex: 1 !important;
-}
-#r_1 .box.box-bordered:hover {
-    border-color: var(--border-hover) !important;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08) !important;
-    transform: translateY(-3px);
-}
-
-#r_1 .box-group {
-    display: flex !important;
-    align-items: flex-start !important;
-    gap: 18px !important;
-    height: 100% !important;
-}
-
-#r_1 .box-group-icon {
-    font-size: 20px !important;
-    width: 52px !important;
-    height: 52px !important;
-    border-radius: 16px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    flex-shrink: 0 !important;
-    margin: 0 !important;
-    float: none !important;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-}
-#r_1 .box.box-bordered:hover .box-group-icon {
-    transform: scale(1.08);
-}
-.icon-indigo { background: rgba(60, 80, 224, 0.12) !important; color: var(--primary) !important; }
-.icon-cyan { background: rgba(16, 185, 129, 0.12) !important; color: #10b981 !important; }
-.icon-violet { background: rgba(245, 158, 11, 0.12) !important; color: #f59e0b !important; }
-.icon-emerald { background: rgba(16, 185, 129, 0.12) !important; color: #10b981 !important; }
-
-#r_1 .box-group-area {
-    flex: 1;
-    float: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    text-align: left !important;
-}
-
-.stat-title {
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    color: var(--text-muted) !important;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 8px;
-}
-.stat-main-val {
-    font-size: 22px !important;
-    font-weight: 800 !important;
-    color: var(--text-bright) !important;
-    margin-bottom: 3px;
-    letter-spacing: -0.5px;
-    line-height: 1.2;
-}
-.stat-sub-val {
-    font-size: 11px !important;
-    color: var(--text-muted) !important;
-    font-weight: 500;
-}
-
-/* ─── Progress Bars (CPU/Memory) ─── */
-.sys-metric { display: flex; flex-direction: column; width: 100%; }
-.metric-info {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 12px;
-    color: var(--text-main);
-    margin-bottom: 6px;
-    font-weight: 600;
-}
-.metric-bar {
-    width: 100%;
-    height: 7px;
-    background: var(--border-color);
-    border-radius: 10px;
-    overflow: hidden;
-}
-.metric-bar-fill {
-    height: 100%;
-    border-radius: 10px;
-    background: linear-gradient(90deg, var(--primary), var(--primary));
-    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-}
-.metric-bar-fill.bg-emerald {
-    background: linear-gradient(90deg, #10b981, #34d399);
-}
-.metric-bar-fill.bg-amber {
-    background: linear-gradient(90deg, #f59e0b, #fbbf24);
-}
-
-/* ─── Hotspot Overview Panel (r_2) ─── */
-.card-hotspot-panel {
-    background: var(--bg-card) !important;
-    border: 1px solid var(--border-color) !important;
-    border-radius: var(--radius) !important;
-    box-shadow: var(--shadow-card) !important;
-    margin-bottom: 24px !important;
-    overflow: hidden !important;
-}
-.card-hotspot-panel .card-header {
-    background: transparent !important;
-    border-bottom: 1px solid var(--border-color) !important;
-    padding: 18px 24px !important;
-}
-.card-hotspot-panel .card-header h3 {
-    font-size: 15px !important;
-    font-weight: 700 !important;
-    color: var(--text-main) !important;
-    margin: 0 !important;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-.card-hotspot-panel .card-body {
-    padding: 20px 24px !important;
-}
-
-/* Action cards inside hotspot panel */
-#r_2 .box {
-    border-radius: var(--radius) !important;
-    padding: 24px 14px !important;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    border: 1px solid transparent !important;
-    overflow: hidden;
-    height: auto !important;
-    box-sizing: border-box;
-    text-align: center;
-    margin: 4px !important;
-}
-#r_2 .box:hover {
-    transform: translateY(-3px);
-}
-#r_2 .box a { text-decoration: none !important; }
-
-.bg-blue-modern { background: rgba(14, 165, 233, 0.08) !important; border-color: rgba(14, 165, 233, 0.12) !important; }
-.bg-blue-modern:hover { background: rgba(14, 165, 233, 0.14) !important; box-shadow: 0 8px 24px rgba(14, 165, 233, 0.12); }
-.bg-blue-modern .action-card-icon { background: rgba(14, 165, 233, 0.15) !important; color: #38bdf8 !important; }
-.bg-blue-modern .action-card-val { color: #38bdf8 !important; }
-
-.bg-green-modern { background: rgba(16, 185, 129, 0.08) !important; border-color: rgba(16, 185, 129, 0.12) !important; }
-.bg-green-modern:hover { background: rgba(16, 185, 129, 0.14) !important; box-shadow: 0 8px 24px rgba(16, 185, 129, 0.12); }
-.bg-green-modern .action-card-icon { background: rgba(16, 185, 129, 0.15) !important; color: #34d399 !important; }
-.bg-green-modern .action-card-val { color: #34d399 !important; }
-
-.bg-yellow-modern { background: rgba(245, 158, 11, 0.08) !important; border-color: rgba(245, 158, 11, 0.12) !important; }
-.bg-yellow-modern:hover { background: rgba(245, 158, 11, 0.14) !important; box-shadow: 0 8px 24px rgba(245, 158, 11, 0.12); }
-.bg-yellow-modern .action-card-icon { background: rgba(245, 158, 11, 0.15) !important; color: #fbbf24 !important; }
-.bg-yellow-modern .action-card-val { color: #fbbf24 !important; }
-
-.bg-red-modern { background: rgba(239, 68, 68, 0.08) !important; border-color: rgba(239, 68, 68, 0.12) !important; }
-.bg-red-modern:hover { background: rgba(239, 68, 68, 0.14) !important; box-shadow: 0 8px 24px rgba(239, 68, 68, 0.12); }
-.bg-red-modern .action-card-icon { background: rgba(239, 68, 68, 0.15) !important; color: #f87171 !important; }
-.bg-red-modern .action-card-val { color: #f87171 !important; }
-
-.action-card-icon {
-    width: 44px; height: 44px; border-radius: 12px;
-    display: inline-flex; align-items: center; justify-content: center;
-    font-size: 17px; margin-bottom: 12px;
-}
-.action-card-val {
-    font-size: 26px; font-weight: 800; margin-bottom: 4px;
-    letter-spacing: -0.5px; line-height: 1.2;
-}
-.action-card-label {
-    font-size: 11px; font-weight: 700; color: #6b7280;
-    text-transform: uppercase; letter-spacing: 0.3px;
-}
-
-/* ─── Generic Card & Traffic ─── */
-.card {
-    background: var(--bg-card) !important;
-    border: 1px solid var(--border-color) !important;
-    border-radius: var(--radius) !important;
-    box-shadow: var(--shadow-card) !important;
-    margin-bottom: 24px !important;
-    overflow: hidden;
-}
-.card-header {
-    background: transparent !important;
-    border-bottom: 1px solid var(--border-color) !important;
-    padding: 18px 24px !important;
-}
-.card-header h3 {
-    font-size: 15px !important;
-    font-weight: 700 !important;
-    color: var(--text-main) !important;
-    margin: 0 !important;
-}
-.card-header h3 a {
-    color: var(--primary) !important;
-    font-weight: 700 !important;
-    font-size: 15px !important;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-.card-body { padding: 20px 24px !important; }
-
-/* Traffic chart */
-#trafficMonitor {
-    border-radius: var(--radius) !important; overflow: hidden;
-    background: transparent !important;
-}
-.highcharts-background { fill: transparent !important; }
-.highcharts-plot-background { fill: transparent !important; }
-.highcharts-grid-line { stroke: var(--border-color) !important; }
-.highcharts-axis-line { stroke: var(--border-color) !important; }
-.highcharts-tick { stroke: var(--border-color) !important; }
-.highcharts-title { fill: var(--text-main) !important; font-weight: 700 !important; font-family: inherit !important; font-size: 14px !important; }
-.highcharts-legend-item text { fill: var(--text-muted) !important; }
-.highcharts-axis-labels text { fill: var(--text-muted) !important; }
-.highcharts-tooltip-box { fill: var(--bg-card) !important; stroke: var(--border-color) !important; }
-
-/* ─── Income Card (r_4) ─── */
-#r_4 .box.box-bordered {
-    background: var(--bg-card) !important;
-    border: 1px solid var(--border-color) !important;
-    border-radius: 20px !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
-    padding: 28px !important;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-#r_4 .box.box-bordered:hover {
-    border-color: var(--border-hover) !important;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08) !important;
-    transform: translateY(-3px);
-}
-#r_4 .box-group { display: flex !important; align-items: flex-start !important; gap: 18px !important; }
-#r_4 .box-group-icon {
-    font-size: 20px !important;
-    color: #10b981 !important;
-    background: rgba(16, 185, 129, 0.12) !important;
-    width: 52px !important; height: 52px !important;
-    border-radius: 16px !important;
-    display: flex !important; align-items: center !important; justify-content: center !important;
-    float: none !important; margin: 0 !important; flex-shrink: 0;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-    transition: all 0.3s ease;
-}
-#r_4 .box.box-bordered:hover .box-group-icon {
-    transform: scale(1.08);
-}
-#reloadLreport {
-    font-size: 13px !important; line-height: 1.7 !important; color: var(--text-main) !important;
-}
-
-/* ─── Log Table Styling ─── */
-.card-table-modern {
-    border-collapse: separate !important;
-    background: transparent !important;
-    width: 100% !important;
-}
-.card-table-modern thead { display: none !important; }
-#r_3 .card-table-modern tbody {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 0 !important;
-    padding: 0 !important;
-}
-#r_3 .card-table-modern tr {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    background: transparent !important;
-    border: none !important;
-    border-bottom: 1px solid var(--border-color) !important;
-    border-radius: 0 !important;
-    padding: 10px 4px !important;
-    transition: all 0.2s ease !important;
-    box-shadow: none !important;
-    gap: 14px !important;
-}
-#r_3 .card-table-modern tr:last-child {
-    border-bottom: none !important;
-}
-#r_3 .card-table-modern tr:hover {
-    background: var(--hover-bg) !important;
-}
-#r_3 .card-table-modern td {
-    display: block !important;
-    width: auto !important;
-    border: none !important;
-    padding: 0 !important;
-    background: transparent !important;
-    color: var(--text-main) !important;
-}
-#r_3 .card-table-modern td:first-child {
-    width: auto !important;
-    white-space: nowrap !important;
-    flex-shrink: 0;
-}
-#r_3 .card-table-modern td:nth-child(2) {
-    flex: 1 !important;
-    min-width: 70px !important;
-    text-align: left !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-}
-#r_3 .card-table-modern td:last-child {
-    display: flex !important;
-    justify-content: flex-end !important;
-    align-items: center !important;
-    min-width: 90px !important;
-    text-align: right !important;
-    flex-shrink: 0;
-}
-
-/* Status Indicators */
-.log-status {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.5px !important;
-}
-.log-status i {
-    font-size: 13px !important;
-}
-.log-status.success { color: var(--success) !important; }
-.log-status.danger { color: var(--danger) !important; }
-.log-status.warning { color: var(--warning) !important; }
-.log-status.info { color: var(--info) !important; }
-.log-status.dark { color: var(--text-muted) !important; }
-.log-status.default { color: var(--text-muted) !important; }
-
-/* ─── Animations ─── */
-@keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(16px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-#reloadHome > * {
-    animation: fadeInUp 0.5s ease forwards;
-}
-#reloadHome > *:nth-child(2) { animation-delay: 0.08s; }
-#reloadHome > *:nth-child(3) { animation-delay: 0.15s; }
-
-/* ─── Responsive ─── */
-@media (max-width: 750px) {
-    .dash-welcome { padding: 24px 28px !important; border-radius: 16px !important; }
-    .dash-welcome h2 { font-size: 20px !important; margin-bottom: 12px !important; }
-    .dash-welcome-time .time-big { font-size: 28px; }
-    .dash-welcome-content { flex-direction: column; align-items: flex-start; gap: 16px; }
-    .dash-welcome-time { text-align: left; width: 100%; }
-}
-@media (max-width: 576px) {
-    .dash-welcome-content {
-        flex-direction: column !important;
-        align-items: flex-start !important;
-        gap: 20px !important;
-    }
-    .dash-welcome-time {
-        align-self: flex-end !important;
-    }
-}
-</style>
-
 <div id="reloadHome">
 
     <!-- ═══ Welcome Banner ═══ -->
@@ -687,7 +129,7 @@ if (!isset($_SESSION["mikhmon"])) {
 
     <!-- ═══ System Resource Row (r_1) ═══ -->
     <div class="row" style="display: flex !important; flex-wrap: wrap !important;">
-      <div id="r_1" style="display: contents;">
+      <div id="r_1">
         <!-- Card 1: System Resources (CPU & RAM) -->
         <div class="<?= $col_class ?>">
           <div class="box bmh-75 box-bordered">
@@ -735,7 +177,7 @@ if (!isset($_SESSION["mikhmon"])) {
       </div>
       <!-- Card 3: Income -->
       <div id="r_4" class="<?= $col_class ?>" <?= $lreport; ?>>
-        <div class="box bmh-75 box-bordered" style="height: 100%;">
+        <div class="box bmh-75 box-bordered mp-card" style="height: 100%;">
           <div class="box-group">
             <div class="box-group-icon icon-emerald"><i class="fa fa-money"></i></div>
             <div class="box-group-area" style="width: 100%;">
@@ -772,11 +214,11 @@ if (!isset($_SESSION["mikhmon"])) {
     <div class="row">
       <div class="col-8">
         <!-- Hotspot Overview (r_2) -->
-        <div id="r_2" class="card card-hotspot-panel">
-          <div class="card-header">
+        <div id="r_2" class="mp-card card-hotspot-panel">
+          <div class="mp-card-header">
             <h3><i class="fa fa-wifi"></i> Hotspot Overview</h3>
           </div>
-          <div class="card-body">
+          <div class="mp-card-body">
             <div class="row">
               <div class="col-3 col-box-6">
                 <div class="box bg-blue-modern">
@@ -819,9 +261,9 @@ if (!isset($_SESSION["mikhmon"])) {
         </div>
 
         <!-- Traffic Monitor -->
-        <div class="card" id="trafficCard">
-          <div class="card-header"><h3><i class="fa fa-area-chart"></i> <?= $_traffic ?></h3></div>
-          <div class="card-body">
+        <div class="mp-card" id="trafficCard">
+          <div class="mp-card-header"><h3><i class="fa fa-area-chart"></i> <?= $_traffic ?></h3></div>
+          <div class="mp-card-body">
               <?php $getinterface = $API->comm("/interface/print");
               $interface = $getinterface[$iface - 1]['name']; ?>
               
@@ -961,11 +403,11 @@ if (!isset($_SESSION["mikhmon"])) {
         </div>
 
         <!-- Monthly Sales Performance Chart -->
-        <div class="card" id="salesCard">
-          <div class="card-header">
+        <div class="mp-card" id="salesCard">
+          <div class="mp-card-header">
             <h3><i class="fa fa-line-chart"></i> Monthly Sales Performance (12 Months)</h3>
           </div>
-          <div class="card-body">
+          <div class="mp-card-body">
             <div id="incomeChartLoader" class="text-center" style="padding: 40px 0; color: var(--text-muted);">
               <i class="fa fa-circle-o-notch fa-spin" style="font-size: 24px;"></i><br/>
               <span style="font-size: 12px; margin-top: 8px; display: inline-block;">Loading chart data...</span>
@@ -1140,11 +582,11 @@ if (!isset($_SESSION["mikhmon"])) {
 
         <!-- Hotspot Log (r_3) -->
         <div id="r_3" class="row">
-          <div class="card">
-            <div class="card-header">
+          <div class="mp-card">
+            <div class="mp-card-header">
               <h3><a onclick="cancelPage()" href="./?hotspot=log&session=<?= $session; ?>" title="Open Hotspot Log"><i class="fa fa-align-justify"></i> <?= $_hotspot_log ?></a></h3>
             </div>
-            <div class="card-body">
+            <div class="mp-card-body">
               <div style="padding: 0; height: <?= $logh; ?>;" class="mr-t-10 overflow" style="border:none !important; box-shadow:none !important;">
                 <table class="table table-sm table-hover card-table-modern" style="font-size: 12px;">
                   <thead>

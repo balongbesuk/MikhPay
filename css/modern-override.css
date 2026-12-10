@@ -2313,3 +2313,519 @@ select.dropd:hover {
     line-height: 1.6 !important;
 }
 
+/* ─── Gelombang 2g: Dashboard ───
+   Seluruh blok <style> dashboard/home.php (baris 106–662) dipindah ke sini
+   dengan nama kelas dan nilai yang sama persis, KECUALI penyesuaian di bawah.
+   Aturan dipindah ke AKHIR file supaya menang atas aturan dasbor lama yang
+   sudah ada di CSS (.dash-welcome-tag, .welcome-badge, .sync-status,
+   .status-dot, #r_3 .card-table-modern) — sama seperti saat masih inline di
+   <body> (inline selalu menang atas <link> di <head>).
+   - 8 aturan #r_3 .card-table-modern TIDAK dipindah lagi — sudah ada di CSS
+     (bagian "Hotspot Log Activity Feed") dengan nilai identik.
+   - Aturan generik .card/.card-header/.card-body TIDAK dipindah global
+     (nilainya berbeda dari .card global: margin-bawah 24px, padding header
+     18px 24px, h3 15px, body 20px 24px — memindahnya global akan mengubah
+     semua halaman lain yang memakai .card). Markup kartu diganti ke .mp-card
+     dan selisihnya dipertahankan lewat aturan berlingkup #reloadHome
+     (pola gelombang 2c/2d/2e); .card-hotspot-panel .card-header/.card-body
+     diretarket ke .mp-card-header/.mp-card-body.
+   - .row > .col-4/.col-3 dilingkupi #reloadHome (tanpa lingkup, aturan grid
+     global ini akan mengubah kolom halaman lain); begitu pula .highcharts-*
+     (tanpa lingkup akan mengubah grafik Traffic Monitor gelombang 2f yang
+     tidak punya aturan itu).
+   - Kotak INCOME (#r_4) memakai .mp-card dengan kelas .box dipertahankan;
+     aturan #r_4 .box.box-bordered tetap yang mengatur tampilannya (lihat
+     catatan di atas aturan itu). Kotak yang sama di report/livereport.php
+     (dimuat AJAX ke #r_4) ikut memakai .mp-card.
+   - Tabel log (.card-table-modern) sengaja TIDAK diubah ke .mp-table —
+     tabel kustom baris-flex (pola 2c: tabel kustom dipertahankan); .mp-table
+     akan memaksanya display:block + white-space:nowrap di HP.
+   Panggilan API RouterOS home.php (baris 26–90) tidak disentuh. */
+/* ═══════════════════════════════════════════════════════════════
+   MIKHTRANS DASHBOARD — FRESH DARK MODERN DESIGN
+   ═══════════════════════════════════════════════════════════════ */
+#reloadHome {
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif !important;
+}
+/* ─── Welcome Banner ─── */
+.dash-welcome {
+    background: var(--welcome-bg) !important;
+    border-radius: 24px;
+    padding: 36px 40px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+    border: none !important;
+    box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.25) !important;
+}
+.dash-welcome::before {
+    content: '';
+    position: absolute;
+    top: -80px;
+    right: -80px;
+    width: 320px;
+    height: 320px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.25) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+}
+.dash-welcome::after {
+    content: '';
+    position: absolute;
+    bottom: -100px;
+    left: -60px;
+    width: 360px;
+    height: 360px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+}
+.dash-welcome-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+.dash-welcome h2 {
+    font-size: 28px;
+    font-weight: 800;
+    color: #ffffff !important;
+    margin: 8px 0 16px 0;
+    letter-spacing: -0.5px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+.dash-welcome p {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.65);
+    margin: 0;
+    font-weight: 500;
+}
+.dash-welcome-tag {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.8) !important;
+}
+.sync-status.connected {
+    background: rgba(16, 185, 129, 0.22) !important;
+    color: #a7f3d0 !important;
+    border: 1px solid rgba(16, 185, 129, 0.35) !important;
+    padding: 4px 14px !important;
+    border-radius: 30px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+.sync-status.offline {
+    background: rgba(239, 68, 68, 0.22) !important;
+    color: #fca5a5 !important;
+    border: 1px solid rgba(239, 68, 68, 0.35) !important;
+    padding: 4px 14px !important;
+    border-radius: 30px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+.sync-status.syncing {
+    background: rgba(245, 158, 11, 0.22) !important;
+    color: #fde68a !important;
+    border: 1px solid rgba(245, 158, 11, 0.35) !important;
+    padding: 4px 14px !important;
+    border-radius: 30px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+.status-dot {
+    width: 7px; height: 7px; border-radius: 50%; display: inline-block;
+}
+.status-dot.connected {
+    background: #10B981 !important;
+    box-shadow: 0 0 8px #10B981 !important;
+}
+.status-dot.offline {
+    background: #EF4444 !important;
+    box-shadow: 0 0 8px #EF4444 !important;
+}
+.status-dot.syncing {
+    background: #F59E0B !important;
+    box-shadow: 0 0 8px #F59E0B !important;
+}
+.dash-welcome-badges {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.welcome-badge {
+    background: rgba(255, 255, 255, 0.12) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    color: #ffffff !important;
+    padding: 10px 18px !important;
+    border-radius: 14px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+.welcome-badge:hover {
+    background: rgba(255, 255, 255, 0.2) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+.dash-welcome-time {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: right;
+}
+.dash-welcome-time .time-big {
+    font-size: 40px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -1px;
+    line-height: 1;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+.dash-welcome-time .time-date {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.65);
+    font-weight: 600;
+    margin-top: 8px;
+}
+/* ─── System Resource Cards (r_1) ─── */
+#r_1 {
+    display: contents !important;
+}
+#r_1 > .col-4,
+#r_1 > .col-3,
+#reloadHome .row > .col-4,
+#reloadHome .row > .col-3 {
+    display: flex !important;
+    flex-direction: column !important;
+}
+#r_1 .box.box-bordered {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 20px !important;
+    padding: 28px !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-sizing: border-box;
+    height: 100% !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
+    flex: 1 !important;
+}
+#r_1 .box.box-bordered:hover {
+    border-color: var(--border-hover) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08) !important;
+    transform: translateY(-3px);
+}
+#r_1 .box-group {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 18px !important;
+    height: 100% !important;
+}
+#r_1 .box-group-icon {
+    font-size: 20px !important;
+    width: 52px !important;
+    height: 52px !important;
+    border-radius: 16px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+    float: none !important;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+#r_1 .box.box-bordered:hover .box-group-icon {
+    transform: scale(1.08);
+}
+.icon-indigo { background: rgba(60, 80, 224, 0.12) !important; color: var(--primary) !important; }
+.icon-cyan { background: rgba(16, 185, 129, 0.12) !important; color: #10b981 !important; }
+.icon-violet { background: rgba(245, 158, 11, 0.12) !important; color: #f59e0b !important; }
+.icon-emerald { background: rgba(16, 185, 129, 0.12) !important; color: #10b981 !important; }
+#r_1 .box-group-area {
+    flex: 1;
+    float: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    text-align: left !important;
+}
+.stat-title {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: var(--text-muted) !important;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+}
+.stat-main-val {
+    font-size: 22px !important;
+    font-weight: 800 !important;
+    color: var(--text-bright) !important;
+    margin-bottom: 3px;
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+}
+.stat-sub-val {
+    font-size: 11px !important;
+    color: var(--text-muted) !important;
+    font-weight: 500;
+}
+/* ─── Progress Bars (CPU/Memory) ─── */
+.sys-metric { display: flex; flex-direction: column; width: 100%; }
+.metric-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text-main);
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+.metric-bar {
+    width: 100%;
+    height: 7px;
+    background: var(--border-color);
+    border-radius: 10px;
+    overflow: hidden;
+}
+.metric-bar-fill {
+    height: 100%;
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--primary), var(--primary));
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+.metric-bar-fill.bg-emerald {
+    background: linear-gradient(90deg, #10b981, #34d399);
+}
+.metric-bar-fill.bg-amber {
+    background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+/* ─── Hotspot Overview Panel (r_2) ─── */
+.card-hotspot-panel {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: var(--shadow-card) !important;
+    margin-bottom: 24px !important;
+    overflow: hidden !important;
+}
+.card-hotspot-panel .mp-card-header {
+    background: transparent !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    padding: 18px 24px !important;
+}
+.card-hotspot-panel .mp-card-header h3 {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    color: var(--text-main) !important;
+    margin: 0 !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.card-hotspot-panel .mp-card-body {
+    padding: 20px 24px !important;
+}
+/* Action cards inside hotspot panel */
+#r_2 .box {
+    border-radius: var(--radius) !important;
+    padding: 24px 14px !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    border: 1px solid transparent !important;
+    overflow: hidden;
+    height: auto !important;
+    box-sizing: border-box;
+    text-align: center;
+    margin: 4px !important;
+}
+#r_2 .box:hover {
+    transform: translateY(-3px);
+}
+#r_2 .box a { text-decoration: none !important; }
+.bg-blue-modern { background: rgba(14, 165, 233, 0.08) !important; border-color: rgba(14, 165, 233, 0.12) !important; }
+.bg-blue-modern:hover { background: rgba(14, 165, 233, 0.14) !important; box-shadow: 0 8px 24px rgba(14, 165, 233, 0.12); }
+.bg-blue-modern .action-card-icon { background: rgba(14, 165, 233, 0.15) !important; color: #38bdf8 !important; }
+.bg-blue-modern .action-card-val { color: #38bdf8 !important; }
+.bg-green-modern { background: rgba(16, 185, 129, 0.08) !important; border-color: rgba(16, 185, 129, 0.12) !important; }
+.bg-green-modern:hover { background: rgba(16, 185, 129, 0.14) !important; box-shadow: 0 8px 24px rgba(16, 185, 129, 0.12); }
+.bg-green-modern .action-card-icon { background: rgba(16, 185, 129, 0.15) !important; color: #34d399 !important; }
+.bg-green-modern .action-card-val { color: #34d399 !important; }
+.bg-yellow-modern { background: rgba(245, 158, 11, 0.08) !important; border-color: rgba(245, 158, 11, 0.12) !important; }
+.bg-yellow-modern:hover { background: rgba(245, 158, 11, 0.14) !important; box-shadow: 0 8px 24px rgba(245, 158, 11, 0.12); }
+.bg-yellow-modern .action-card-icon { background: rgba(245, 158, 11, 0.15) !important; color: #fbbf24 !important; }
+.bg-yellow-modern .action-card-val { color: #fbbf24 !important; }
+.bg-red-modern { background: rgba(239, 68, 68, 0.08) !important; border-color: rgba(239, 68, 68, 0.12) !important; }
+.bg-red-modern:hover { background: rgba(239, 68, 68, 0.14) !important; box-shadow: 0 8px 24px rgba(239, 68, 68, 0.12); }
+.bg-red-modern .action-card-icon { background: rgba(239, 68, 68, 0.15) !important; color: #f87171 !important; }
+.bg-red-modern .action-card-val { color: #f87171 !important; }
+.action-card-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 17px; margin-bottom: 12px;
+}
+.action-card-val {
+    font-size: 26px; font-weight: 800; margin-bottom: 4px;
+    letter-spacing: -0.5px; line-height: 1.2;
+}
+.action-card-label {
+    font-size: 11px; font-weight: 700; color: #6b7280;
+    text-transform: uppercase; letter-spacing: 0.3px;
+}
+/* ─── Generic Card & Traffic ─── */
+/* Kartu generik .card TIDAK dipindah global: nilainya berbeda dari
+   .card global (margin-bawah 24px, bukan 20px) dan memindahnya akan
+   mengubah semua halaman lain yang memakai .card. Markup kartu
+   diganti ke .mp-card; hanya selisihnya yang dipertahankan di sini,
+   berlingkup #reloadHome (pola gelombang 2c/2d/2e). Sisanya sudah
+   disediakan komponen .mp-card (nilai sama persis). */
+#reloadHome .mp-card {
+    margin-bottom: 24px !important;
+}
+#reloadHome .mp-card-header {
+    padding: 18px 24px !important;
+}
+#reloadHome .mp-card-header h3 {
+    font-size: 15px !important;
+}
+#reloadHome .mp-card-header h3 a {
+    color: var(--primary) !important;
+    font-weight: 700 !important;
+    font-size: 15px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+#reloadHome .mp-card-body {
+    padding: 20px 24px !important;
+}
+/* Traffic chart */
+#trafficMonitor {
+    border-radius: var(--radius) !important; overflow: hidden;
+    background: transparent !important;
+}
+#reloadHome .highcharts-background { fill: transparent !important; }
+#reloadHome .highcharts-plot-background { fill: transparent !important; }
+#reloadHome .highcharts-grid-line { stroke: var(--border-color) !important; }
+#reloadHome .highcharts-axis-line { stroke: var(--border-color) !important; }
+#reloadHome .highcharts-tick { stroke: var(--border-color) !important; }
+#reloadHome .highcharts-title { fill: var(--text-main) !important; font-weight: 700 !important; font-family: inherit !important; font-size: 14px !important; }
+#reloadHome .highcharts-legend-item text { fill: var(--text-muted) !important; }
+#reloadHome .highcharts-axis-labels text { fill: var(--text-muted) !important; }
+#reloadHome .highcharts-tooltip-box { fill: var(--bg-card) !important; stroke: var(--border-color) !important; }
+/* ─── Income Card (r_4) ─── */
+/* Kartu INCOME memakai .mp-card (markup .box + .mp-card); netralkan
+   margin-bawah/overflow komponen supaya tampilannya tetap identik
+   dengan .box lama — margin .box hulu 5px (bukan 20px bawah .mp-card),
+   overflow visible (bukan hidden). Radius 20px/padding 28px/shadow
+   tetap diatur aturan #r_4 .box.box-bordered di bawah (spesifisitas
+   lebih tinggi dari .mp-card). Berlaku juga untuk kotak yang dimuat
+   AJAX dari report/livereport.php ke dalam #r_4. */
+#r_4 .box.mp-card {
+    margin: 5px !important;
+    overflow: visible !important;
+}
+#r_4 .box.box-bordered {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
+    padding: 28px !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#r_4 .box.box-bordered:hover {
+    border-color: var(--border-hover) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08) !important;
+    transform: translateY(-3px);
+}
+#r_4 .box-group { display: flex !important; align-items: flex-start !important; gap: 18px !important; }
+#r_4 .box-group-icon {
+    font-size: 20px !important;
+    color: #10b981 !important;
+    background: rgba(16, 185, 129, 0.12) !important;
+    width: 52px !important; height: 52px !important;
+    border-radius: 16px !important;
+    display: flex !important; align-items: center !important; justify-content: center !important;
+    float: none !important; margin: 0 !important; flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    transition: all 0.3s ease;
+}
+#r_4 .box.box-bordered:hover .box-group-icon {
+    transform: scale(1.08);
+}
+#reloadLreport {
+    font-size: 13px !important; line-height: 1.7 !important; color: var(--text-main) !important;
+}
+/* ─── Log Table Styling ─── */
+.card-table-modern {
+    border-collapse: separate !important;
+    background: transparent !important;
+    width: 100% !important;
+}
+.card-table-modern thead { display: none !important; }
+/* Status Indicators */
+.log-status {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+}
+.log-status i {
+    font-size: 13px !important;
+}
+.log-status.success { color: var(--success) !important; }
+.log-status.danger { color: var(--danger) !important; }
+.log-status.warning { color: var(--warning) !important; }
+.log-status.info { color: var(--info) !important; }
+.log-status.dark { color: var(--text-muted) !important; }
+.log-status.default { color: var(--text-muted) !important; }
+/* ─── Animations ─── */
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+#reloadHome > * {
+    animation: fadeInUp 0.5s ease forwards;
+}
+#reloadHome > *:nth-child(2) { animation-delay: 0.08s; }
+#reloadHome > *:nth-child(3) { animation-delay: 0.15s; }
+/* ─── Responsive ─── */
+@media (max-width: 750px) {
+    .dash-welcome { padding: 24px 28px !important; border-radius: 16px !important; }
+    .dash-welcome h2 { font-size: 20px !important; margin-bottom: 12px !important; }
+    .dash-welcome-time .time-big { font-size: 28px; }
+    .dash-welcome-content { flex-direction: column; align-items: flex-start; gap: 16px; }
+    .dash-welcome-time { text-align: left; width: 100%; }
+}
+@media (max-width: 576px) {
+    .dash-welcome-content {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 20px !important;
+    }
+    .dash-welcome-time {
+        align-self: flex-end !important;
+    }
+}
