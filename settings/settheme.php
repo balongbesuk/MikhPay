@@ -20,7 +20,12 @@ session_start();
 error_reporting(0);
 
 // check url
+// B-S1 (v3.2.27): REQUEST_URI mentah bisa diawali "//" (protocol-relative,
+// jadi open redirect saat dipakai di window.location) — paksa satu "/".
 $url2 = explode("&set-theme", $url)[0];
+if (strpos($url2, '//') === 0) {
+    $url2 = '/' . ltrim($url2, '/');
+}
 
 $gettheme = $_GET['set-theme'];
 $mtheme = array(
@@ -47,7 +52,9 @@ $getthemecolor = $theme_color[$themenum];
 if (empty($gettheme)) {  
 
 } else {
-    $safe_url2 = json_encode($url2);
+    // B-S1 (v3.2.27): flag HEX supaya "<", ">", "&", kutip di URL tidak
+    // bisa menutup string JS / memecah blok <script>.
+    $safe_url2 = json_encode($url2, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     $safe_theme = htmlspecialchars($gettheme, ENT_QUOTES, 'UTF-8');
     if (in_array($gettheme, $mtheme, true)) {
         $is_ajax = isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';

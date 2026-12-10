@@ -1403,7 +1403,8 @@ uasort($profileSales, function($a, $b) {
 </form>
 
 <?php if (!empty($ws_app_key)): ?>
-    <script src="https://js.pusher.com/8.0/pusher.min.js"></script>
+    <!-- S10 (v3.2.27): sama seperti frontpage.php — Pusher di-self-host. -->
+    <script src="js/pusher.min.js"></script>
 <?php endif; ?>
 
 <script>
@@ -1510,7 +1511,37 @@ function renderCharts() {
                 plugins: {
                     legend: {
                         position: 'bottom',
-                        labels: { boxWidth: 12 }
+                        labels: {
+                            boxWidth: 12,
+                            // S7 (v3.2.27): tampilkan persentase di legenda
+                            // ("4-Jam — 68%") supaya pembagian langsung
+                            // terbaca tanpa hover.
+                            generateLabels: function(chart) {
+                                var data = chart.data;
+                                var ds = data.datasets[0];
+                                var total = ds.data.reduce(function(a, b) { return a + b; }, 0);
+                                return data.labels.map(function(label, i) {
+                                    var value = ds.data[i];
+                                    var pct = total > 0 ? Math.round(value / total * 100) : 0;
+                                    return {
+                                        text: label + ' — ' + pct + '%',
+                                        fillStyle: ds.backgroundColor[i],
+                                        hidden: !chart.getDataVisibility(i),
+                                        index: i,
+                                        datasetIndex: 0
+                                    };
+                                });
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(ctx) {
+                                var total = ctx.dataset.data.reduce(function(a, b) { return a + b; }, 0);
+                                var pct = total > 0 ? Math.round(ctx.parsed / total * 100) : 0;
+                                return ' ' + ctx.label + ': ' + ctx.parsed + ' (' + pct + '%)';
+                            }
+                        }
                     }
                 }
             }
@@ -1530,8 +1561,12 @@ function loadChartJsAndRender() {
         }
     }, 5000);
 
+    // S7 (v3.2.27): Chart.js di-self-host (js/chart.min.js, UMD v4.6.3 —
+    // build yang sama dengan yang disajikan CDN tanpa pin versi, API
+    // new Chart()/destroy() tidak berubah). Fallback offline di bawah
+    // ("Chart.js tidak termuat." + daftar teks) dipertahankan.
     var script = document.createElement('script');
-    script.src = "https://cdn.jsdelivr.net/npm/chart.js";
+    script.src = "js/chart.min.js";
     script.onload = function() {
         clearTimeout(timeout);
         renderCharts();

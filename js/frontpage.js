@@ -163,7 +163,7 @@ function handleOrderStatus(data, orderId) {
             paymentOverlay.innerHTML = `
                             <div class="card" style="width: 100%; max-width: 440px; margin: 0 auto; text-align: center; background: white; border: 1px solid var(--border-color); padding: 24px; border-radius: 16px; box-shadow: var(--shadow-primary); color: var(--text-main, #3E3E3E);">
                                 <i class="fa fa-exclamation-triangle" style="color: #F59E0B; font-size: 48px; margin-bottom: 16px; display: block;"></i>
-                                <h2 style="font-family: 'Plus Jakarta Sans', sans-serif; color: #1F2937; margin-bottom: 8px; font-size: 20px;">Pembayaran Berhasil!</h2>
+                                <h2 style="font-family: sans-serif; color: #1F2937; margin-bottom: 8px; font-size: 20px;">Pembayaran Berhasil!</h2>
                                 <p style="font-size: 13px; color: #4B5563; line-height: 1.6; margin-bottom: 16px;">
                                     Terima kasih, pembayaran Anda telah kami terima. Namun saat ini <strong>koneksi ke router sedang mengalami gangguan</strong>.
                                 </p>

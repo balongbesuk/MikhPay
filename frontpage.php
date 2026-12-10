@@ -550,6 +550,63 @@ if ($router_online && !empty($profiles)) {
     $harga_termurah_contoh = true;
 }
 
+// Batas global order pending baru per harga (B-S2, v3.2.27).
+// Cooldown 10 detik + "satu pending per sesi" saja tidak cukup: penyerang
+// bisa memutar session_id untuk membuat order pending baru sampai 99 kode
+// unik satu harga habis. Karena itu hitung juga pembuatan order BARU per
+// harga dasar secara global (semua sesi, semua pembeli) dalam jendela
+// bergulir, disimpan di data/checkout_rate_limit.json (file runtime baru,
+// pola api.php: fopen 'c+' + flock() yang hasilnya dicek).
+// Angka: maks 30 order baru per harga per 10 menit. Pending menempati kode
+// maks 15 menit, jadi penyerang paling banter menahan ~45 kode (< 99);
+// pembeli sah di hotspot ini hanya segelintir per jam, jadi 30/10 menit
+// jauh di atas kebutuhan normal. Yang dihitung hanya order yang lolos
+// sampai alokasi kode (bukan percobaan gagal / order lama yang dipulihkan
+// lewat satu-pending-per-sesi di atas). Kunci = harga dasar, karena
+// alokasi kode unik memang per harga (bukan per nama profil).
+define('MIKHPAY_CHECKOUT_RATE_LIMIT', 30);
+define('MIKHPAY_CHECKOUT_RATE_WINDOW', 600);
+function mikhpay_checkout_rate_allow($basePrice) {
+    $file = __DIR__ . '/data/checkout_rate_limit.json';
+    $now = time();
+    $key = 'price:' . (int)$basePrice;
+    $fp = @fopen($file, 'c+');
+    if (!$fp) {
+        // Berkas tidak bisa dibuka: jangan matikan penjualan karena masalah
+        // berkas (pola api.php), tapi catat supaya ketahuan.
+        writeAppLog("CHECKOUT_RATE_LIMIT", "Tidak bisa membuka data/checkout_rate_limit.json; batas global dilewati terbuka.");
+        return true;
+    }
+    if (!flock($fp, LOCK_EX)) {
+        fclose($fp);
+        writeAppLog("CHECKOUT_RATE_LIMIT", "Gagal mengunci data/checkout_rate_limit.json; batas global dilewati terbuka.");
+        return true;
+    }
+    $size = @filesize($file);
+    $data = ($size > 0) ? json_decode(fread($fp, $size), true) : [];
+    if (!is_array($data)) $data = [];
+    // Buang stempel di luar jendela + kunci yang sudah kosong.
+    foreach ($data as $k => $stamps) {
+        if (!is_array($stamps)) { unset($data[$k]); continue; }
+        $data[$k] = array_values(array_filter($stamps, function ($t) use ($now) {
+            return ($now - (int)$t) < MIKHPAY_CHECKOUT_RATE_WINDOW;
+        }));
+        if (empty($data[$k])) unset($data[$k]);
+    }
+    $count = isset($data[$key]) ? count($data[$key]) : 0;
+    $allowed = $count < MIKHPAY_CHECKOUT_RATE_LIMIT;
+    if ($allowed) {
+        $data[$key][] = $now;
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode($data));
+        fflush($fp);
+    }
+    flock($fp, LOCK_UN);
+    fclose($fp);
+    return $allowed;
+}
+
 // Proses Pembuatan Transaksi QRIS Snap
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy_profile'])) {
     // CSRF verification
@@ -640,6 +697,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy_profile'])) {
                                     $error_msg = "Pembayaran QRIS otomatis sedang dalam pemeliharaan berkala. Silakan hubungi Admin WhatsApp untuk pembelian manual.";
                                     writeAppLog("QRIS_BLOCKED", "Pembuatan QRIS dicegah untuk paket '$profile_to_buy' karena token GoPay expired.");
                                 }
+                            }
+
+                            // Batas global order pending baru per harga (B-S2):
+                            // tolak SEBELUM alokasi kode unik bila jendela
+                            // sudah penuh — pola yang sama seperti blok
+                            // GoPay di atas (kosongkan order id + pesan).
+                            if (!empty($snap_order_id) && !mikhpay_checkout_rate_allow($price)) {
+                                $snap_order_id = "";
+                                $error_msg = "Terlalu banyak pesanan untuk paket ini dalam waktu singkat. Silakan coba lagi beberapa menit lagi.";
                             }
 
                             if (!empty($snap_order_id)) {
@@ -826,10 +892,11 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
         <?php if (count($available_sessions) > 1): ?>
             <div>
                 <div class="session-switcher">
-                    <span><i class="fa fa-map-marker-alt"></i> Lokasi Hotspot:</span>
+                    <!-- S6 (v3.2.27): <label> untuk select pemilih sesi. -->
+                    <label for="sessionSelect"><i class="fa fa-map-marker-alt"></i> Lokasi Hotspot:</label>
                     <form method="GET" id="sessionForm">
                         <input type="hidden" name="portal" value="1">
-                        <select name="session" onchange="document.getElementById('sessionForm').submit()">
+                        <select name="session" id="sessionSelect" onchange="document.getElementById('sessionForm').submit()">
                             <?php foreach ($available_sessions as $sess): ?>
                                 <option value="<?= htmlspecialchars($sess) ?>" <?= ($selected_session === $sess) ? 'selected' : '' ?>>
                                     <?= htmlspecialchars($sess) ?>
@@ -915,6 +982,8 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             <div class="history-card-body" id="voucherHistoryList">
                 <!-- Diisi secara dinamis via JavaScript -->
             </div>
+            <!-- S4 (v3.2.27): beri tahu bahwa riwayat tersimpan lokal di HP ini. -->
+            <div class="history-card-note">Riwayat tersimpan di HP ini saja &mdash; hapus bila HP dipakai bersama.</div>
         </div>
 
         <!-- Cek Status / Ambil Voucher via Order ID -->
@@ -1582,13 +1651,14 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 transform: translateY(-1px);
                 box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3);
             }
-            /* Tombol tutup modal TANPA membatalkan pesanan (U-K1) */
+            /* Tombol tutup modal TANPA membatalkan pesanan (U-K1)
+               S5 (v3.2.27): 36x36 -> 44x44 (target sentuh). */
             .qris-modal-close {
                 position: absolute;
                 top: 12px;
                 right: 12px;
-                width: 36px;
-                height: 36px;
+                width: 44px;
+                height: 44px;
                 border-radius: 50%;
                 background: #f1f5f9;
                 color: #475569;
@@ -1746,7 +1816,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 
                 <div style="font-size: 11px; color: #94a3b8; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;">
                     <span>Order ID: <strong id="qrisOrderIdText" style="color: #475569;"><?= htmlspecialchars($snap_order_id) ?></strong></span>
-                    <button type="button" onclick="(function(btn){ var t=document.getElementById('qrisOrderIdText').innerText; if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t);}else{var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();document.execCommand('copy');document.body.removeChild(a);} btn.innerHTML='<i class=\'fa fa-check\'></i> Disalin!'; btn.style.background='#10b981'; btn.style.color='#fff'; btn.style.borderColor='#10b981'; setTimeout(function(){btn.innerHTML='<i class=\'fa fa-copy\'></i> Salin'; btn.style.background='#f1f5f9'; btn.style.color='#475569'; btn.style.borderColor='#cbd5e1';},1800); })(this)" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all 0.2s;">
+                    <button type="button" onclick="(function(btn){ var t=document.getElementById('qrisOrderIdText').innerText; if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t);}else{var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();document.execCommand('copy');document.body.removeChild(a);} btn.innerHTML='<i class=\'fa fa-check\'></i> Disalin!'; btn.style.background='#10b981'; btn.style.color='#fff'; btn.style.borderColor='#10b981'; setTimeout(function(){btn.innerHTML='<i class=\'fa fa-copy\'></i> Salin'; btn.style.background='#f1f5f9'; btn.style.color='#475569'; btn.style.borderColor='#cbd5e1';},1800); })(this)" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; font-size: 11px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all 0.2s;">
                         <i class="fa fa-copy"></i> Salin
                     </button>
                 </div>
@@ -1946,7 +2016,12 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
     
     <!-- Load Pusher script if WebSocket is enabled -->
     <?php if (!empty($ws_app_key)): ?>
-        <script src="https://js.pusher.com/8.0/pusher.min.js"></script>
+        <!-- S10 (v3.2.27): Pusher di-self-host (js/pusher.min.js, v8.0.2 —
+             byte yang sama dengan yang disajikan https://js.pusher.com/8.0/
+             pusher.min.js; API new Pusher()/subscribe()/bind() tidak
+             berubah). Fallback ke polling di initWebSocketConnection
+             dipertahankan bila berkas tak termuat. -->
+        <script src="js/pusher.min.js"></script>
     <?php endif; ?>
 
     <script src="js/jquery.min.js"></script>

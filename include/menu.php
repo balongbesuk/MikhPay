@@ -437,7 +437,8 @@ if($idleto != "disable"){
         if(is_file($filename)){
           $filename = substr(explode("/",$filename)[1],0,-4);
           if($filename == "isocodelang"){}else{
-            echo '<option value="'.$url.'&setlang=' . $filename . '">'. $isocodelang[$filename]. '</option>';
+            // B-S1 (v3.2.27): $url dari REQUEST_URI — escape untuk atribut HTML.
+            echo '<option value="'.htmlspecialchars($url, ENT_QUOTES, 'UTF-8').'&setlang=' . $filename . '">'. $isocodelang[$filename]. '</option>';
          }
         }
       }
@@ -481,7 +482,9 @@ $(document).ready(function(){
   });
   $(".theme-toggle-btn").click(function(){
     var targetTheme = "<?= ($theme === 'dark') ? 'light' : 'dark' ?>";
-    var targetUrl = "<?= $url ?>&set-theme=" + targetTheme;
+    // B-S1 (v3.2.27): $url dari REQUEST_URI — json_encode HEX supaya tidak
+    // memecah string JS.
+    var targetUrl = <?= json_encode($url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?> + "&set-theme=" + targetTheme;
     notify("<?= $_loading_theme ?>");
     stheme(targetUrl);
   });

@@ -423,8 +423,8 @@ $(document).ready(function(){
 	</p>
 	<form autocomplete="off" method="post" action="">
 	<center>
-	<button type="submit" name="remdata" title="Yes" class="btn bg-primary">Yes</button>&nbsp;
-	<a class="btn bg-secondary" href="#" title="Close" class="modal-close">No</a>
+	<button type="submit" name="remdata" title="Ya" class="btn bg-primary">Ya</button>&nbsp;
+	<a class="btn bg-secondary" href="#" title="Close" class="modal-close">Tidak</a>
 	</center>
 	</form>
   </div>

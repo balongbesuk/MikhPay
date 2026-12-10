@@ -236,10 +236,10 @@ $getquickprint = $API->comm("/system/script/print", array("?name" => "$quickprin
           }
           $_SESSION['sss'] = $uname;
          
-// Print BT
-  $chl = urlencode("http://$dnsname/login?username=$uname&password=$upass");
-	$qrcode = 'https://chart.googleapis.com/chart?cht=qr&chs=100x100&chld=L|0&chl=' . $chl . '&choe=utf-8';
-	//$qrcode = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='.$chl;
+// QR voucher dirender lokal oleh voucher/print.php (js/qrious.min.js).
+// S9 (v3.2.27): URL Google Chart API di bawah ini kode mati ($qrcode
+// tidak pernah dipakai di file ini) -- dihapus supaya tidak ada lagi
+// dependensi chart.googleapis.com di halaman admin.
 
 if ($currency == in_array($currency, $cekindo['indo'])) {
   $pricebt = $currency . " " . number_format($price, 0, ",", ".");

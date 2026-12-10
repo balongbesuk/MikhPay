@@ -25,7 +25,10 @@
 }
 
 body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    /* S3 (v3.2.27): 'Plus Jakarta Sans' tidak pernah dimuat (tanpa
+       @font-face / file woff2 di repo) — hapus dari tumpukan, jatuh ke
+       system sans yang memang sudah dipakai selama ini. */
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
     background-color: var(--background);
     color: var(--text-main);
     min-height: 100vh;
@@ -502,6 +505,9 @@ section.compliance-docs {
     overflow-x: auto;
     white-space: nowrap;
     scrollbar-width: none;
+    /* S2 (v3.2.27): fade tepi kanan sebagai petunjuk bahwa tab bisa digeser. */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent 100%);
 }
 
 .tabs-header::-webkit-scrollbar {
@@ -1323,6 +1329,14 @@ nav.menu-links {
 }
 .history-card-body {
     padding: 8px 20px;
+}
+/* S4 (v3.2.27): catatan kecil bahwa riwayat tersimpan lokal di HP ini. */
+.history-card-note {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 0 20px 12px 20px;
+    line-height: 1.5;
 }
 .history-item {
     display: flex;

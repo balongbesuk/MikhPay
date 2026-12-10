@@ -4383,6 +4383,9 @@ body.login-page input.login-input {
     white-space: nowrap !important;
     -webkit-overflow-scrolling: touch !important;
     scrollbar-width: none !important; /* Hide scrollbar for Firefox */
+    /* S2 (v3.2.27): fade tepi kanan sebagai petunjuk bahwa subtab bisa digeser. */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent 100%) !important;
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent 100%) !important;
 }
 .mp-billing .settings-subtabs-nav::-webkit-scrollbar {
     display: none !important; /* Hide scrollbar for Chrome/Safari/Opera */
