@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.22] - 2026-12-10
+
+### Diubah (Bersihkan include mati info.php)
+- **Hapus 3 include mati `info.php` (`admin.php`, `include/menu.php`)**: file `include/info.php` adalah sisa Mikhmon 2018 (menampilkan info hardware router: Board Name, Model, versi RouterOS) yang sudah dihapus dari repo oleh pembuat Mikhmon sendiri pada 2018-11-17; `info.php` di root bahkan tidak pernah ada di repo maupun di VPS live — kedua include selama ini gagal diam-diam karena `error_reporting(0)`. Fungsinya sudah digantikan halaman Tentang (`include/about.php`, changelog + versi). Penghapusan ini murni bersih-bersih: tidak ada perubahan perilaku, data, URL, atau logika — halaman dirender sama seperti sebelumnya.
+- **Belum teruji live**: buka panel admin, pastikan tidak ada error baru; halaman Tentang tetap menampilkan changelog + versi.
+
 ### [MikhPay v3.2.21] - 2026-12-10
 
 ### Diubah (Fase 5 — Responsif HP / drawer)

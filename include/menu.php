@@ -493,13 +493,6 @@ $(document).ready(function(){
 </script>
 <div id="notify"><div class="message"></div></div>
 <div id="temp"></div>
-<?php
-// Anomali info.php (menunggu keputusan pemilik, 2026-12-10): kedua file
-// memang tidak ada di repo; kedua include dipertahankan apa adanya dan
-// gagal diam-diam karena error_reporting(0) — seperti sebelumnya.
-include('./info.php');
-include('./include/info.php');
-?>
 
 <div id="main">
 <div id="loading" class="lds-dual-ring"></div>

@@ -391,7 +391,6 @@ if ($id == "login" || substr($url, -1) == "p") {
 ?>
 <script src="js/mikhmon-ui.<?= $theme; ?>.min.js?v=<?= @filemtime(__DIR__ . '/js/mikhmon-ui.' . $theme . '.min.js') ?: 1 ?>"></script>
 <script src="js/mikhmon.js?v=<?= @filemtime(__DIR__ . '/js/mikhmon.js') ?: 1 ?>"></script>
-<?php include('./include/info.php'); ?>
 </body>
 </html>
 
