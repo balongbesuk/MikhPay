@@ -372,7 +372,13 @@ uasort($profileSales, function($a, $b) {
 ?>
 
 <style>
-/* Welcome Status Banner Styles */
+/* Welcome Status Banner Styles — TETAP inline (gelombang 2i commit 1):
+   aturan ini memakai <?= $portal_accent_color ?> (nilai dinamis dari
+   Pengaturan Portal) sehingga tidak bisa dibekukan ke CSS statis.
+   Aturan tab (.tab-*), .badge-status, .alert-box, dan toast sudah pindah
+   ke css/modern-override.css (bagian "Gelombang 2i (1/2)", pelingkup
+   .mp-billing). Blok <style> tab History/Logs/GoPay/Settings tetap
+   inline untuk commit 2. */
 .dash-welcome {
     background: <?= $portal_accent_color ?> !important;
     /* Lapisan gelap di atas gradien agar teks putih tetap terbaca apapun warna aksen portal (mis. hijau muda). */
@@ -541,161 +547,9 @@ uasort($profileSales, function($a, $b) {
     letter-spacing: 0.5px;
 }
 
-/* Tabs & Containers */
-.tab-container {
-    margin-bottom: 24px;
-}
-.tab-headers {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    border-bottom: 2px solid var(--border-color);
-    padding-bottom: 12px;
-    margin-bottom: 24px;
-    overflow-x: visible;
-    white-space: normal;
-    -webkit-overflow-scrolling: touch;
-}
-.tab-header-btn {
-    background: transparent;
-    border: none;
-    padding: 10px 16px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text-main);
-    cursor: pointer;
-    border-radius: 8px;
-    transition: all 0.2s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-    white-space: nowrap;
-}
-.tab-header-btn:hover {
-    color: var(--text-main);
-    background: var(--hover-bg);
-}
-.tab-header-btn.active {
-    background: var(--primary-glow);
-    color: var(--primary);
-}
-.tab-panel {
-    display: none;
-}
-.tab-panel.active {
-    display: block;
-    background: transparent !important;
-    border-radius: 0 !important;
-}
-
-/* Status Badges */
-.badge-status {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 8px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: bold;
-}
-.badge-status.pending {
-    background: #FEF3C7;
-    color: #D97706;
-}
-.badge-status.paid_pending {
-    background: #FEE2E2;
-    color: #EF4444;
-    animation: pulse-border 1.5s infinite;
-}
-.badge-status.success {
-    background: #D1FAE5;
-    color: #059669;
-}
-.badge-status.failed {
-    background: #E5E7EB;
-    color: #4B5563;
-}
-
-/* Alerts */
-.alert-box {
-    padding: 12px 16px;
-    border-radius: 8px;
-    margin-bottom: 20px;
-    font-size: 13px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-.alert-box.success {
-    background: #D1FAE5;
-    color: #065F46;
-    border: 1px solid #A7F3D0;
-}
-.alert-box.error {
-    background: #FEE2E2;
-    color: #991B1B;
-    border: 1px solid #FCA5A5;
-}
-@keyframes pulse-border {
-    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-    70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-}
-
-/* Toast Notifications */
-.toast-container {
-    position: fixed;
-    top: 20px;
-    right: 20px;
-    z-index: 10000;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-.toast-notification {
-    background: #1e293b;
-    color: #ffffff;
-    padding: 14px 18px;
-    border-radius: 12px;
-    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
-    border-left: 4px solid #10b981;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 280px;
-    max-width: 360px;
-    animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    text-align: left;
-}
-@keyframes toastSlideIn {
-    from { transform: translateX(120%); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
-}
-.toast-notification.fade-out {
-    animation: toastSlideOut 0.3s forwards;
-}
-@keyframes toastSlideOut {
-    from { transform: translateX(0); opacity: 1; }
-    to { transform: translateX(120%); opacity: 0; }
-}
-.toast-content {
-    flex: 1;
-}
-.toast-title {
-    font-weight: 700;
-    font-size: 13px;
-    margin-bottom: 2px;
-    color: #ffffff;
-}
-.toast-desc {
-    font-size: 11px;
-    color: #94a3b8;
-    line-height: 1.4;
-}
 </style>
 
-<div class="row">
+<div class="row mp-billing">
     <div class="col-12">
         <div id="toastContainer" class="toast-container"></div>
         
@@ -764,25 +618,25 @@ uasort($profileSales, function($a, $b) {
             <!-- Panel Pending Transactions -->
             <div id="tab-pending" class="tab-panel active">
                 <?php if (empty($pendingTransactions)): ?>
-                    <div class="card">
-                        <div class="card-body" style="text-align: center; padding: 40px 20px;">
-                            <i class="fa fa-check-circle" style="font-size: 48px; color: #10B981; margin-bottom: 12px; display: block;"></i>
-                            <strong style="color: var(--text-main); font-size: 15px; display: block; margin-bottom: 4px;">
+                    <div class="mp-card">
+                        <div class="mp-card-body mp-empty">
+                            <i class="fa fa-check-circle" style="color: #10B981 !important;"></i>
+                            <strong>
                                 <?= ($langid == 'id') ? 'Antrean Bersih' : 'Queue is Clean' ?>
                             </strong>
-                            <span style="color: var(--text-muted); font-size: 13px;">
+                            <span>
                                 <?= ($langid == 'id') ? 'Tidak ada transaksi tertunda. Semua voucher sukses diterbitkan ke router.' : 'No pending voucher generation tasks found.' ?>
                             </span>
                         </div>
                     </div>
                 <?php else: ?>
-                    <div class="card">
-                        <div class="card-header">
+                    <div class="mp-card">
+                        <div class="mp-card-header">
                             <h3><i class="fa fa-clock-o"></i> <?= ($langid == 'id') ? 'Antrean Transaksi Tertunda' : 'Pending Transactions Queue' ?></h3>
                         </div>
-                        <div class="card-body">
-                            <div class="overflow">
-                                <table class="table table-hover">
+                        <div class="mp-card-body">
+                            <div class="mp-table-wrap">
+                                <table class="mp-table">
                                     <thead>
                                         <tr>
                                             <th>Waktu Pembayaran</th>
@@ -870,11 +724,11 @@ uasort($profileSales, function($a, $b) {
                 <!-- Charts -->
                 <div class="row">
                     <div class="col-8">
-                        <div class="card">
-                            <div class="card-header">
+                        <div class="mp-card">
+                            <div class="mp-card-header">
                                 <h3><i class="fa fa-line-chart"></i> <?= ($langid == 'id') ? 'Tren Omzet Harian (30 Hari)' : 'Daily Revenue (30 Days)' ?></h3>
                             </div>
-                            <div class="card-body" style="position: relative; min-height: 250px;">
+                            <div class="mp-card-body" style="position: relative; min-height: 250px;">
                                 <canvas id="dailySalesChart" style="max-height: 300px; width: 100%;"></canvas>
                                 <div id="chart-offline-msg" style="display:none; text-align:center; padding:40px 20px; color:var(--text-muted);">
                                     <i class="fa fa-wifi" style="font-size:24px; margin-bottom:8px; display:block; opacity:0.4;"></i>
@@ -891,11 +745,11 @@ uasort($profileSales, function($a, $b) {
                         </div>
                     </div>
                     <div class="col-4">
-                        <div class="card">
-                            <div class="card-header">
+                        <div class="mp-card">
+                            <div class="mp-card-header">
                                 <h3><i class="fa fa-pie-chart"></i> <?= ($langid == 'id') ? 'Distribusi Paket' : 'Top Packages' ?></h3>
                             </div>
-                            <div class="card-body" style="position: relative; min-height: 250px;">
+                            <div class="mp-card-body" style="position: relative; min-height: 250px;">
                                 <canvas id="profileSalesChart" style="max-height: 300px; width: 100%;"></canvas>
                                 <div id="doughnut-offline-msg" style="display:none; text-align:center; padding:40px 20px; color:var(--text-muted);">
                                     <i class="fa fa-wifi" style="font-size:24px; margin-bottom:8px; display:block; opacity:0.4;"></i>

@@ -3925,3 +3925,185 @@ body.login-page input.login-input {
         max-width: 360px;
     }
 }
+
+/* ─── Gelombang 2i (1/2): Billing — shell + tab Pending/Analytics ───
+   Dipindah dari blok <style> utama settings/pending_transactions.php
+   (baris 544–695 @ main ca16097e) dengan nama kelas dan nilai yang sama
+   persis, dilingkupi .mp-billing (kelas lingkup di div root halaman —
+   pola .mp-users/.mp-userlog/.mp-selling/.mp-settings-page). Tanpa
+   lingkup, aturan ini akan bocor: .tab-header-btn/.tab-panel/.badge-status/
+   .alert-box/.toast-* hanya dipakai halaman ini, tetapi .badge-status dipakai juga
+   tab History (baris 992) — pelingkup per-halaman menjaga History tetap
+   tampil identik karena nilainya sama dan halamannya sama.
+   Yang TIDAK dipindah di commit ini (tetap inline di file):
+   - Keluarga .dash-welcome/.welcome-badge/.sync-status/.status-dot:
+     memakai <?= $portal_accent_color ?> (nilai dinamis dari Pengaturan
+     Portal) sehingga tidak bisa dibekukan ke CSS statis (pengecualian
+     "nilai dinamis" definisi selesai Fase 2); sebagian nilainya identik
+     dengan aturan dasbor gelombang 2g yang sudah ada di CSS.
+   - Blok <style> tab History/Logs/GoPay/Settings — milik commit 2.
+   - Kotak statistik Analytics (.box bmh-75 box-bordered + .stat-*):
+     tetap .box + style="…" inline — nilai inline per-kartu (warna ikon
+     cyan/indigo/violet, ukuran 20px, warna #6b7280) berbeda dari token
+     bersama (.stat-title/.stat-main-val/.stat-sub-val gelombang 2g);
+     memindahnya butuh aturan per-kartu tanpa manfaat visual (pola 2g:
+     kotak INCOME dasbor juga tetap .box).
+   Keyframes pulse-border/toastSlideIn/toastSlideOut ditulis tanpa
+   lingkup (keyframes bersifat global; namanya unik untuk halaman ini).
+   Kartu Pending + grafik Analytics memakai .mp-card (nilainya identik
+   dengan .card global, jadi tanpa padding override); tabel Pending
+   memakai .mp-table-wrap + .mp-table; empty state Pending memakai
+   .mp-empty (ikon tetap hijau #10B981 lewat !important inline karena
+   .mp-empty > i memakai warna abu-abu). */
+/* Tabs & Containers */
+.mp-billing .tab-container {
+    margin-bottom: 24px;
+}
+.mp-billing .tab-headers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 12px;
+    margin-bottom: 24px;
+    overflow-x: visible;
+    white-space: normal;
+    -webkit-overflow-scrolling: touch;
+}
+.mp-billing .tab-header-btn {
+    background: transparent;
+    border: none;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-main);
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+.mp-billing .tab-header-btn:hover {
+    color: var(--text-main);
+    background: var(--hover-bg);
+}
+.mp-billing .tab-header-btn.active {
+    background: var(--primary-glow);
+    color: var(--primary);
+}
+.mp-billing .tab-panel {
+    display: none;
+}
+.mp-billing .tab-panel.active {
+    display: block;
+    background: transparent !important;
+    border-radius: 0 !important;
+}
+
+/* Status Badges */
+.mp-billing .badge-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: bold;
+}
+.mp-billing .badge-status.pending {
+    background: #FEF3C7;
+    color: #D97706;
+}
+.mp-billing .badge-status.paid_pending {
+    background: #FEE2E2;
+    color: #EF4444;
+    animation: pulse-border 1.5s infinite;
+}
+.mp-billing .badge-status.success {
+    background: #D1FAE5;
+    color: #059669;
+}
+.mp-billing .badge-status.failed {
+    background: #E5E7EB;
+    color: #4B5563;
+}
+
+/* Alerts */
+.mp-billing .alert-box {
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.mp-billing .alert-box.success {
+    background: #D1FAE5;
+    color: #065F46;
+    border: 1px solid #A7F3D0;
+}
+.mp-billing .alert-box.error {
+    background: #FEE2E2;
+    color: #991B1B;
+    border: 1px solid #FCA5A5;
+}
+@keyframes pulse-border {
+    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+    70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+/* Toast Notifications */
+.mp-billing .toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.mp-billing .toast-notification {
+    background: #1e293b;
+    color: #ffffff;
+    padding: 14px 18px;
+    border-radius: 12px;
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
+    border-left: 4px solid #10b981;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 280px;
+    max-width: 360px;
+    animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    text-align: left;
+}
+@keyframes toastSlideIn {
+    from { transform: translateX(120%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+.mp-billing .toast-notification.fade-out {
+    animation: toastSlideOut 0.3s forwards;
+}
+@keyframes toastSlideOut {
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(120%); opacity: 0; }
+}
+.mp-billing .toast-content {
+    flex: 1;
+}
+.mp-billing .toast-title {
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 2px;
+    color: #ffffff;
+}
+.mp-billing .toast-desc {
+    font-size: 11px;
+    color: #94a3b8;
+    line-height: 1.4;
+}
