@@ -133,22 +133,34 @@ function switchTab(tabId, btnEl) {
 
 // Global Polling handler for transaction verification
 var checkInterval = null;
-function startTransactionPolling(orderId) {
+var pollFailCount = 0;
+
+function stopTransactionPolling() {
     if (checkInterval) {
         clearInterval(checkInterval);
+        checkInterval = null;
     }
-    checkInterval = setInterval(function() {
-        fetch("index.php?check_order=" + orderId)
-            .then(response => response.json())
-            .then(data => {
-                if (data.status === "success") {
-                    clearInterval(checkInterval);
-                    window.location.href = "index.php?show_voucher=1&order_id=" + orderId + "&session=" + encodeURIComponent(FrontpageConfig.session) + "#paket";
-                } else if (data.status === "paid_pending_generate") {
-                    clearInterval(checkInterval);
-                    var paymentOverlay = document.getElementById("loadingPayment");
-                    if (paymentOverlay) {
-                        paymentOverlay.innerHTML = `
+}
+
+function showPollStatusMessage(msg) {
+    var el = document.getElementById('pollStatusMsg');
+    if (el) {
+        el.textContent = msg;
+        el.style.display = 'block';
+    }
+}
+
+// Penanganan hasil cek status yang dipakai polling otomatis DAN tombol manual.
+function handleOrderStatus(data, orderId) {
+    if (data.status === "success") {
+        stopTransactionPolling();
+        window.location.href = "index.php?show_voucher=1&order_id=" + orderId + "&session=" + encodeURIComponent(FrontpageConfig.session) + "#paket";
+        return true;
+    } else if (data.status === "paid_pending_generate") {
+        stopTransactionPolling();
+        var paymentOverlay = document.getElementById("loadingPayment");
+        if (paymentOverlay) {
+            paymentOverlay.innerHTML = `
                             <div class="card" style="width: 100%; max-width: 440px; margin: 0 auto; text-align: center; background: white; border: 1px solid var(--border-color); padding: 24px; border-radius: 16px; box-shadow: var(--shadow-primary); color: var(--text-main, #3E3E3E);">
                                 <i class="fa fa-exclamation-triangle" style="color: #F59E0B; font-size: 48px; margin-bottom: 16px; display: block;"></i>
                                 <h2 style="font-family: 'Plus Jakarta Sans', sans-serif; color: #1F2937; margin-bottom: 8px; font-size: 20px;">Pembayaran Berhasil!</h2>
@@ -165,14 +177,59 @@ function startTransactionPolling(orderId) {
                                 <a href="index.php?portal=1&session=${encodeURIComponent(FrontpageConfig.session)}" style="display: block; width: 100%; padding: 12px; background: var(--primary); color: white; border-radius: 8px; text-decoration: none; font-weight: bold; text-align: center;">Kembali ke Beranda</a>
                             </div>
                         `;
-                        localStorage.removeItem('active_order_id');
-                        localStorage.removeItem('active_snap_token');
-                    } else {
-                        window.location.href = "index.php?show_voucher=1&order_id=" + orderId + "&session=" + encodeURIComponent(FrontpageConfig.session) + "#paket";
-                    }
-                }
+            localStorage.removeItem('active_order_id');
+            localStorage.removeItem('active_snap_token');
+        } else {
+            window.location.href = "index.php?show_voucher=1&order_id=" + orderId + "&session=" + encodeURIComponent(FrontpageConfig.session) + "#paket";
+        }
+        return true;
+    }
+    return false;
+}
+
+// Cek status manual — tombol "Saya Sudah Bayar" di modal QRIS.
+function checkOrderNow(orderId) {
+    var btn = document.getElementById('btnCheckStatus');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Memeriksa...';
+    }
+    fetch("index.php?check_order=" + orderId)
+        .then(response => response.json())
+        .then(data => {
+            pollFailCount = 0;
+            if (!handleOrderStatus(data, orderId)) {
+                showPollStatusMessage("Pembayaran belum terdeteksi. Jika sudah transfer, tunggu beberapa detik lalu tekan tombol ini lagi.");
+            }
+        })
+        .catch(err => {
+            console.error("Error checking order status: ", err);
+            showPollStatusMessage("Koneksi terputus. Jika sudah transfer, coba tekan tombol ini lagi.");
+        })
+        .finally(function() {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa fa-check-circle"></i> Saya Sudah Bayar — Cek Status';
+            }
+        });
+}
+
+function startTransactionPolling(orderId) {
+    stopTransactionPolling();
+    checkInterval = setInterval(function() {
+        fetch("index.php?check_order=" + orderId)
+            .then(response => response.json())
+            .then(data => {
+                pollFailCount = 0;
+                handleOrderStatus(data, orderId);
             })
-            .catch(err => console.error("Error polling order status: ", err));
+            .catch(err => {
+                console.error("Error polling order status: ", err);
+                pollFailCount++;
+                if (pollFailCount >= 3) {
+                    showPollStatusMessage("Koneksi terputus, memeriksa ulang… Jika sudah transfer, tekan tombol \"Saya Sudah Bayar — Cek Status\" di atas.");
+                }
+            });
     }, 3000);
 }
 

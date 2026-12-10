@@ -2,6 +2,16 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.3] - 2026-12-10
+
+### Diperbaiki (UI/UX)
+- **Modal QRIS tidak lagi jalan buntu (`frontpage.php`, `js/frontpage.js`)**: tombol baru "Saya Sudah Bayar — Cek Status" memanggil endpoint `check_order` yang sama seperti polling (tanpa endpoint baru); tombol tutup (X) menutup modal TANPA membatalkan pesanan sehingga pembeli bisa klaim via Order ID; bila polling gagal 3x berturut-turut, pesan "Koneksi terputus, memeriksa ulang…" tampil di dalam modal. Logika pembayaran, pembatalan, dan webhook tidak diubah.
+- **Pesan kedaluwarsa kini sempat dibaca (`frontpage.php`)**: redirect setelah timer habis ditunda 5 detik (toast tampil 4 detik), dan polling dihentikan saat kedaluwarsa.
+- **Kartu paket dibedakan (`frontpage.php`)**: ikon dan deskripsi kini berbeda per paket, memakai data fallback yang sudah ada (berdasarkan urutan harga termurah); sebelumnya semua kartu memakai ikon `fa-wifi` dan deskripsi yang sama.
+- **Harga contoh diberi label + hero dinamis (`frontpage.php`)**: kartu fallback saat router offline kini berlabel "Harga (contoh)"; klaim hero "Mulai dari Rp ..." kini dihitung dari harga profil termurah (router online) atau harga contoh termurah (offline), bukan lagi hardcode Rp 2.000.
+- **Pagination daftar user hotspot (`hotspot/users.php`)**: 50 baris per halaman dengan info "Menampilkan X–Y dari Z user" dan tombol Sebelumnya/Berikutnya; filter client-side tetap bekerja pada halaman yang tampil.
+- **Rapi-rapi kecil (`frontpage.php`, `css/frontpage.css`, `include/login.php`)**: label tab "Kebijakan Pengembalian Dana" disingkat "Pengembalian Dana" agar muat di 390px; penamaan disamakan ("Cara Beli", "Syarat & Ketentuan"); ikon perisai header diberi `aria-label="Portal Admin"`; "bebas kuota FUP" ditulis ulang "tanpa batas kuota"; toggle "Grid View"/"Carousel View" menjadi "Daftar"/"Geser" dengan tinggi sentuh 44px plus petunjuk "Geser untuk melihat paket lainnya" saat mode carousel; form login admin kini ber-`<label>` dan mengizinkan autocomplete (`username`/`current-password`) sehingga password manager berfungsi; padding hero desktop dipangkas (180px/100px → 120px/60px) untuk mengurangi ruang kosong.
+
 ### [MikhPay v3.2.2] - 2026-12-10
 
 ### Diperbaiki (Keamanan)

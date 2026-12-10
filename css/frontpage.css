@@ -524,6 +524,7 @@ section.compliance-docs {
     margin-bottom: 0;
     letter-spacing: 0.3px;
     outline: none;
+    flex-shrink: 0;
 }
 
 .tab-btn:hover {
@@ -993,7 +994,7 @@ nav.menu-links {
     }
 
     section.hero {
-        padding: 180px 0 100px 0; /* Desktop padding */
+        padding: 120px 0 60px 0; /* Desktop padding */
     }
 
     section.hero h1 {
@@ -1160,7 +1161,9 @@ nav.menu-links {
 .layout-toggle {
     background: var(--card-bg);
     border: 1px solid var(--border-color);
-    padding: 8px 16px;
+    padding: 13px 18px;
+    min-height: 44px;
+    box-sizing: border-box;
     border-radius: 20px;
     font-size: 13px;
     font-weight: 600;
@@ -1197,6 +1200,18 @@ nav.menu-links {
     flex: 0 0 300px !important;
     scroll-snap-align: start !important;
     margin: 0 !important;
+}
+
+/* Petunjuk geser carousel (hanya tampil saat mode carousel aktif) */
+.carousel-hint {
+    display: none;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: -6px 0 16px 0;
+}
+.carousel-hint.show {
+    display: block;
 }
 
 /* Stepper Checkout */

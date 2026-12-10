@@ -68,6 +68,13 @@ if (!isset($_SESSION["mikhmon"])) {
     $counttuser = $TotalReg;
     
   }
+  // Pagination: 50 baris per halaman (render sekaligus memberatkan HP admin).
+  $users_per_page = 50;
+  $users_page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
+  $users_total_pages = max(1, (int)ceil($TotalReg / $users_per_page));
+  if ($users_page > $users_total_pages) $users_page = $users_total_pages;
+  $users_offset = ($users_page - 1) * $users_per_page;
+  $users_end = min($users_offset + $users_per_page, $TotalReg);
   $getprofile = $API->comm("/ip/hotspot/user/profile/print");
   $TotalReg2 = count($getprofile);
 }
@@ -288,7 +295,7 @@ if (!isset($_SESSION["mikhmon"])) {
   </thead>
   <tbody id="tbody">
 <?php
-for ($i = 0; $i < $TotalReg; $i++) {
+for ($i = $users_offset; $i < $users_end; $i++) {
   $userdetails = $getuser[$i];
   $uid = $userdetails['.id'];
   $userver = $userdetails['server'];
@@ -370,6 +377,25 @@ for ($i = 0; $i < $TotalReg; $i++) {
   </tr>
   </tbody>
 </table>
+<?php if ($users_total_pages > 1): ?>
+<div class="users-pagination" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-top:16px;">
+  <span style="font-size:13px; color:var(--text-muted);">Menampilkan <?= ($users_offset + 1) ?>&ndash;<?= $users_end ?> dari <?= $TotalReg ?> user</span>
+  <span style="display:flex; gap:6px; align-items:center;">
+    <?php
+    $users_qs = $_GET;
+    unset($users_qs['page']);
+    $users_page_base = './?' . http_build_query($users_qs) . '&page=';
+    ?>
+    <?php if ($users_page > 1): ?>
+      <a href="<?= htmlspecialchars($users_page_base . ($users_page - 1)) ?>" class="btn-modern-filter-action btn-secondary">&laquo; Sebelumnya</a>
+    <?php endif; ?>
+    <span style="font-size:13px; font-weight:700;">Halaman <?= $users_page ?> / <?= $users_total_pages ?></span>
+    <?php if ($users_page < $users_total_pages): ?>
+      <a href="<?= htmlspecialchars($users_page_base . ($users_page + 1)) ?>" class="btn-modern-filter-action btn-secondary">Berikutnya &raquo;</a>
+    <?php endif; ?>
+  </span>
+</div>
+<?php endif; ?>
 </div>
 </div>
 </div>

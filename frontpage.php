@@ -489,10 +489,19 @@ $fallback_profiles = [
         'rate_limit' => 'Up to 15 Mbps',
         'price' => 90000,
         'validity' => '30 Hari',
-        'desc' => 'Masa aktif terlama! Kecepatan prioritas, bebas kuota FUP, aktif sebulan penuh.',
+        'desc' => 'Masa aktif terlama! Kecepatan prioritas, tanpa batas kuota, aktif sebulan penuh.',
         'icon' => 'fa-rocket'
     ]
 ];
+
+// Harga termurah untuk klaim hero ("Mulai dari Rp ...") — dinamis dari profil
+// router saat online, atau dari harga contoh fallback saat router offline.
+$harga_termurah = 0;
+if ($router_online && !empty($profiles)) {
+    $harga_termurah = min(array_column($profiles, 'price'));
+} else {
+    $harga_termurah = min(array_column($fallback_profiles, 'price'));
+}
 
 // Proses Pembuatan Transaksi QRIS Snap
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy_profile'])) {
@@ -743,10 +752,10 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 <a href="#home">Home</a>
                 <a href="#paket">Paket Internet</a>
                 <a href="#panduan">Cara Beli</a>
-                <a href="#syarat">Syarat & Kebijakan</a>
+                <a href="#syarat">Syarat & Ketentuan</a>
                 <a href="#kontak">Kontak</a>
             </nav>
-            <a href="<?= isset($_SESSION['mikhmon']) ? 'admin.php?id=sessions' : 'admin.php?id=login' ?>" class="btn-admin" title="Admin Portal">
+            <a href="<?= isset($_SESSION['mikhmon']) ? 'admin.php?id=sessions' : 'admin.php?id=login' ?>" class="btn-admin" title="Admin Portal" aria-label="Portal Admin">
                 <i class="fa fa-user-shield"></i>
             </a>
         </div>
@@ -761,10 +770,10 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             Status Router: <?= $router_online ? 'Online' : 'Offline / Maintenance' ?>
         </span>
         <h1>Internet Hotspot Cepat & Stabil<br>Tanpa Kontrak Bulanan</h1>
-        <p>Mulai dari Rp 2.000 saja. Pilih paket yang sesuai kebutuhan Anda, bayar instan menggunakan QRIS atau E-Wallet, dan langsung terhubung ke internet!</p>
+        <p>Mulai dari Rp <?= number_format($harga_termurah, 0, ',', '.') ?> saja. Pilih paket yang sesuai kebutuhan Anda, bayar instan menggunakan QRIS atau E-Wallet, dan langsung terhubung ke internet!</p>
         <div class="cta-group">
             <a href="#paket" class="btn-primary-action">Beli Voucher</a>
-            <a href="#panduan" class="btn-secondary-action">Cara Penggunaan</a>
+            <a href="#panduan" class="btn-secondary-action">Cara Beli</a>
         </div>
 
         <?php if (count($available_sessions) > 1): ?>
@@ -1157,24 +1166,26 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             <!-- Layout Switcher Buttons -->
             <div class="layout-toggle-container">
                 <button type="button" id="btnGridView" class="layout-toggle">
-                    <i class="fa fa-th"></i> Grid View
+                    <i class="fa fa-th"></i> Daftar
                 </button>
                 <button type="button" id="btnCarouselView" class="layout-toggle">
-                    <i class="fa fa-columns"></i> Carousel View
+                    <i class="fa fa-columns"></i> Geser
                 </button>
             </div>
+            <div class="carousel-hint" id="carouselHint">&larr; Geser untuk melihat paket lainnya &rarr;</div>
             <!-- Grid / Carousel Produk -->
             <div class="products-wrapper products-grid">
                 <?php if ($router_online && !empty($profiles)): ?>
                     <!-- List paket dinamis dari router yang sedang online -->
-                    <?php foreach ($profiles as $prof): ?>
+                    <?php foreach ($profiles as $idx => $prof): ?>
+                        <?php $fb = $fallback_profiles[$idx % count($fallback_profiles)]; ?>
                         <div class="product-card">
                             <div class="card-top">
                                 <div class="plan-icon">
-                                    <i class="fa fa-wifi"></i>
+                                    <i class="fa <?= $fb['icon'] ?>"></i>
                                 </div>
                                 <h3 class="plan-title"><?= htmlspecialchars($prof['name']) ?></h3>
-                                <p class="plan-description">Voucher internet kecepatan tinggi berbayar untuk 1 perangkat.</p>
+                                <p class="plan-description"><?= htmlspecialchars($fb['desc']) ?></p>
                                 
                                 <div class="plan-meta">
                                     <span><i class="fa-regular fa-clock"></i> Aktif: <?= htmlspecialchars($prof['validity'] ?: '-') ?></span>
@@ -1227,7 +1238,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                             </div>
                             <div>
                                 <div class="plan-price-wrapper">
-                                    <div class="plan-price-label">Harga</div>
+                                    <div class="plan-price-label">Harga (contoh)</div>
                                     <div class="plan-price">Rp <?= number_format($mock['price'], 0, ',', '.') ?></div>
                                 </div>
                                 <button class="btn-buy-voucher" disabled>
@@ -1278,7 +1289,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
 
         <div class="tabs-header">
             <button class="tab-btn active" onclick="switchTab('syarat-ketentuan', this)">Syarat & Ketentuan</button>
-            <button class="tab-btn" onclick="switchTab('kebijakan-pengembalian', this)">Kebijakan Pengembalian Dana</button>
+            <button class="tab-btn" onclick="switchTab('kebijakan-pengembalian', this)">Pengembalian Dana</button>
         </div>
 
         <!-- Syarat & Ketentuan Content -->
@@ -1427,7 +1438,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
 
     <!-- QRIS Transaction Overlay -->
     <?php if (!empty($snap_token)): ?>
-        <style>
+        <style id="qrisModalLockStyle">
             body { overflow: hidden !important; }
             .loading-overlay {
                 background: rgba(15, 23, 42, 0.7) !important;
@@ -1446,6 +1457,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             }
             .qris-modal-card {
                 background: #ffffff;
+                position: relative;
                 border-radius: 24px;
                 padding: 20px 16px;
                 width: 100%;
@@ -1523,6 +1535,67 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 transform: translateY(-1px);
                 box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3);
             }
+            /* Tombol tutup modal TANPA membatalkan pesanan (U-K1) */
+            .qris-modal-close {
+                position: absolute;
+                top: 12px;
+                right: 12px;
+                width: 36px;
+                height: 36px;
+                border-radius: 50%;
+                background: #f1f5f9;
+                color: #475569;
+                border: 1px solid #e2e8f0;
+                font-size: 20px;
+                line-height: 1;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0;
+            }
+            .qris-modal-close:hover {
+                background: #e2e8f0;
+                color: #1e293b;
+            }
+            /* Tombol cek status manual (U-K1) */
+            .btn-check-status-new {
+                background: #3b82f6;
+                color: white;
+                border: none;
+                padding: 12px 18px;
+                border-radius: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                font-size: 13.5px;
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                margin-bottom: 10px;
+                box-sizing: border-box;
+            }
+            .btn-check-status-new:hover {
+                background: #2563eb;
+            }
+            .btn-check-status-new:disabled {
+                opacity: 0.6;
+                cursor: wait;
+            }
+            /* Pesan status polling di dalam modal (U-K1) */
+            .poll-status-msg {
+                display: none;
+                background: #fef3c7;
+                border: 1px solid #fcd34d;
+                color: #92400e;
+                border-radius: 10px;
+                padding: 10px 12px;
+                font-size: 12px;
+                line-height: 1.5;
+                margin-bottom: 10px;
+                text-align: center;
+            }
             .qris-total-amount {
                 font-size: 26px;
                 color: #10b981;
@@ -1577,6 +1650,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
         </style>
         <div class="loading-overlay" id="loadingPayment">
             <div class="qris-modal-card">
+                <button type="button" class="qris-modal-close" aria-label="Tutup tanpa membatalkan pesanan" title="Tutup (pesanan tetap berjalan, bisa dicek via Order ID)" onclick="closeQrisModal()">&times;</button>
                 <h3 class="qris-header-title">Selesaikan Pembayaran</h3>
                 <p class="qris-header-desc">Scan atau unduh QRIS di bawah ini</p>
                 
@@ -1630,6 +1704,10 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                     </button>
                 </div>
                 
+                <div id="pollStatusMsg" class="poll-status-msg" role="status"></div>
+                <button type="button" id="btnCheckStatus" class="btn-check-status-new" onclick="checkOrderNow('<?= htmlspecialchars($snap_order_id) ?>')">
+                    <i class="fa fa-check-circle"></i> Saya Sudah Bayar — Cek Status
+                </button>
                 <button type="button" id="btnShowCancelConfirm" onclick="document.getElementById('btnShowCancelConfirm').style.display='none'; document.getElementById('cancelConfirmBox').style.display='block';" class="btn-cancel-qris-new">Batalkan Pesanan (Jika Belum Bayar)</button>
                 <div id="cancelConfirmBox" style="display: none; background: #fef2f2; border: 1px solid #fecaca; border-radius: 14px; padding: 14px; text-align: center; margin-top: 4px;">
                     <div style="color: #dc2626; font-weight: 800; font-size: 13px; margin-bottom: 4px;">
@@ -1722,9 +1800,13 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                     
                     if (remainingSeconds <= 0) {
                         clearInterval(timerInterval);
+                        if (typeof stopTransactionPolling === 'function') stopTransactionPolling();
                         countdownEl.innerHTML = "Kedaluwarsa!";
                         alert("Waktu batas pembayaran Anda telah habis. Silakan buat pesanan paket baru.");
-                        window.location.href = 'index.php?portal=1&session=<?= urlencode($selected_session) ?>';
+                        // Tunda redirect 5 detik agar pesan (toast, tampil 4 detik) sempat dibaca.
+                        setTimeout(function() {
+                            window.location.href = 'index.php?portal=1&session=<?= urlencode($selected_session) ?>';
+                        }, 5000);
                         return;
                     }
                     var minutes = Math.floor(remainingSeconds / 60);
@@ -1737,6 +1819,16 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 
                 // Inisialisasi koneksi WebSocket dengan fallback Polling otomatis
                 initWebSocketConnection(orderId);
+
+                // Tutup modal TANPA membatalkan pesanan — pembeli bisa klaim via Order ID.
+                window.closeQrisModal = function() {
+                    clearInterval(timerInterval);
+                    if (typeof stopTransactionPolling === 'function') stopTransactionPolling();
+                    var overlay = document.getElementById('loadingPayment');
+                    if (overlay) overlay.style.display = 'none';
+                    var lock = document.getElementById('qrisModalLockStyle');
+                    if (lock) lock.disabled = true;
+                };
             });
         </script>
     <?php endif; ?>
@@ -1818,18 +1910,21 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             var btnGrid = document.getElementById("btnGridView");
             var btnCarousel = document.getElementById("btnCarouselView");
             var wrapper = document.querySelector(".products-wrapper");
+            var carouselHint = document.getElementById("carouselHint");
 
             if (btnGrid && btnCarousel && wrapper) {
                 function setGrid() {
                     wrapper.className = "products-wrapper products-grid";
                     btnGrid.classList.add("active");
                     btnCarousel.classList.remove("active");
+                    if (carouselHint) carouselHint.classList.remove("show");
                     localStorage.setItem("mikhmon_vcr_layout", "grid");
                 }
                 function setCarousel() {
                     wrapper.className = "products-wrapper products-carousel";
                     btnCarousel.classList.add("active");
                     btnGrid.classList.remove("active");
+                    if (carouselHint) carouselHint.classList.add("show");
                     localStorage.setItem("mikhmon_vcr_layout", "carousel");
                 }
 

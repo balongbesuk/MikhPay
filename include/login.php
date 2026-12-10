@@ -32,6 +32,17 @@ if (!preg_match('/^#[0-9a-fA-F]{3,8}$/', (string)$portal_accent_color)) {
 
 <style>
 /* Apply resets and custom font (offline-first system stack) */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
 body.login-page {
     margin: 0;
     padding: 0;
@@ -483,16 +494,18 @@ body.login-page input.login-input {
             <h1 class="login-form-title">Selamat Datang</h1>
             <p class="login-form-subtitle">Silakan masukkan akun administratif Anda</p>
             
-            <form autocomplete="off" action="" method="post">
+            <form action="" method="post">
                 <?= csrf_field() ?>
                 <div class="login-form-group">
                     <i class="fa fa-user"></i>
-                    <input class="login-input" type="text" name="user" id="_username" placeholder="Username" required autofocus>
+                    <label class="sr-only" for="_username">Username</label>
+                    <input class="login-input" type="text" name="user" id="_username" placeholder="Username" autocomplete="username" required autofocus>
                 </div>
                 
                 <div class="login-form-group">
                     <i class="fa fa-lock"></i>
-                    <input class="login-input" type="password" name="pass" id="_password" placeholder="Password" required>
+                    <label class="sr-only" for="_password">Password</label>
+                    <input class="login-input" type="password" name="pass" id="_password" placeholder="Password" autocomplete="current-password" required>
                     <i class="fa fa-eye password-toggle-icon" id="togglePassword"></i>
                 </div>
                 
