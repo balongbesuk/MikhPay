@@ -18,6 +18,27 @@
 session_start();
 // hide all error
 error_reporting(0);
+
+// Antrean tertunda untuk badge aksi Periksa Antrean (v3.2.39) — kriteria
+// sama seperti dashboard/home.php.
+if (!function_exists('mp_aload_pending_count')) {
+  function mp_aload_pending_count() {
+    $count = 0;
+    $files = array_merge(glob(__DIR__ . '/../voucher/trans-*.json') ?: array(), glob(__DIR__ . '/../voucher/trans-*.php') ?: array());
+    foreach ($files as $file) {
+      $content = @file_get_contents($file);
+      if ($content === false) continue;
+      $data = json_decode(preg_replace('/^<\?php.*?\?>\s*/s', '', $content), true);
+      if (!$data) continue;
+      $status = isset($data['status']) ? $data['status'] : 'pending';
+      $paidAt = isset($data['paid_at']) ? (int)$data['paid_at'] : (isset($data['created_at']) ? (int)$data['created_at'] : filemtime($file));
+      if ($status === 'paid_pending_generate' || ($status === 'processing' && (time() - $paidAt) > 60)) {
+        $count++;
+      }
+    }
+    return $count;
+  }
+}
 if (!isset($_SESSION["mikhmon"])) {
   header("Location:../admin.php?id=login");
 } else {
@@ -92,40 +113,33 @@ include('../lang/'.$langid.'.php');
     ?>
     
     <div id="r_1_inner" style="display: contents;">
-      <div class="mp-card" id="mpRouterStatus">
-        <div class="mp-card-header">
-          <h3><i class="fa fa-microchip"></i> <?= $_system_resources ?></h3>
+      <div class="mp-card mp-router-card" id="mpRouterStatus">
+        <div class="mp-card-header mp-router-head">
+          <h3><?= $_main_router ?></h3>
+          <span class="mp-pill is-ok"><span class="mp-pill-dot"></span><?= $_online ?></span>
         </div>
         <div class="mp-card-body">
-          <div class="mp-dash-router-badges">
-            <span class="welcome-badge"><i class="fa fa-server"></i> <?= htmlspecialchars($board_name) ?></span>
-            <span class="welcome-badge"><i class="fa fa-microchip"></i> <?= htmlspecialchars($model) ?></span>
-            <span class="welcome-badge"><i class="fa fa-code-fork"></i> v<?= htmlspecialchars($version) ?></span>
-            <span class="welcome-badge"><i class="fa fa-clock-o"></i> <?= $uptime ?></span>
+          <p class="mp-router-sub"><?= htmlspecialchars($board_name) ?> · <?= htmlspecialchars($model) ?> · v<?= htmlspecialchars($version) ?></p>
+          <div class="mp-router-row">
+            <span><?= $_active_time ?></span>
+            <strong><?= $uptime ?></strong>
           </div>
-          <div class="sys-metric">
-            <div class="metric-info">
-              <span>CPU <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong></span>
-              <canvas id="cpuSparkline" width="60" height="14"></canvas>
-            </div>
-            <div class="metric-bar"><div class="metric-bar-fill" style="width: <?= is_numeric($cpu_load) ? $cpu_load : 0 ?>%;"></div></div>
+          <div class="mp-router-row">
+            <span>CPU <canvas id="cpuSparkline" width="60" height="14"></canvas></span>
+            <span class="mp-router-bar"><span class="mp-router-bar-fill" style="width: <?= is_numeric($cpu_load) ? $cpu_load : 0 ?>%;"></span></span>
+            <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong>
           </div>
-          <div class="sys-metric" style="margin-top: 10px;">
-            <div class="metric-info">
-              <span>RAM <strong id="memVal" data-val="<?= $mem_pct ?>"><?= $mem_pct ?><?= is_numeric($mem_pct) ? '%' : '' ?></strong></span>
-              <canvas id="memorySparkline" width="60" height="14"></canvas>
-            </div>
-            <div class="metric-bar"><div class="metric-bar-fill bg-emerald" style="width: <?= is_numeric($mem_pct) ? $mem_pct : 0 ?>%;"></div></div>
+          <div class="mp-router-row">
+            <span><?= $_memory ?> <canvas id="memorySparkline" width="60" height="14"></canvas></span>
+            <span class="mp-router-bar"><span class="mp-router-bar-fill" style="width: <?= is_numeric($mem_pct) ? $mem_pct : 0 ?>%;"></span></span>
+            <strong id="memVal" data-val="<?= $mem_pct ?>"><?= $mem_pct ?><?= is_numeric($mem_pct) ? '%' : '' ?></strong>
           </div>
-          <div class="sys-metric" style="margin-top: 14px;">
-            <div class="stat-title" style="margin-bottom: 6px;"><?= $_storage_memory ?></div>
-            <div class="stat-main-val"><?= $free_mem_bytes ?> <span style="font-size:13px;color:var(--text-muted);font-weight:600;"><?= $_free_memory ?></span></div>
-            <div class="metric-info" style="margin-top: 8px;">
-              <span>HDD <?= $hdd_pct ?><?= is_numeric($hdd_pct) ? '%' : '' ?></span>
-              <span style="color:var(--text-muted);"><?= $free_hdd_bytes ?> <?= $_free_hdd ?></span>
-            </div>
-            <div class="metric-bar"><div class="metric-bar-fill bg-amber" style="width: <?= is_numeric($hdd_pct) ? $hdd_pct : 0 ?>%;"></div></div>
+          <div class="mp-router-row">
+            <span><?= $_storage_memory ?></span>
+            <span class="mp-router-bar"><span class="mp-router-bar-fill is-amber" style="width: <?= is_numeric($hdd_pct) ? $hdd_pct : 0 ?>%;"></span></span>
+            <strong><?= $hdd_pct ?><?= is_numeric($hdd_pct) ? '%' : '' ?></strong>
           </div>
+          <p class="mp-router-foot"><?= $free_mem_bytes ?> <?= $_free_memory ?> · <?= $free_hdd_bytes ?> <?= $_free_hdd ?></p>
         </div>
       </div>
     </div>
@@ -159,32 +173,24 @@ include('../lang/'.$langid.'.php');
 
   ?>
     
-    <div id="r_2" class="mp-card">
-      <div class="mp-card-header">
-        <h3><i class="fa fa-bolt"></i> <?= $_quick_actions ?></h3>
-      </div>
-      <div class="mp-card-body">
-        <div class="mp-dash-actions">
-          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot-user=generate&session=<?= $session; ?>">
-            <i class="fa fa-ticket"></i><span><?= $_generate ?></span>
-          </a>
-          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot-user=add&session=<?= $session; ?>">
-            <i class="fa fa-user-plus"></i><span><?= $_add_user ?></span>
-          </a>
-          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=quick-print&session=<?= $session; ?>">
-            <i class="fa fa-print"></i><span><?= $_quick_print ?></span>
-          </a>
-          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=active&session=<?= $session; ?>">
-            <i class="fa fa-laptop"></i><span><?= $_hotspot_active ?></span><small><?= $counthotspotactive; ?></small>
-          </a>
-          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=users&profile=all&session=<?= $session; ?>">
-            <i class="fa fa-users"></i><span><?= $_all_users ?></span><small><?= $countallusers; ?></small>
-          </a>
-          <a class="mp-dash-action" href="./admin.php?id=pending-transactions&tab=tab-pending">
-            <i class="fa fa-credit-card"></i><span><?= $_billing ?></span>
-          </a>
-        </div>
-      </div>
+    <div id="r_2" class="mp-actions">
+      <a class="mp-action-card" onclick="cancelPage()" href="./?hotspot-user=generate&session=<?= $session; ?>">
+        <span class="mp-icon-box"><i class="fa fa-ticket"></i></span>
+        <span class="mp-action-text"><strong><?= $_create_voucher ?></strong><small><?= $_action_create_desc ?></small></span>
+      </a>
+      <a class="mp-action-card" onclick="cancelPage()" href="./?hotspot=quick-print&session=<?= $session; ?>">
+        <span class="mp-icon-box"><i class="fa fa-print"></i></span>
+        <span class="mp-action-text"><strong><?= $_quick_print ?></strong><small><?= $_action_print_desc ?></small></span>
+      </a>
+      <a class="mp-action-card" onclick="cancelPage()" href="./?hotspot-user=add&session=<?= $session; ?>">
+        <span class="mp-icon-box"><i class="fa fa-user-plus"></i></span>
+        <span class="mp-action-text"><strong><?= $_add_user ?></strong><small><?= $_action_add_user_desc ?></small></span>
+      </a>
+      <a class="mp-action-card" href="./admin.php?id=pending-transactions&tab=tab-pending">
+        <span class="mp-icon-box"><i class="fa fa-list-ul"></i></span>
+        <span class="mp-action-text"><strong><?= $_action_queue ?></strong><small><?= $_action_queue_desc ?></small></span>
+        <?php $mpPendingCount = mp_aload_pending_count(); if ($mpPendingCount > 0) { ?><span class="mp-action-badge"><?= $mpPendingCount ?></span><?php } ?>
+      </a>
     </div>
 
 <?php 
@@ -363,40 +369,33 @@ include('../lang/'.$langid.'.php');
 
     ?>
     <div id="r_1_inner" style="display: contents;">
-      <div class="mp-card" id="mpRouterStatus">
-        <div class="mp-card-header">
-          <h3><i class="fa fa-microchip"></i> <?= $_system_resources ?></h3>
+      <div class="mp-card mp-router-card" id="mpRouterStatus">
+        <div class="mp-card-header mp-router-head">
+          <h3><?= $_main_router ?></h3>
+          <span class="mp-pill is-ok"><span class="mp-pill-dot"></span><?= $_online ?></span>
         </div>
         <div class="mp-card-body">
-          <div class="mp-dash-router-badges">
-            <span class="welcome-badge"><i class="fa fa-server"></i> <?= htmlspecialchars($board_name) ?></span>
-            <span class="welcome-badge"><i class="fa fa-microchip"></i> <?= htmlspecialchars($model) ?></span>
-            <span class="welcome-badge"><i class="fa fa-code-fork"></i> v<?= htmlspecialchars($version) ?></span>
-            <span class="welcome-badge"><i class="fa fa-clock-o"></i> <?= $uptime ?></span>
+          <p class="mp-router-sub"><?= htmlspecialchars($board_name) ?> · <?= htmlspecialchars($model) ?> · v<?= htmlspecialchars($version) ?></p>
+          <div class="mp-router-row">
+            <span><?= $_active_time ?></span>
+            <strong><?= $uptime ?></strong>
           </div>
-          <div class="sys-metric">
-            <div class="metric-info">
-              <span>CPU <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong></span>
-              <canvas id="cpuSparkline" width="60" height="14"></canvas>
-            </div>
-            <div class="metric-bar"><div class="metric-bar-fill" style="width: <?= is_numeric($cpu_load) ? $cpu_load : 0 ?>%;"></div></div>
+          <div class="mp-router-row">
+            <span>CPU <canvas id="cpuSparkline" width="60" height="14"></canvas></span>
+            <span class="mp-router-bar"><span class="mp-router-bar-fill" style="width: <?= is_numeric($cpu_load) ? $cpu_load : 0 ?>%;"></span></span>
+            <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong>
           </div>
-          <div class="sys-metric" style="margin-top: 10px;">
-            <div class="metric-info">
-              <span>RAM <strong id="memVal" data-val="<?= $mem_pct ?>"><?= $mem_pct ?><?= is_numeric($mem_pct) ? '%' : '' ?></strong></span>
-              <canvas id="memorySparkline" width="60" height="14"></canvas>
-            </div>
-            <div class="metric-bar"><div class="metric-bar-fill bg-emerald" style="width: <?= is_numeric($mem_pct) ? $mem_pct : 0 ?>%;"></div></div>
+          <div class="mp-router-row">
+            <span><?= $_memory ?> <canvas id="memorySparkline" width="60" height="14"></canvas></span>
+            <span class="mp-router-bar"><span class="mp-router-bar-fill" style="width: <?= is_numeric($mem_pct) ? $mem_pct : 0 ?>%;"></span></span>
+            <strong id="memVal" data-val="<?= $mem_pct ?>"><?= $mem_pct ?><?= is_numeric($mem_pct) ? '%' : '' ?></strong>
           </div>
-          <div class="sys-metric" style="margin-top: 14px;">
-            <div class="stat-title" style="margin-bottom: 6px;"><?= $_storage_memory ?></div>
-            <div class="stat-main-val"><?= $free_mem_bytes ?> <span style="font-size:13px;color:var(--text-muted);font-weight:600;"><?= $_free_memory ?></span></div>
-            <div class="metric-info" style="margin-top: 8px;">
-              <span>HDD <?= $hdd_pct ?><?= is_numeric($hdd_pct) ? '%' : '' ?></span>
-              <span style="color:var(--text-muted);"><?= $free_hdd_bytes ?> <?= $_free_hdd ?></span>
-            </div>
-            <div class="metric-bar"><div class="metric-bar-fill bg-amber" style="width: <?= is_numeric($hdd_pct) ? $hdd_pct : 0 ?>%;"></div></div>
+          <div class="mp-router-row">
+            <span><?= $_storage_memory ?></span>
+            <span class="mp-router-bar"><span class="mp-router-bar-fill is-amber" style="width: <?= is_numeric($hdd_pct) ? $hdd_pct : 0 ?>%;"></span></span>
+            <strong><?= $hdd_pct ?><?= is_numeric($hdd_pct) ? '%' : '' ?></strong>
           </div>
+          <p class="mp-router-foot"><?= $free_mem_bytes ?> <?= $_free_memory ?> · <?= $free_hdd_bytes ?> <?= $_free_hdd ?></p>
         </div>
       </div>
     </div>
@@ -425,32 +424,24 @@ include('../lang/'.$langid.'.php');
       $hunit = "items";
     }
     ?>
-    <div id="r_2" class="mp-card">
-      <div class="mp-card-header">
-        <h3><i class="fa fa-bolt"></i> <?= $_quick_actions ?></h3>
-      </div>
-      <div class="mp-card-body">
-        <div class="mp-dash-actions">
-          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot-user=generate&session=<?= $session; ?>">
-            <i class="fa fa-ticket"></i><span><?= $_generate ?></span>
-          </a>
-          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot-user=add&session=<?= $session; ?>">
-            <i class="fa fa-user-plus"></i><span><?= $_add_user ?></span>
-          </a>
-          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=quick-print&session=<?= $session; ?>">
-            <i class="fa fa-print"></i><span><?= $_quick_print ?></span>
-          </a>
-          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=active&session=<?= $session; ?>">
-            <i class="fa fa-laptop"></i><span><?= $_hotspot_active ?></span><small><?= $counthotspotactive; ?></small>
-          </a>
-          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=users&profile=all&session=<?= $session; ?>">
-            <i class="fa fa-users"></i><span><?= $_all_users ?></span><small><?= $countallusers; ?></small>
-          </a>
-          <a class="mp-dash-action" href="./admin.php?id=pending-transactions&tab=tab-pending">
-            <i class="fa fa-credit-card"></i><span><?= $_billing ?></span>
-          </a>
-        </div>
-      </div>
+    <div id="r_2" class="mp-actions">
+      <a class="mp-action-card" onclick="cancelPage()" href="./?hotspot-user=generate&session=<?= $session; ?>">
+        <span class="mp-icon-box"><i class="fa fa-ticket"></i></span>
+        <span class="mp-action-text"><strong><?= $_create_voucher ?></strong><small><?= $_action_create_desc ?></small></span>
+      </a>
+      <a class="mp-action-card" onclick="cancelPage()" href="./?hotspot=quick-print&session=<?= $session; ?>">
+        <span class="mp-icon-box"><i class="fa fa-print"></i></span>
+        <span class="mp-action-text"><strong><?= $_quick_print ?></strong><small><?= $_action_print_desc ?></small></span>
+      </a>
+      <a class="mp-action-card" onclick="cancelPage()" href="./?hotspot-user=add&session=<?= $session; ?>">
+        <span class="mp-icon-box"><i class="fa fa-user-plus"></i></span>
+        <span class="mp-action-text"><strong><?= $_add_user ?></strong><small><?= $_action_add_user_desc ?></small></span>
+      </a>
+      <a class="mp-action-card" href="./admin.php?id=pending-transactions&tab=tab-pending">
+        <span class="mp-icon-box"><i class="fa fa-list-ul"></i></span>
+        <span class="mp-action-text"><strong><?= $_action_queue ?></strong><small><?= $_action_queue_desc ?></small></span>
+        <?php $mpPendingCount = mp_aload_pending_count(); if ($mpPendingCount > 0) { ?><span class="mp-action-badge"><?= $mpPendingCount ?></span><?php } ?>
+      </a>
     </div>
     <?php
 

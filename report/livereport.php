@@ -87,7 +87,29 @@ include('../lang/'.$langid.'.php');
       $tHr += explode("-|-", $getSRHr[$i]['name'])[3];
 
     }*/
+    // Agregat kartu KPI (v3.2.39) — sama seperti dashboard/home.php:
+    // tren vs kemarin hanya bila kemarin masih bulan berjalan (data
+    // script yang diambil bulan ini), rincian QRIS dari komentar
+    // vc-QRIS-.../mengandung QRIS, sisanya Tunai.
+    $mpTodayCount = 0; $mpTodayQris = 0; $mpTodayCash = 0;
+    $mpYesterdayIncome = (date('Y-m', strtotime('-1 day')) === date('Y-m')) ? 0 : null;
+    $mpTodayKey = date('Y-m-d');
+    $mpYesterdayKey = date('Y-m-d', strtotime('-1 day'));
     foreach($getSRBl as $row){
+      $mpParts = explode("-|-", $row['name']);
+      $mpSaleTs = (count($mpParts) >= 2) ? strtotime($mpParts[0] . ' ' . $mpParts[1]) : false;
+      $mpSaleDay = $mpSaleTs ? date('Y-m-d', $mpSaleTs) : '';
+      $mpPrice = isset($mpParts[3]) ? (float)$mpParts[3] : 0;
+      if ($mpSaleDay === $mpTodayKey) {
+        $mpTodayCount++;
+        if (isset($mpParts[8]) && stripos($mpParts[8], 'qris') !== false) {
+          $mpTodayQris += $mpPrice;
+        } else {
+          $mpTodayCash += $mpPrice;
+        }
+      } elseif ($mpYesterdayIncome !== null && $mpSaleDay === $mpYesterdayKey) {
+        $mpYesterdayIncome += $mpPrice;
+      }
     
       if((explode("-|-", $row['name'])[0]) == $idhr){
          $tHr += explode("-|-", $row['name'])[3];
@@ -121,21 +143,28 @@ include('../lang/'.$langid.'.php');
                           $_SESSION[$session.'mincome'] = $mincome;
                         }
                       ?>
-              <!-- Pendapatan Hari Ini + Bulan Ini (v3.2.38: kartu KPI dashboard, isi sama seperti home.php) -->
-              <div class="mp-dash-kpi-card mp-dash-kpi-today">
-                <div class="mp-dash-kpi-icon"><i class="fa fa-money"></i></div>
-                <div class="mp-dash-kpi-body">
-                  <div class="mp-dash-kpi-val"><?= $currency ?> <?= $dincome ?></div>
-                  <div class="mp-dash-kpi-label"><?= $_income_today ?></div>
-                  <div class="mp-dash-kpi-sub"><?= $TotalRHr ?> voucher</div>
+              <?php
+                $mpTrendPct = null;
+                if (isset($mpYesterdayIncome) && $mpYesterdayIncome !== null && $mpYesterdayIncome > 0) {
+                  $mpTrendPct = (int)round((((float)$tHr - $mpYesterdayIncome) / $mpYesterdayIncome) * 100);
+                }
+              ?>
+              <!-- Pendapatan Hari Ini + Bulan Ini (v3.2.39: kartu KPI putih mockup, sama seperti home.php) -->
+              <div class="mp-kpi mp-kpi-today">
+                <div class="mp-kpi-top">
+                  <span class="mp-icon-box"><i class="fa fa-money"></i></span>
+                  <span class="mp-kpi-label"><?= $_income_today ?></span>
+                  <?php if ($mpTrendPct !== null) { ?><span class="mp-trend <?= $mpTrendPct >= 0 ? 'is-up' : 'is-down' ?>"><?= $mpTrendPct >= 0 ? '▲' : '▼' ?> <?= abs($mpTrendPct) ?>% <?= $_from_yesterday ?></span><?php } ?>
                 </div>
+                <div class="mp-kpi-val is-green"><?= $currency ?><?= $dincome ?></div>
+                <div class="mp-kpi-sub"><strong><?= isset($mpTodayCount) ? $mpTodayCount : $TotalRHr ?> <?= $_transactions ?></strong><?php if (!empty($mpTodayCount)) { ?> · <?= $_qris ?> <?= $currency ?><?= number_format($mpTodayQris, 0, ',', '.') ?> · <?= $_cash ?> <?= $currency ?><?= number_format($mpTodayCash, 0, ',', '.') ?><?php } ?></div>
               </div>
-              <div class="mp-dash-kpi-card mp-dash-kpi-month">
-                <div class="mp-dash-kpi-icon"><i class="fa fa-line-chart"></i></div>
-                <div class="mp-dash-kpi-body">
-                  <div class="mp-dash-kpi-val"><?= $currency ?> <?= $mincome ?></div>
-                  <div class="mp-dash-kpi-label"><?= $_income_month ?></div>
-                  <div class="mp-dash-kpi-sub"><?= $TotalRBl ?> voucher</div>
+              <div class="mp-kpi mp-kpi-month">
+                <div class="mp-kpi-top">
+                  <span class="mp-icon-box"><i class="fa fa-calendar"></i></span>
+                  <span class="mp-kpi-label"><?= $_income_month ?></span>
                 </div>
+                <div class="mp-kpi-val"><?= $currency ?><?= $mincome ?></div>
+                <div class="mp-kpi-sub"><?= sprintf($_voucher_sold_month, $TotalRBl) ?></div>
               </div>
             </div>

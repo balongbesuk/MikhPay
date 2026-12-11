@@ -268,113 +268,40 @@ if (getID !== "login" && idto !== "disable") {
   startTimer();
 }
 
-// ─── Drawer navigasi HP (Fase 5, v3.2.21) ───
-// Tombol #openNav/#closeNav sudah ada di include/menu.php sejak Mikhmon
-// hulu, tapi tidak ada satu pun pengikat JS di repo ini (mekanisme lamanya
-// hidup di js/mikhmon-ui.{theme}.min.js hulu, yang tidak ada di repo)
-// sehingga kedua tombol itu mati. Blok ini mengaktifkannya kembali.
-//   ≤768px: sidebar jadi drawer lewat class mp-nav-open di <body>.
-//     Buka: #openNav. Tutup: #closeNav, klik scrim #mpNavScrim, tombol
-//     Escape, atau klik tautan menu di dalam drawer. Pemilih sesi router,
-//     pemilih bahasa, dan idle timer dipindah ke #mpDrawerTools di dalam
-//     drawer (dikembalikan ke navbar saat layar melebar lagi).
-//   >768px: kedua tombol memakai mekanisme lama (inline style width
-//     210px/0 di #sidenav + margin-left #main — dipetakan CSS di
-//     modern-override.css) sehingga sidebar desktop tetap bisa dilipat.
-//     Lipatan desktop juga ditandai class mp-nav-collapsed di <body>
-//     (dipakai CSS untuk menyembunyikan #brand — tanpa :has(), N6).
-// Tidak ada signature yang diubah: postpage/notify/sortTable/mpConfirm
-// tetap seperti sebelumnya.
+// ─── Drawer navigasi HP + navigasi bawah (v3.2.39) ───
+// Shell baru: tidak ada topbar desktop / tombol lipat sidebar. Di HP
+// (≤768px) sidebar jadi drawer yang dibuka tombol "Lainnya" pada
+// navigasi bawah 5 tombol (#mpBottomMore) dan ditutup lewat scrim
+// #mpNavScrim, tombol Escape, atau klik tautan menu di dalam drawer.
+// Pemilih router/bahasa + idle timer sudah tinggal di blok bawah
+// sidebar (include/menu.php), jadi tidak ada lagi pemindahan node
+// navbar<->drawer. Signature fungsi lain tidak berubah.
 (function() {
   var mq = window.matchMedia("(max-width: 768px)");
   var sidenav = document.getElementById("sidenav");
-  var main = document.getElementById("main");
-  var openBtn = document.getElementById("openNav");
-  var closeBtn = document.getElementById("closeNav");
   var scrim = document.getElementById("mpNavScrim");
-  var drawerTools = document.getElementById("mpDrawerTools");
-  var navbarRight = document.querySelector(".navbar-right");
+  var moreBtn = document.getElementById("mpBottomMore");
 
-  if (!sidenav || !openBtn || !closeBtn) {
+  if (!sidenav) {
     return;
   }
 
-  // Perkakas navbar yang pindah ke drawer di HP (urutan tampil di drawer:
-  // sesi, bahasa, idle timer). Posisi asal disimpan untuk dikembalikan.
-  var drawerItems = [];
-  if (navbarRight && drawerTools) {
-    var nodes = [
-      navbarRight.querySelector("select.connect"),
-      navbarRight.querySelector("select.slang"),
-      navbarRight.querySelector('a[title="Idle Timeout"]')
-    ];
-    for (var i = 0; i < nodes.length; i++) {
-      if (nodes[i]) {
-        drawerItems.push({ node: nodes[i], parent: nodes[i].parentNode, next: nodes[i].nextSibling });
-      }
-    }
-  }
-
-  function mpIsMobile() {
-    return mq.matches;
-  }
-
-  function mpPlaceTools() {
-    if (!drawerItems.length) {
-      return;
-    }
-    var i, item;
-    if (mpIsMobile()) {
-      for (i = 0; i < drawerItems.length; i++) {
-        drawerTools.appendChild(drawerItems[i].node);
-      }
-    } else {
-      // Kembalikan dari yang paling akhir supaya nextSibling tetap valid.
-      for (i = drawerItems.length - 1; i >= 0; i--) {
-        item = drawerItems[i];
-        item.parent.insertBefore(item.node, item.next);
-      }
-    }
-  }
-
   function mpOpenNav() {
-    if (mpIsMobile()) {
-      document.body.classList.add("mp-nav-open");
-    } else {
-      sidenav.style.width = "210px";
-      // Penanda class untuk CSS (ganti body:has(...) — N6): brand tampil lagi.
-      document.body.classList.remove("mp-nav-collapsed");
-      if (main) {
-        main.style.marginLeft = "210px";
-      }
-      openBtn.style.display = "none";
-      closeBtn.style.display = "block";
-    }
+    document.body.classList.add("mp-nav-open");
   }
-
   function mpCloseNav() {
-    if (mpIsMobile()) {
-      document.body.classList.remove("mp-nav-open");
-    } else {
-      sidenav.style.width = "0";
-      // Penanda class untuk CSS (ganti body:has(...) — N6): brand disembunyikan.
-      document.body.classList.add("mp-nav-collapsed");
-      if (main) {
-        main.style.marginLeft = "0";
-      }
-      openBtn.style.display = "block";
-      closeBtn.style.display = "none";
-    }
+    document.body.classList.remove("mp-nav-open");
   }
 
-  openBtn.addEventListener("click", function(e) {
-    e.preventDefault();
-    mpOpenNav();
-  });
-  closeBtn.addEventListener("click", function(e) {
-    e.preventDefault();
-    mpCloseNav();
-  });
+  if (moreBtn) {
+    moreBtn.addEventListener("click", function() {
+      if (document.body.classList.contains("mp-nav-open")) {
+        mpCloseNav();
+      } else {
+        mpOpenNav();
+      }
+    });
+  }
   if (scrim) {
     scrim.addEventListener("click", mpCloseNav);
   }
@@ -385,9 +312,9 @@ if (getID !== "login" && idto !== "disable") {
   });
   // Klik tautan menu menutup drawer (hanya HP). Tombol grup dropdown
   // bukan tautan sehingga submenu tetap bisa dibuka-tutup; tautan tanpa
-  // href nyata (mis. jangkar idle timer) tidak menutup drawer.
+  // href nyata (mis. tombol tema) tidak menutup drawer.
   sidenav.addEventListener("click", function(e) {
-    if (!mpIsMobile() || !e.target.closest) {
+    if (!mq.matches || !e.target.closest) {
       return;
     }
     var link = e.target.closest("a[href]");
@@ -399,31 +326,16 @@ if (getID !== "login" && idto !== "disable") {
       mpCloseNav();
     }
   });
-
-  // Pindah perkakas saat melewati breakpoint; saat masuk HP, bersihkan
-  // inline style peninggalan lipatan desktop supaya drawer mulai bersih.
+  // Melebar melewati breakpoint: drawer selalu tertutup (sidebar desktop
+  // tampil permanen lewat CSS).
   function mpOnBreakpoint() {
-    if (mpIsMobile()) {
-      document.body.classList.remove("mp-nav-open");
-      // Inline width desktop dibersihkan di bawah, jadi penanda lipatan
-      // desktop ikut dibersihkan (kalau tidak, di rentang 750-768px aturan
-      // sembunyi-brand desktop masih cocok dengan class ini).
-      document.body.classList.remove("mp-nav-collapsed");
-      sidenav.style.width = "";
-      if (main) {
-        main.style.marginLeft = "";
-      }
-      openBtn.style.display = "";
-      closeBtn.style.display = "";
-    } else {
-      document.body.classList.remove("mp-nav-open");
+    if (!mq.matches) {
+      mpCloseNav();
     }
-    mpPlaceTools();
   }
   if (typeof mq.addEventListener === "function") {
     mq.addEventListener("change", mpOnBreakpoint);
   } else if (typeof mq.addListener === "function") {
     mq.addListener(mpOnBreakpoint);
   }
-  mpPlaceTools();
 })();

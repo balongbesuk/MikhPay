@@ -137,6 +137,9 @@ function mp_menu_leaf_active($item, $active_key, $is_billing, $billing_tab) {
     }
     return ($billing_tab === $item['tab']);
   }
+  if (isset($item['key']) && $item['key'] === 'android-app') {
+    return ($is_billing && $billing_tab === 'tab-android');
+  }
   return (isset($item['key']) && $item['key'] === $active_key);
 }
 
@@ -153,7 +156,7 @@ function mp_menu_render_items($items, $active_key, $is_billing, $billing_tab) {
       $open = (isset($item['key']) && $item['key'] === $active_key) || mp_menu_has_key($item['children'], $active_key);
       $btn_cls = $open ? 'active' : '';
       $cont_cls = $open ? 'menu-open' : '';
-      echo '<div class="dropdown-btn ' . $btn_cls . '"><i class="fa ' . $item['icon'] . '"></i> ' . $item['label'] . ' <i class="fa fa-caret-down"></i></div>' . "\n";
+      echo '<div class="dropdown-btn ' . $btn_cls . '"><i class="fa ' . $item['icon'] . '"></i><span class="mp-menu-label">' . $item['label'] . '</span><i class="fa fa-caret-down"></i></div>' . "\n";
       echo '<div class="dropdown-container ' . $cont_cls . '">' . "\n";
       mp_menu_render_items($item['children'], $active_key, $is_billing, $billing_tab);
       echo '</div>' . "\n";
@@ -167,7 +170,8 @@ function mp_menu_render_items($items, $active_key, $is_billing, $billing_tab) {
       } else {
         $cls = '';
       }
-      echo '<a href="' . $item['url'] . '"' . $target . ' class="' . $cls . '"><i class="fa ' . $item['icon'] . '"></i> ' . $item['label'] . '</a>' . "\n";
+      $badge = (!empty($item['badge'])) ? '<span class="mp-menu-badge">' . (int)$item['badge'] . '</span>' : '';
+      echo '<a href="' . $item['url'] . '"' . $target . ' class="' . $cls . '"><i class="fa ' . $item['icon'] . '"></i><span class="mp-menu-label">' . $item['label'] . '</span>' . $badge . '</a>' . "\n";
     }
   }
 }
@@ -176,11 +180,14 @@ function mp_menu_render_items($items, $active_key, $is_billing, $billing_tab) {
 function mp_menu_render_sidebar($groups, $active_key, $is_billing, $billing_tab) {
   if (!is_array($groups)) return;
   foreach ($groups as $group) {
+    if (!empty($group['section'])) {
+      echo '<div class="mp-menu-section">' . $group['section'] . '</div>' . "\n";
+    }
     if (isset($group['label'])) {
       $open = mp_menu_group_active($group, $active_key);
       $btn_cls = $open ? 'active' : '';
       $cont_cls = $open ? 'menu-open' : '';
-      echo '<div class="dropdown-btn ' . $btn_cls . '"><i class="fa ' . $group['icon'] . '"></i> ' . $group['label'] . ' <i class="fa fa-caret-down"></i></div>' . "\n";
+      echo '<div class="dropdown-btn ' . $btn_cls . '"><i class="fa ' . $group['icon'] . '"></i><span class="mp-menu-label">' . $group['label'] . '</span><i class="fa fa-caret-down"></i></div>' . "\n";
       echo '<div class="dropdown-container ' . $cont_cls . '">' . "\n";
       mp_menu_render_items($group['items'], $active_key, $is_billing, $billing_tab);
       echo '</div>' . "\n";
@@ -198,6 +205,7 @@ $mpage = '';
 $mp_is_billing = false;
 $mp_billing_tab = '';
 $mp_sidebar_title = '';
+$mp_pending_count = 0;
 
 if (!isset($_SESSION["mikhmon"])) {
   header("Location:../admin.php?id=login");
@@ -221,76 +229,83 @@ if (!isset($_SESSION["mikhmon"])) {
   // Unggah Logo / Ubah Templat memakai rute index.php (.?hotspot=...)
   // seperti cabang router lama; rute admin.php (id=uplogo/id=editor)
   // tetap hidup dan memetakan ke item yang sama (lihat mp_menu_active).
+  // Antrean tertunda untuk badge Penjualan (sidebar + navigasi bawah HP):
+  // kriteria sama seperti dashboard/home.php & pending_transactions.php.
+  $mp_pending_count = 0;
+  $mp_trans_files = array_merge(glob(__DIR__ . '/../voucher/trans-*.json') ?: array(), glob(__DIR__ . '/../voucher/trans-*.php') ?: array());
+  foreach ($mp_trans_files as $mp_trans_file) {
+    $mp_trans_content = @file_get_contents($mp_trans_file);
+    if ($mp_trans_content === false) continue;
+    $mp_trans_data = json_decode(preg_replace('/^<\?php.*?\?>\s*/s', '', $mp_trans_content), true);
+    if (!$mp_trans_data) continue;
+    $mp_trans_status = isset($mp_trans_data['status']) ? $mp_trans_data['status'] : 'pending';
+    $mp_trans_paid_at = isset($mp_trans_data['paid_at']) ? (int)$mp_trans_data['paid_at'] : (isset($mp_trans_data['created_at']) ? (int)$mp_trans_data['created_at'] : filemtime($mp_trans_file));
+    if ($mp_trans_status === 'paid_pending_generate' || ($mp_trans_status === 'processing' && (time() - $mp_trans_paid_at) > 60)) {
+      $mp_pending_count++;
+    }
+  }
+
+  // v3.2.39: struktur mengikuti mockup (MENU / SISTEM). SEMUA rute lama
+  // tetap ada — hanya dikelompokkan ulang:
+  //  MENU: Dashboard; Voucher (daftar/generate/cetak cepat); Pengguna
+  //  Hotspot (daftar/tambah/aktif/hosts/ip-binding/kuki/DHCP); Paket
+  //  (profil); Penjualan (laporan, badge antrean).
+  //  SISTEM: Billing (7 tab), Aplikasi Android, Monitor Lalu Lintas,
+  //  Log, Sistem (jadwal/reboot/shutdown), Pengaturan (sesi/admin/logo/
+  //  templat/tambah router/portal/tentang).
   $MP_MENU = array(
-    array('items' => array(
-      array('key' => 'home', 'label' => $_dashboard, 'icon' => 'fa-dashboard', 'url' => './?session=' . $session, 'cls' => 'menu'),
-    )),
-    array('label' => 'Hotspot', 'icon' => 'fa-wifi', 'items' => array(
-      array('key' => 'users', 'label' => $_users, 'icon' => 'fa-users', 'children' => array(
+    array('section' => $_menu_label, 'items' => array(
+      array('key' => 'home', 'label' => $_dashboard, 'icon' => 'fa-th-large', 'url' => './?session=' . $session, 'cls' => 'menu'),
+      array('key' => 'voucher-group', 'label' => $_vouchers, 'icon' => 'fa-ticket', 'children' => array(
+        array('key' => 'vouchers', 'label' => $_vouchers, 'icon' => 'fa-ticket', 'url' => './?hotspot=users-by-profile&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'generate-user', 'label' => $_create_voucher, 'icon' => 'fa-plus-square', 'url' => './?hotspot-user=generate&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'quickprint', 'label' => $_quick_print, 'icon' => 'fa-print', 'url' => './?hotspot=quick-print&session=' . $session, 'cls' => 'bare'),
+      )),
+      array('key' => 'users', 'label' => $_hotspot_users, 'icon' => 'fa-users', 'children' => array(
         array('key' => 'users-list', 'label' => $_user_list, 'icon' => 'fa-list', 'url' => './?hotspot=users&profile=all&session=' . $session, 'cls' => 'bare'),
         array('key' => 'add-user', 'label' => $_add_user, 'icon' => 'fa-user-plus', 'url' => './?hotspot-user=add&session=' . $session, 'cls' => 'bare'),
-        array('key' => 'generate-user', 'label' => $_generate, 'icon' => 'fa-user-plus', 'url' => './?hotspot-user=generate&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'active', 'label' => $_hotspot_active, 'icon' => 'fa-wifi', 'url' => './?hotspot=active&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'hosts', 'label' => $_hosts, 'icon' => 'fa-laptop', 'url' => './?hotspot=hosts&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'ipbinding', 'label' => $_ip_bindings, 'icon' => 'fa-address-book', 'url' => './?hotspot=ipbinding&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'cookies', 'label' => $_hotspot_cookies, 'icon' => 'fa-hourglass', 'url' => './?hotspot=cookies&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'dhcp', 'label' => $_dhcp_leases, 'icon' => 'fa-sitemap', 'url' => './?hotspot=dhcp-leases&session=' . $session, 'cls' => 'bare'),
       )),
-      array('key' => 'profiles', 'label' => $_user_profile, 'icon' => 'fa-pie-chart', 'children' => array(
+      array('key' => 'profiles', 'label' => $_packages, 'icon' => 'fa-cube', 'children' => array(
         array('key' => 'profiles-list', 'label' => $_user_profile_list, 'icon' => 'fa-list', 'url' => './?hotspot=user-profiles&session=' . $session, 'cls' => 'bare'),
         array('key' => 'add-profile', 'label' => $_add_user_profile, 'icon' => 'fa-plus-square', 'url' => './?user-profile=add&session=' . $session, 'cls' => 'bare'),
       )),
-      array('key' => 'active', 'label' => $_hotspot_active, 'icon' => 'fa-wifi', 'url' => './?hotspot=active&session=' . $session, 'cls' => 'menu'),
-      array('key' => 'hosts', 'label' => $_hosts, 'icon' => 'fa-laptop', 'url' => './?hotspot=hosts&session=' . $session, 'cls' => 'menu'),
-      array('key' => 'ipbinding', 'label' => $_ip_bindings, 'icon' => 'fa-address-book', 'url' => './?hotspot=ipbinding&session=' . $session, 'cls' => 'menu'),
-      array('key' => 'cookies', 'label' => $_hotspot_cookies, 'icon' => 'fa-hourglass', 'url' => './?hotspot=cookies&session=' . $session, 'cls' => 'menu'),
+      array('key' => 'selling', 'label' => $_sales, 'icon' => 'fa-shopping-cart', 'url' => './?report=selling&idbl=' . strtolower(date("M")) . date("Y") . '&session=' . $session, 'cls' => 'menu', 'badge' => $mp_pending_count),
     )),
-    array('items' => array(
-      array('key' => 'quickprint', 'label' => $_quick_print, 'icon' => 'fa-print', 'url' => './?hotspot=quick-print&session=' . $session, 'cls' => 'menu'),
-    )),
-    array('items' => array(
-      array('key' => 'vouchers', 'label' => $_vouchers, 'icon' => 'fa-ticket', 'url' => './?hotspot=users-by-profile&session=' . $session, 'cls' => 'menu'),
-    )),
-    array('label' => $_log, 'icon' => 'fa-align-justify', 'items' => array(
-      array('key' => 'hotspot-log', 'label' => $_hotspot_log, 'icon' => 'fa-wifi', 'url' => './?hotspot=log&session=' . $session, 'cls' => 'bare'),
-      array('key' => 'user-log', 'label' => $_user_log, 'icon' => 'fa-users', 'url' => './?report=userlog&idbl=' . strtolower(date("M")) . date("Y") . '&session=' . $session, 'cls' => 'bare'),
-    )),
-    array('label' => $_system, 'icon' => 'fa-gear', 'items' => array(
-      array('key' => 'scheduler', 'label' => $_system_scheduler, 'icon' => 'fa-clock-o', 'url' => './?system=scheduler&session=' . $session, 'cls' => 'bare'),
-      array('key' => 'reboot', 'label' => $_system_reboot, 'icon' => 'fa-power-off', 'url' => './admin.php?id=reboot&session=' . $session, 'cls' => ''),
-      array('key' => 'shutdown', 'label' => $_system_off, 'icon' => 'fa-power-off', 'url' => './admin.php?id=shutdown&session=' . $session, 'cls' => ''),
-    )),
-    array('items' => array(
-      array('key' => 'dhcp', 'label' => $_dhcp_leases, 'icon' => 'fa-sitemap', 'url' => './?hotspot=dhcp-leases&session=' . $session, 'cls' => 'menu'),
-    )),
-    array('items' => array(
+    array('section' => $_system, 'items' => array(
+      array('key' => 'billing', 'label' => $_billing, 'icon' => 'fa-credit-card', 'children' => array(
+        array('key' => 'tab-pending', 'tab' => 'tab-pending', 'label' => $_pending_queue, 'icon' => 'fa-clock-o', 'url' => './admin.php?id=pending-transactions&tab=tab-pending', 'cls' => 'bare'),
+        array('key' => 'tab-analytics', 'tab' => 'tab-analytics', 'label' => $_sales_analytics, 'icon' => 'fa-line-chart', 'url' => './admin.php?id=pending-transactions&tab=tab-analytics', 'cls' => 'bare'),
+        array('key' => 'tab-history', 'tab' => 'tab-history', 'label' => $_transaction_history, 'icon' => 'fa-history', 'url' => './admin.php?id=pending-transactions&tab=tab-history', 'cls' => 'bare'),
+        array('key' => 'tab-logs', 'tab' => 'tab-logs', 'label' => $_activity_log, 'icon' => 'fa-terminal', 'url' => './admin.php?id=pending-transactions&tab=tab-logs', 'cls' => 'bare'),
+        array('key' => 'tab-gopay', 'tab' => 'tab-gopay', 'label' => 'GoPay Merchant', 'icon' => 'fa-qrcode', 'url' => './admin.php?id=pending-transactions&tab=tab-gopay', 'cls' => 'bare'),
+        array('key' => 'tab-android', 'tab' => 'tab-android', 'label' => $_android_app, 'icon' => 'fa-android', 'url' => './admin.php?id=pending-transactions&tab=tab-android', 'cls' => 'bare'),
+        array('key' => 'tab-settings', 'tab' => 'tab-settings', 'label' => $_settings_backup, 'icon' => 'fa-sliders', 'url' => './admin.php?id=pending-transactions&tab=tab-settings', 'cls' => 'bare'),
+      )),
+      array('key' => 'android-app', 'label' => $_android_app, 'icon' => 'fa-mobile', 'url' => './admin.php?id=pending-transactions&tab=tab-android', 'cls' => 'menu'),
       array('key' => 'traffic', 'label' => $_traffic_monitor, 'icon' => 'fa-area-chart', 'url' => './?interface=traffic-monitor&session=' . $session, 'cls' => 'menu'),
-    )),
-    array('items' => array(
-      array('key' => 'selling', 'label' => $_report, 'icon' => 'fa-money', 'url' => './?report=selling&idbl=' . strtolower(date("M")) . date("Y") . '&session=' . $session, 'cls' => 'menu'),
-    )),
-    // MikhPay Billing — hotfix regresi GoPay 2026-12-10: grup ini wajib
-    // ada di sidebar (dulu hanya di cabang admin; login yang mendarat di
-    // dasbor router tidak bisa mencapai GoPay Merchant). Kini satu definisi
-    // untuk semua konteks, dengan ketujuh tab yang sama persis.
-    array('key' => 'billing', 'label' => 'MikhPay Billing', 'icon' => 'fa-credit-card', 'items' => array(
-      array('key' => 'tab-pending', 'tab' => 'tab-pending', 'label' => ($langid == 'id') ? 'Antrean Tertunda' : 'Pending Queue', 'icon' => 'fa-clock-o', 'url' => './admin.php?id=pending-transactions&tab=tab-pending', 'cls' => 'bare'),
-      array('key' => 'tab-analytics', 'tab' => 'tab-analytics', 'label' => ($langid == 'id') ? 'Analitik Penjualan' : 'Sales Analytics', 'icon' => 'fa-line-chart', 'url' => './admin.php?id=pending-transactions&tab=tab-analytics', 'cls' => 'bare'),
-      array('key' => 'tab-history', 'tab' => 'tab-history', 'label' => ($langid == 'id') ? 'Riwayat Transaksi' : 'Transaction History', 'icon' => 'fa-history', 'url' => './admin.php?id=pending-transactions&tab=tab-history', 'cls' => 'bare'),
-      array('key' => 'tab-logs', 'tab' => 'tab-logs', 'label' => 'Log Aktivitas', 'icon' => 'fa-terminal', 'url' => './admin.php?id=pending-transactions&tab=tab-logs', 'cls' => 'bare'),
-      array('key' => 'tab-gopay', 'tab' => 'tab-gopay', 'label' => 'GoPay Merchant', 'icon' => 'fa-qrcode', 'url' => './admin.php?id=pending-transactions&tab=tab-gopay', 'cls' => 'bare'),
-      array('key' => 'tab-android', 'tab' => 'tab-android', 'label' => 'Aplikasi Android', 'icon' => 'fa-android', 'url' => './admin.php?id=pending-transactions&tab=tab-android', 'cls' => 'bare'),
-      array('key' => 'tab-settings', 'tab' => 'tab-settings', 'label' => ($langid == 'id') ? 'Pengaturan & Backup' : 'Settings & Backup', 'icon' => 'fa-sliders', 'url' => './admin.php?id=pending-transactions&tab=tab-settings', 'cls' => 'bare'),
-    )),
-    array('label' => $_settings, 'icon' => 'fa-gear', 'items' => array(
-      array('key' => 'session-settings', 'label' => $_session_settings, 'icon' => 'fa-gear', 'url' => './admin.php?id=settings&session=' . $session, 'cls' => 'menu'),
-      array('key' => 'admin-settings', 'label' => $_admin_settings, 'icon' => 'fa-gear', 'url' => './admin.php?id=sessions', 'cls' => 'menu'),
-      array('key' => 'uplogo', 'label' => $_upload_logo, 'icon' => 'fa-upload', 'url' => './?hotspot=uplogo&session=' . $session, 'cls' => 'menu'),
-      array('key' => 'template-editor', 'label' => $_template_editor, 'icon' => 'fa-edit', 'url' => './?hotspot=template-editor&template=default&session=' . $session, 'cls' => 'menu'),
-    )),
-    array('items' => array(
-      array('key' => 'add-router', 'label' => $_add_router, 'icon' => 'fa-plus', 'url' => './admin.php?id=settings&router=new-' . rand(1111, 9999), 'cls' => 'menu'),
-    )),
-    array('items' => array(
-      array('key' => 'portal', 'label' => ($langid == 'id') ? 'Lihat Portal Voucher' : 'Customer Portal', 'icon' => 'fa-external-link', 'url' => './index.php?portal=1' . (!empty($session) ? '&session=' . urlencode($session) : ''), 'cls' => 'menu', 'target' => '_blank'),
-    )),
-    array('items' => array(
-      array('key' => 'about', 'label' => $_about, 'icon' => 'fa-info-circle', 'url' => './admin.php?id=about', 'cls' => 'menu'),
+      array('key' => 'log-group', 'label' => $_log, 'icon' => 'fa-align-justify', 'children' => array(
+        array('key' => 'hotspot-log', 'label' => $_hotspot_log, 'icon' => 'fa-wifi', 'url' => './?hotspot=log&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'user-log', 'label' => $_user_log, 'icon' => 'fa-users', 'url' => './?report=userlog&idbl=' . strtolower(date("M")) . date("Y") . '&session=' . $session, 'cls' => 'bare'),
+      )),
+      array('key' => 'system-group', 'label' => $_system, 'icon' => 'fa-gear', 'children' => array(
+        array('key' => 'scheduler', 'label' => $_system_scheduler, 'icon' => 'fa-clock-o', 'url' => './?system=scheduler&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'reboot', 'label' => $_system_reboot, 'icon' => 'fa-power-off', 'url' => './admin.php?id=reboot&session=' . $session, 'cls' => ''),
+        array('key' => 'shutdown', 'label' => $_system_off, 'icon' => 'fa-power-off', 'url' => './admin.php?id=shutdown&session=' . $session, 'cls' => ''),
+      )),
+      array('key' => 'settings-group', 'label' => $_settings, 'icon' => 'fa-cog', 'children' => array(
+        array('key' => 'session-settings', 'label' => $_session_settings, 'icon' => 'fa-gear', 'url' => './admin.php?id=settings&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'admin-settings', 'label' => $_admin_settings, 'icon' => 'fa-gear', 'url' => './admin.php?id=sessions', 'cls' => 'bare'),
+        array('key' => 'uplogo', 'label' => $_upload_logo, 'icon' => 'fa-upload', 'url' => './?hotspot=uplogo&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'template-editor', 'label' => $_template_editor, 'icon' => 'fa-edit', 'url' => './?hotspot=template-editor&template=default&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'add-router', 'label' => $_add_router, 'icon' => 'fa-plus', 'url' => './admin.php?id=settings&router=new-' . rand(1111, 9999), 'cls' => 'bare'),
+        array('key' => 'portal', 'label' => $_customer_portal, 'icon' => 'fa-external-link', 'url' => './index.php?portal=1' . (!empty($session) ? '&session=' . urlencode($session) : ''), 'cls' => 'bare', 'target' => '_blank'),
+        array('key' => 'about', 'label' => $_about, 'icon' => 'fa-info-circle', 'url' => './admin.php?id=about', 'cls' => 'bare'),
+      )),
     )),
   );
 
@@ -369,7 +384,7 @@ if (!isset($_SESSION["mikhmon"])) {
     'admin-settings' => $_admin_settings,
     'add-router' => $_add_router,
     'session-settings' => $_session_settings,
-    'billing' => 'MikhPay Billing',
+    'billing' => $_billing,
   );
   $mpage = isset($mp_titles[$mp_active_key]) ? $mp_titles[$mp_active_key] : '';
 
@@ -399,21 +414,55 @@ if($idleto != "disable"){
 ?>
 <span style="display:none;" id="idto"><?= $idleto ;?></span>
 
-<div id="navbar" class="navbar">
-  <div class="navbar-left">
-    <a id="brand" class="text-center" href="./?session=<?= $session; ?>">MikhPay</a>
-
-<a id="openNav" class="navbar-hover" href="javascript:void(0)"><i class="fa fa-bars"></i></a>
-<a id="closeNav" class="navbar-hover" href="javascript:void(0)"><i class="fa fa-bars"></i></a>
-<a id="cpage" class="navbar-left" href="javascript:void(0)"><?= $mpage; ?></a>
-</div>
- <div class="navbar-right">
-  <a title="Idle Timeout" style="<?= $didleto; ?>"><span style="width:70px;" class="pd-5 radius-3"><i class="fa fa-clock-o mr-1"></i>  <span class="mr-1" id="timer"></span></span></a>
-  <a href="javascript:void(0)" title="Toggle Theme" class="theme-toggle-btn navbar-hover" style="float: right; padding: 14px 16px; color: #f2f2f2; display: inline-block; text-align: center; transition: 0.3s;">
-    <i class="fa <?= ($theme === 'dark') ? 'fa-sun-o' : 'fa-moon-o' ?>" style="font-size: 16px;"></i>
+<?php /* v3.2.39 shell baru (mockup): TIDAK ada topbar desktop dan TIDAK
+   ada bilah merek putih. Sidebar hijau gelap los dari atas sampai bawah
+   dengan blok logo di puncaknya; pemilih router/bahasa, idle timer,
+   tema, dan logout hidup di blok bawah sidebar (tetap terjangkau di
+   desktop maupun drawer HP). #navbar kini hanya kepala aplikasi HP
+   (logo + nama + ikon tema + Admin), disembunyikan di desktop (CSS).
+   Kontrak JS dipertahankan: select.connect, select.slang,
+   .theme-toggle-btn, #timer, #logout, #sidenav, #mpNavScrim. */ ?>
+<div id="navbar" class="navbar mp-appbar">
+  <a class="mp-appbar-brand" href="./?session=<?= $session; ?>">
+    <span class="mp-logo-mark">M</span>
+    <span class="mp-appbar-text"><strong>MikhPay</strong><small><?= $_hotspot_subtitle ?></small></span>
   </a>
-  <select class="connect optfa ses text-right mr-t-10 pd-5">
-    <option id="MikhmonSession" value="<?= $session; ?>"><?= !empty($hotspotname) ? $hotspotname : 'Pilih Router'; ?></option>
+  <div class="mp-appbar-actions">
+    <a href="javascript:void(0)" title="<?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?>" class="theme-toggle-btn mp-appbar-btn">
+      <i class="fa <?= ($theme === 'dark') ? 'fa-sun-o' : 'fa-moon-o' ?>"></i>
+    </a>
+    <a class="mp-appbar-avatar" href="./admin.php?id=sessions" title="<?= $_admin ?>">A</a>
+  </div>
+</div>
+
+<div id="sidenav" class="sidenav">
+  <a class="mp-sidebar-brand" href="./?session=<?= $session; ?>">
+    <span class="mp-logo-mark">M</span>
+    <span class="mp-sidebar-brand-text"><strong>MikhPay</strong><small><?= $_hotspot_subtitle ?></small></span>
+  </a>
+<?php if ($mp_sidebar_title !== '') { ?>
+  <div class="mp-router-chip"><span class="mp-router-chip-dot"></span><span><?= htmlspecialchars($mp_sidebar_title) ?></span></div>
+<?php } ?>
+  <nav class="mp-sidebar-nav">
+<?php mp_menu_render_sidebar($MP_MENU, $mp_active_key, $mp_is_billing, $mp_billing_tab); ?>
+  </nav>
+<?php /* Blok bawah sidebar: pemilih router + bahasa + idle timer (dulu di
+   topbar lama), tombol Mode gelap/terang (mekanisme tema yang sama,
+   .theme-toggle-btn -> stheme), kartu status Token GoPay dari
+   AppSettings (tanpa nilai token), Admin, dan Keluar. */
+$mp_gopay_token_state = 'off';
+if (class_exists('App\\Models\\AppSettings')) {
+  $mp_settings = new \App\Models\AppSettings();
+  if ((string)$mp_settings->get('gopay_access_token', '') !== '') {
+    $mp_gopay_token_state = ($mp_settings->get('gopay_token_status', 'active') === 'expired') ? 'expired' : 'active';
+  }
+}
+$mp_logout_url = (isset($id) && $id !== '') ? './admin.php?id=logout' : './?hotspot=logout&session=' . (isset($session) ? $session : '');
+?>
+<div class="mp-sidebar-bottom">
+  <div class="mp-sidebar-tools">
+    <select class="connect optfa ses mp-sidebar-select" aria-label="<?= $_router ?>">
+      <option id="MikhmonSession" value="<?= $session; ?>"><?= !empty($hotspotname) ? $hotspotname : $_choose_router; ?></option>
       <?php
       if (isset($data) && is_array($data)) {
         foreach (array_keys($data) as $sesname) {
@@ -428,55 +477,26 @@ if($idleto != "disable"){
         }
       }
       ?>
-
-  </select>
-  <select class="slang ses text-right mr-t-10 pd-5">
-    <option> <?= $language ?></option>
-    <?php
-      $fileList = glob('lang/*');
-      foreach($fileList as $filename){
-        if(is_file($filename)){
-          $filename = substr(explode("/",$filename)[1],0,-4);
-          if($filename == "isocodelang"){}else{
-            // B-S1 (v3.2.27): $url dari REQUEST_URI — escape untuk atribut HTML.
-            echo '<option value="'.htmlspecialchars($url, ENT_QUOTES, 'UTF-8').'&setlang=' . $filename . '">'. $isocodelang[$filename]. '</option>';
-         }
+    </select>
+    <select class="slang ses mp-sidebar-select" aria-label="<?= $language ?>">
+      <option> <?= $language ?></option>
+      <?php
+        $fileList = glob('lang/*');
+        foreach($fileList as $filename){
+          if(is_file($filename)){
+            $filename = substr(explode("/",$filename)[1],0,-4);
+            if($filename == "isocodelang"){}else{
+              echo '<option value="'.htmlspecialchars($url, ENT_QUOTES, 'UTF-8').'&setlang=' . $filename . '">'. $isocodelang[$filename]. '</option>';
+           }
+          }
         }
-      }
-    ?>
-  </select>
-  <?php $mp_logout_url = (isset($id) && $id !== '') ? './admin.php?id=logout' : './?hotspot=logout&session=' . (isset($session) ? $session : ''); ?>
-  <a id="logout" href="<?= $mp_logout_url; ?>" ><i class="fa fa-sign-out mr-1"></i> <?= $_logout ?></a>
-</div>
-</div>
-
-<div id="sidenav" class="sidenav">
-<?php if ($mp_sidebar_title !== '') { ?>
-  <div class="menu text-center align-middle card-header" style="border-radius:0;"><h3><?= $mp_sidebar_title; ?></h3></div>
-<?php } ?>
-<?php mp_menu_render_sidebar($MP_MENU, $mp_active_key, $mp_is_billing, $mp_billing_tab); ?>
-<?php /* Fase 5 (v3.2.21): wadah perkakas drawer HP — kosong di desktop
-   (JS js/mikhmon.js memindahkan ke sini, hanya ≤768px, pemilih sesi
-   router + pemilih bahasa + idle timer dari navbar; tanpa node di
-   dalamnya div ini tingginya nol sehingga desktop tidak berubah). */ ?>
-<div id="mpDrawerTools"></div>
-<?php /* v3.2.38: blok bawah sidebar (mockup dashboard disetujui ilham) —
-   tombol Mode gelap/terang memakai mekanisme tema yang sama
-   (.theme-toggle-btn -> stheme), kartu status Token GoPay dari
-   AppSettings (tanpa nilai token), dan tautan Admin. Menempel di
-   dasar sidebar hijau yang los sampai bawah (CSS .mp-sidebar-bottom). */
-$mp_gopay_token_state = 'off';
-if (class_exists('App\\Models\\AppSettings')) {
-  $mp_settings = new \App\Models\AppSettings();
-  if ((string)$mp_settings->get('gopay_access_token', '') !== '') {
-    $mp_gopay_token_state = ($mp_settings->get('gopay_token_status', 'active') === 'expired') ? 'expired' : 'active';
-  }
-}
-?>
-<div class="mp-sidebar-bottom">
+      ?>
+    </select>
+    <span class="mp-sidebar-idle" title="<?= $_idle_timeout ?>" style="<?= $didleto; ?>"><i class="fa fa-clock-o"></i> <span id="timer"></span></span>
+  </div>
   <a href="javascript:void(0)" class="theme-toggle-btn mp-sidebar-theme" title="<?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?>">
     <i class="fa <?= ($theme === 'dark') ? 'fa-sun-o' : 'fa-moon-o' ?>"></i>
-    <span><?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?></span>
+    <span class="mp-menu-label"><?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?></span>
   </a>
   <a class="mp-sidebar-gopay" href="./admin.php?id=pending-transactions&tab=tab-gopay">
     <span class="mp-sidebar-gopay-label"><i class="fa fa-credit-card"></i> <?= $_gopay_token ?></span>
@@ -484,13 +504,25 @@ if (class_exists('App\\Models\\AppSettings')) {
   </a>
   <a class="mp-sidebar-admin" href="./admin.php?id=sessions">
     <i class="fa fa-user-circle-o"></i>
-    <span><?= $_admin ?></span>
+    <span class="mp-menu-label"><?= $_admin ?></span>
+  </a>
+  <a id="logout" class="mp-sidebar-logout" href="<?= $mp_logout_url; ?>">
+    <i class="fa fa-sign-out"></i>
+    <span class="mp-menu-label"><?= $_logout ?></span>
   </a>
 </div>
 </div>
-<?php /* Fase 5 (v3.2.21): scrim penutup drawer — klik menutup drawer;
-   hanya tampil saat body.mp-nav-open di ≤768px (CSS). */ ?>
 <div id="mpNavScrim"></div>
+
+<?php /* Navigasi bawah HP (mockup): 5 tombol, hanya tampil ≤768px (CSS).
+   Lainnya membuka drawer menu lengkap (#sidenav) lewat js/mikhmon.js. */ ?>
+<nav class="mp-bottom-nav" aria-label="<?= $_menu_label ?>">
+  <a class="mp-bottom-item<?= $mp_active_key === 'home' ? ' is-active' : '' ?>" href="./?session=<?= $session; ?>"><i class="fa fa-th-large"></i><span><?= $_dashboard ?></span></a>
+  <a class="mp-bottom-item<?= in_array($mp_active_key, array('vouchers', 'generate-user', 'quickprint'), true) ? ' is-active' : '' ?>" href="./?hotspot=users-by-profile&session=<?= $session; ?>"><i class="fa fa-ticket"></i><span><?= $_vouchers ?></span></a>
+  <a class="mp-bottom-item<?= in_array($mp_active_key, array('users', 'users-list', 'add-user', 'active', 'hosts', 'ipbinding', 'cookies', 'dhcp'), true) ? ' is-active' : '' ?>" href="./?hotspot=users&profile=all&session=<?= $session; ?>"><i class="fa fa-users"></i><span><?= $_users ?></span></a>
+  <a class="mp-bottom-item<?= $mp_active_key === 'selling' ? ' is-active' : '' ?>" href="./?report=selling&idbl=<?= strtolower(date("M")) . date("Y") ?>&session=<?= $session; ?>"><i class="fa fa-shopping-cart"></i><span><?= $_sales ?></span><?php if ($mp_pending_count > 0) { ?><span class="mp-bottom-badge"><?= (int)$mp_pending_count ?></span><?php } ?></a>
+  <button type="button" id="mpBottomMore" class="mp-bottom-item"><i class="fa fa-ellipsis-h"></i><span><?= $_more ?></span></button>
+</nav>
 
 <script>
 $(document).ready(function(){
