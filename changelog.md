@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.35] - 2026-12-11
+
+### Diperbaiki (tabel Users di HP: kolom pertama tidak lagi menempel)
+- **Sticky kolom pertama tabel Users dilepas (`css/modern-override.css`)**: aturan `position: sticky` pada kolom pertama (Aksi) tabel Users DIHAPUS atas permintaan ilham — kolom pertama kini ikut bergeser saat scroll horizontal. Tabel tetap memanjang (`display: table`, `min-width: max-content`) dengan scroll horizontal lewat `.mp-table-wrap`; kolom pertama tabel Selling (№) tetap menempel. Desktop tidak berubah.
+- **Belum teruji live**: perlu tes ilham di HP: halaman Users — kolom pertama ikut bergeser saat scroll horizontal, tabel tetap memanjang; desktop tidak berubah.
+
 ### [MikhPay v3.2.34] - 2026-12-11
 
 ### Diperbaiki (build APK Android `assembleDebug`)

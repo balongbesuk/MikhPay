@@ -4709,8 +4709,8 @@ body.login-page input.login-input {
      dipindah, selektor .navbar-right tidak lagi cocok sehingga mereka
      tampil di drawer; saat layar melebar JS mengembalikannya.
    - Tabel Users memanjang seperti tabel (v3.2.33): scroll horizontal
-     lewat .mp-table-wrap + kolom pertama menempel (sticky), sama
-     seperti tabel Selling. Atribut data-label di markup dibiarkan.
+     lewat .mp-table-wrap; kolom pertama tidak lagi menempel (sticky
+     dilepas atas permintaan ilham). Atribut data-label di markup dibiarkan.
    - Tab Billing sudah flex-wrap: wrap sejak f08deb8a — tidak disentuh.
    - Warna/ukuran baru memakai token yang sudah ada; tidak ada
      hard-code warna aksen baru di blok ini. */
@@ -4843,7 +4843,8 @@ body.login-page input.login-input {
        mematikan sticky kolom); scroll ditangani .mp-table-wrap yang
        sudah membungkus tabel di hotspot/users.php. Kolom tetap
        berdampingan (nowrap, min-width max-content); kolom pertama
-       (Aksi) menempel seperti kolom № di Selling. Atribut data-label
+       (Aksi) tidak menempel — sticky dilepas atas permintaan ilham.
+       Atribut data-label
        di markup dibiarkan (mati setelah ::before dihapus di bawah). */
     .mp-users #dataTable {
         display: table !important;
@@ -4880,24 +4881,6 @@ body.login-page input.login-input {
     .mp-users #dataTable td::before {
         content: none !important;
         display: none !important;
-    }
-    /* Kolom pertama (Aksi) menempel seperti kolom № di Selling. */
-    .mp-users #dataTable thead th:first-child,
-    .mp-users #dataTable tbody td:first-child {
-        position: sticky !important;
-        left: 0 !important;
-        z-index: 2 !important;
-        box-shadow: 1px 0 0 var(--border-color) !important;
-    }
-    .mp-users #dataTable thead th:first-child {
-        z-index: 3 !important;
-        background-color: var(--table-header-bg) !important;
-    }
-    .mp-users #dataTable tbody td:first-child {
-        background-color: var(--bg-card) !important;
-    }
-    .mp-users #dataTable tbody tr:hover td:first-child {
-        background-color: var(--hover-bg) !important;
     }
     /* Ikon aksi (hapus, kunci, cetak) bisa diketuk: area 44px. */
     .mp-users #dataTable td:nth-child(1) i,
