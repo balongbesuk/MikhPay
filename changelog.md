@@ -2,6 +2,16 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.30] - 2026-12-11
+
+### Diperbaiki (H7: bukti kepemilikan klaim tanpa MAC dari URL)
+- **Parameter `?mac=` tidak lagi menjadi bukti kepemilikan (`frontpage.php`)**: penangkapan MAC dari URL (`$_GET['mac']` → `$_SESSION['verified_mac']` → `$client_mac`) DIHAPUS. Parameter itu bisa diketik siapa pun di address bar, jadi MAC di sana bukan bukti bahwa pengunjung adalah perangkat pembeli — sebelumnya siapa pun yang mengetahui/menebak MAC pembeli bisa mengklaim voucher lunasnya (`claim_order`, `show_voucher`) dan memantau status pesanannya (`check_order`). Kunci sesi lama `verified_mac` di-`unset` supaya tidak ada kode lain yang sempat membacanya.
+- **Kepemilikan kini hanya Order ID + session (`frontpage.php`)**: ketiga gerbang (`check_order`, `claim_order`, `show_voucher`) kini hanya menerima `session_id` yang sama dengan saat checkout (atau `session_id` kosong pada transaksi lama, atau sesi admin `$_SESSION['mikhmon']`). Tidak ada sumber identitas lain yang ditambahkan.
+- **Lookup IP→MAC server-side TIDAK diimplementasikan — dan ini keputusan sadar, bukan kekurangan**: helper RouterOS sudah ada (`lib/routeros_api.class.php`, `/ip/hotspot/active/print` dipakai `dashboard/session_status.php` dan `hotspot/hotspotactive.php`), tetapi IP yang dilihat server tidak bisa mengidentifikasi klien: portal diakses lewat domain publik via Cloudflare Tunnel, sehingga `$_SERVER['REMOTE_ADDR']` yang dilihat PHP adalah egress tunnel (repo juga tidak membaca `X-Forwarded-For` / `CF-Connecting-IP` di mana pun), dan kalaupun `CF-Connecting-IP` dibaca, isinya IP WAN publik router yang dipakai bersama semua klien hotspot sesudah NAT — bukan IP LAN hotspot klien yang tercatat di `/ip/hotspot/active`. Memaksakan lookup itu akan memberi rasa aman palsu (atau menolak klaim sah secara acak), jadi tidak dibuat.
+- **Riwayat pembelian server-side berbasis MAC dihapus (`frontpage.php`)**: daftar voucher lunas yang dulu ditampilkan hanya karena pengunjung membawa `?mac=` di URL dihapus — celah yang sama dengan klaim (menebak MAC = melihat voucher orang lain). `window.serverPurchaseHistory` tetap dikirim sebagai array kosong supaya `js/frontpage.js` tetap jalan; riwayat per-browser lewat `localStorage` tidak berubah.
+- **`client_mac` tidak lagi direkam di transaksi (`frontpage.php`)**: kolom `client_mac` dihapus dari `$transData` saat checkout — isinya dulu hanya MAC dari URL (data yang dikendalikan pengunjung), jadi tidak ada nilainya sebagai bukti. File transaksi lama yang masih berisi `client_mac` tidak dibaca lagi di mana pun.
+- **Dampak / yang berubah bagi pembeli**: klaim dari sesi browser yang sama tetap jalan seperti biasa. Pembeli yang sesi browsernya hilang (hapus cookie / ganti browser / popup tertutup) TIDAK lagi bisa klaim lewat MAC — ia akan melihat pesan "tidak dapat diklaim dari perangkat/sesi ini" dan harus hubungi Admin (pesan ini sudah ada). Ini trade-off yang disengaja: tidak ada pengganti server-side yang andal di jalur domain publik. Uji klaim dari HP yang terhubung hotspot tetap diperlukan setelah deploy.
+
 ### [MikhPay v3.2.29] - 2026-12-11
 
 ### Diperbaiki (H6: token webhook QRIS dipisah dari API key admin)

@@ -18,19 +18,19 @@ if (session_status() === PHP_SESSION_NONE) {
     ]);
 }
 
-// Menangkap MAC Address client dari parameter MikroTik (?mac=)
-$raw_mac = isset($_GET['mac']) ? $_GET['mac'] : '';
-if (!empty($raw_mac)) {
-    // Normalisasi format MAC address (uppercase, tanpa tanda baca)
-    $clean_mac = strtoupper(preg_replace('/[^a-fA-F0-9]/', '', $raw_mac));
-    if (strlen($clean_mac) === 12) {
-        // Hanya set jika belum ada session, mencegah manipulasi manual parameter URL GET setelah load pertama
-        if (empty($_SESSION['verified_mac'])) {
-            $_SESSION['verified_mac'] = $clean_mac;
-        }
-    }
-}
-$client_mac = isset($_SESSION['verified_mac']) ? $_SESSION['verified_mac'] : '';
+// H7 (v3.2.30): MAC dari URL (?mac=) TIDAK lagi dipakai sebagai bukti
+// kepemilikan. Parameter itu bisa diketik siapa pun di address bar, jadi
+// MAC di sana bukan bukti bahwa pengunjung adalah perangkat pembeli.
+// Pengganti server-side (IP klien -> MAC lewat RouterOS
+// /ip/hotspot/active/print) juga TIDAK bisa diandalkan di jalur ini:
+// portal diakses lewat domain publik via Cloudflare Tunnel, sehingga IP
+// yang dilihat PHP ($_SERVER['REMOTE_ADDR']) adalah egress tunnel, dan
+// kalaupun CF-Connecting-IP dibaca, isinya IP WAN publik router yang
+// dipakai bersama semua klien hotspot sesudah NAT — bukan IP LAN hotspot
+// klien yang tercatat di /ip/hotspot/active. Jadi kepemilikan kini hanya
+// Order ID + session_id (dan sesi admin). Hapus juga kunci sesi lama
+// supaya tidak ada kode lain yang sempat membacanya.
+unset($_SESSION['verified_mac']);
 
 // HTTP Security Headers
 header("X-Frame-Options: SAMEORIGIN");
@@ -201,7 +201,6 @@ if (isset($_GET['check_order'])) {
         $trans = readTransactionFile($filepath);
         $isOwner = empty($trans['session_id'])
             || $trans['session_id'] === session_id()
-            || (!empty($client_mac) && !empty($trans['client_mac']) && $trans['client_mac'] === $client_mac)
             || isset($_SESSION['mikhmon']);
         if (!$isOwner) {
             echo json_encode(['status' => 'pending']);
@@ -288,12 +287,14 @@ if (isset($_GET['claim_order']) && !empty(trim($_GET['claim_order']))) {
     if (file_exists($filepath)) {
         $trans = readTransactionFile($filepath);
         // Cek kepemilikan (pola yang sama seperti check_order): order hanya
-        // bisa diklaim oleh sesi/perangkat yang membuatnya, atau oleh admin.
+        // bisa diklaim oleh sesi browser yang membuatnya, atau oleh admin.
         // Tanpa ini, siapa pun yang menebak Order ID bisa mengambil voucher lunas.
+        // H7 (v3.2.30): cabang MAC dihapus — ?mac= di URL bukan bukti
+        // kepemilikan, dan lookup IP->MAC server-side tidak bisa
+        // diandalkan di jalur domain publik (lihat komentar di atas).
         $isOwner = !$trans
             || empty($trans['session_id'])
             || $trans['session_id'] === session_id()
-            || (!empty($client_mac) && !empty($trans['client_mac']) && $trans['client_mac'] === $client_mac)
             || isset($_SESSION['mikhmon']);
         if (!$isOwner) {
             $error_msg = "Order ID ini tidak dapat diklaim dari perangkat/sesi ini. Silakan klaim dari perangkat yang sama saat membeli, atau hubungi Admin.";
@@ -359,7 +360,6 @@ if (isset($_GET['show_voucher']) && !empty($show_voucher_id)) {
         $trans = readTransactionFile($filepath);
         $isOwner = empty($trans['session_id'])
             || $trans['session_id'] === session_id()
-            || (!empty($client_mac) && !empty($trans['client_mac']) && $trans['client_mac'] === $client_mac)
             || isset($_SESSION['mikhmon']);
         if ($isOwner && isset($trans['status']) && $trans['status'] === 'settlement' && !empty($trans['username'])) {
             $success_voucher = [
@@ -834,7 +834,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy_profile'])) {
                                     'validity' => $validity,
                                     'created_at' => $now,
                                     'client_ip' => isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '',
-                                    'client_mac' => $client_mac,
                                     'session_id' => session_id(),
                                     'qris_string' => $dynamic_qris_string
                                 ];
@@ -2005,51 +2004,13 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
     <?php endif; ?>
 
     <?php
+    // H7 (v3.2.30): riwayat pembelian server-side berbasis MAC dihapus.
+    // Daftar ini dulu menampilkan semua voucher lunas milik sebuah MAC
+    // hanya karena pengunjung membawa ?mac= di URL — celah yang sama
+    // dengan klaim (siapa pun yang menebak/mengetahui MAC bisa melihat
+    // voucher orang lain). Riwayat per-browser tetap tersedia lewat
+    // localStorage (js/frontpage.js menggabungkannya di bawah).
     $server_purchase_history = [];
-    if (!empty($client_mac)) {
-        $dir = __DIR__ . '/voucher/';
-        if (is_dir($dir)) {
-            $files = array_merge(
-                glob($dir . 'trans-*.json'),
-                glob($dir . 'trans-*.php')
-            );
-            $retention_days = isset($dbSettings) ? (int)$dbSettings->get('log_retention_days', 2) : 2;
-            $retention_seconds = $retention_days * 86400;
-            $now = time();
-            
-            foreach ($files as $file) {
-                if ($now - filemtime($file) > $retention_seconds) {
-                    continue;
-                }
-                
-                $trans = readTransactionFile($file);
-                if ($trans && isset($trans['status']) && $trans['status'] === 'settlement' 
-                    && isset($trans['client_mac']) && $trans['client_mac'] === $client_mac
-                    && !empty($trans['username'])) {
-                    
-                    $server_purchase_history[] = [
-                        'order_id' => $trans['order_id'],
-                        'username' => $trans['username'],
-                        'password' => isset($trans['password']) ? $trans['password'] : $trans['username'],
-                        'profile' => $trans['profile'],
-                        'price' => $trans['price'],
-                        'validity' => isset($trans['validity']) ? $trans['validity'] : '',
-                        'login_url' => !empty($dnsname) ? "http://" . $dnsname . "/login?username=" . urlencode($trans['username']) . "&password=" . urlencode(isset($trans['password']) ? $trans['password'] : $trans['username']) : '',
-                        'date' => date('d/m/Y H:i:s', isset($trans['paid_at']) ? $trans['paid_at'] : filemtime($file))
-                    ];
-                }
-            }
-        }
-        
-        // Urutkan dari yang terbaru
-        usort($server_purchase_history, function($a, $b) {
-            $timeA = DateTime::createFromFormat('d/m/Y H:i:s', $a['date']);
-            $timeB = DateTime::createFromFormat('d/m/Y H:i:s', $b['date']);
-            return ($timeB ? $timeB->getTimestamp() : 0) - ($timeA ? $timeA->getTimestamp() : 0);
-        });
-        
-        $server_purchase_history = array_slice($server_purchase_history, 0, 5);
-    }
     ?>
 
     <!-- Global Config and Javascript Controller -->
