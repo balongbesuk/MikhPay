@@ -68,13 +68,15 @@ object GobizTokenManager {
     fun checkAndSilentRefresh(context: Context, force: Boolean = false, onResult: ((Boolean, String) -> Unit)? = null) {
         val sharedPref = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val webhookUrl = sharedPref.getString("webhook_url", "") ?: ""
-        val apiKey = SecurePrefs.getApiKey(context)
+        // H6: upload token ke api.php?action=update_gopay_token hanya
+        // menerima API key admin — bukan token webhook QRIS.
+        val apiKey = SecurePrefs.getAdminApiKey(context)
         val lastRefreshTime = sharedPref.getLong(KEY_LAST_REFRESH_TIME, 0L)
         val isSessionActive = sharedPref.getBoolean(KEY_GOBIZ_SESSION_ACTIVE, false)
 
         if (webhookUrl.isEmpty() || apiKey.isEmpty()) {
-            Log.d(TAG, "Webhook URL atau API Key belum diatur. Melewati auto-refresh.")
-            onResult?.invoke(false, "Webhook URL / API Key belum diatur")
+            Log.d(TAG, "Webhook URL atau API Key Admin belum diatur. Melewati auto-refresh.")
+            onResult?.invoke(false, "Webhook URL / API Key Admin belum diatur")
             return
         }
 

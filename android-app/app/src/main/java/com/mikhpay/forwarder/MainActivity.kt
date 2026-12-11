@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnIgnoreBattery: Button
     private lateinit var inputWebhookUrl: EditText
     private lateinit var inputApiKey: EditText
+    private lateinit var inputAdminApiKey: EditText
     private lateinit var inputCustomRegex: EditText
     private lateinit var inputPackageWhitelist: EditText
     private lateinit var btnSave: Button
@@ -79,6 +80,7 @@ class MainActivity : AppCompatActivity() {
         btnGrantPermission = findViewById(R.id.btn_grant_permission)
         inputWebhookUrl = findViewById(R.id.input_webhook_url)
         inputApiKey = findViewById(R.id.input_api_key)
+        inputAdminApiKey = findViewById(R.id.input_admin_api_key)
         inputPackageWhitelist = findViewById(R.id.input_package_whitelist)
         btnSave = findViewById(R.id.btn_save)
         btnTest = findViewById(R.id.btn_test)
@@ -126,6 +128,9 @@ class MainActivity : AppCompatActivity() {
         val sharedPref = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
         val savedUrl = sharedPref.getString("webhook_url", "")
         val savedKey = SecurePrefs.getApiKey(this)
+        // Kolom kedua mulai kosong pada instalasi lama: nilai lama tetap di
+        // kolom pertama (token webhook) dan tidak disalin/ditimpa ke sini.
+        val savedAdminKey = SecurePrefs.getAdminApiKey(this)
         val savedRegex = sharedPref.getString("custom_regex", "")
         // Default whitelist with standard payment and banking apps for user convenience
         val defaultWhitelist = "com.gojek.gopaymerchant, com.sg.gobiz, id.dana, ovo.id, com.shopee.partner, id.co.bca.mobile, mobi.winpay.merchant, com.mikhpay.forwarder"
@@ -133,6 +138,7 @@ class MainActivity : AppCompatActivity() {
 
         inputWebhookUrl.setText(savedUrl)
         inputApiKey.setText(savedKey)
+        inputAdminApiKey.setText(savedAdminKey)
         inputCustomRegex.setText(savedRegex)
         inputPackageWhitelist.setText(savedWhitelist)
 
@@ -140,6 +146,7 @@ class MainActivity : AppCompatActivity() {
         btnSave.setOnClickListener {
             val url = inputWebhookUrl.text.toString().trim()
             val key = inputApiKey.text.toString().trim()
+            val adminKey = inputAdminApiKey.text.toString().trim()
             val regex = inputCustomRegex.text.toString().trim()
             val whitelist = inputPackageWhitelist.text.toString().trim()
 
@@ -182,11 +189,17 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            // H2: peringatkan bila API Key kosong (peringatan, bukan penolakan —
-            // pengguna mungkin baru mau mengisi token setelah menyimpan URL).
+            // H2: peringatkan bila salah satu kunci kosong (peringatan, bukan
+            // penolakan — pengguna mungkin baru mau mengisi setelah menyimpan
+            // URL). Sejak H6 kedua kolom memang harus berisi kunci berbeda:
+            // kolom pertama token webhook, kolom kedua API key admin.
             if (key.isEmpty()) {
                 inputApiKey.error = getString(R.string.warn_api_key_empty)
                 Toast.makeText(this, getString(R.string.warn_api_key_empty), Toast.LENGTH_LONG).show()
+            }
+            if (adminKey.isEmpty()) {
+                inputAdminApiKey.error = getString(R.string.warn_admin_api_key_empty)
+                Toast.makeText(this, getString(R.string.warn_admin_api_key_empty), Toast.LENGTH_LONG).show()
             }
 
             with(sharedPref.edit()) {
@@ -195,9 +208,11 @@ class MainActivity : AppCompatActivity() {
                 putString("package_whitelist", whitelist)
                 apply()
             }
-            // K-01: API key hanya ke penyimpanan terenkripsi — tidak pernah ke plaintext.
+            // K-01: kedua kunci hanya ke penyimpanan terenkripsi — tidak
+            // pernah ke plaintext.
             val keySaved = SecurePrefs.putApiKey(this, key)
-            if (keySaved) {
+            val adminKeySaved = SecurePrefs.putAdminApiKey(this, adminKey)
+            if (keySaved && adminKeySaved) {
                 Toast.makeText(this, getString(R.string.settings_saved), Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, getString(R.string.settings_saved_key_failed), Toast.LENGTH_LONG).show()
@@ -235,8 +250,10 @@ class MainActivity : AppCompatActivity() {
         // Test Webhook Trigger
         btnTest.setOnClickListener {
             val url = inputWebhookUrl.text.toString().trim()
-            // Kunci yang diketik (belum tentu tersimpan) — hanya dipakai sekali untuk tes ini,
-            // tidak ditulis ke mana pun; penyimpanan tetap lewat SecurePrefs saat Save.
+            // Token webhook yang diketik (belum tentu tersimpan) — tes ini ke
+            // endpoint webhook QRIS, jadi tetap kolom pertama, bukan API key
+            // admin. Hanya dipakai sekali dan tidak ditulis ke mana pun;
+            // penyimpanan tetap lewat SecurePrefs saat Save.
             val key = inputApiKey.text.toString().trim()
             if (url.isEmpty()) {
                 inputWebhookUrl.error = getString(R.string.err_url_empty_test)
@@ -297,6 +314,7 @@ class MainActivity : AppCompatActivity() {
         btnGobizLogin.setOnClickListener {
             val url = inputWebhookUrl.text.toString().trim()
             val key = inputApiKey.text.toString().trim()
+            val adminKey = inputAdminApiKey.text.toString().trim()
 
             if (url.isEmpty()) {
                 inputWebhookUrl.error = getString(R.string.gobiz_no_url)
@@ -313,6 +331,15 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, getString(R.string.gobiz_http_private_warn), Toast.LENGTH_LONG).show()
             }
 
+            // Upload token sesudah login hanya menerima API key admin (H6).
+            // Berhenti sebelum OTP terpakai bila kolom kedua masih kosong;
+            // token webhook TIDAK dipakai sebagai pengganti.
+            if (adminKey.isEmpty()) {
+                inputAdminApiKey.error = getString(R.string.warn_admin_api_key_empty)
+                Toast.makeText(this, getString(R.string.warn_admin_api_key_empty), Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+
             // Auto-save settings first so GobizLoginActivity has latest config
             with(sharedPref.edit()) {
                 putString("webhook_url", url)
@@ -320,8 +347,13 @@ class MainActivity : AppCompatActivity() {
                 putString("package_whitelist", inputPackageWhitelist.text.toString().trim())
                 apply()
             }
-            // K-01: API key hanya ke penyimpanan terenkripsi.
-            if (!SecurePrefs.putApiKey(this, key)) {
+            // K-01: kedua kunci hanya ke penyimpanan terenkripsi. API key
+            // admin ikut disimpan di sini agar upload token sesudah login
+            // GoBiz memakai kunci yang baru diketik, walau tombol Simpan
+            // belum ditekan.
+            val keySaved = SecurePrefs.putApiKey(this, key)
+            val adminKeySaved = SecurePrefs.putAdminApiKey(this, adminKey)
+            if (!keySaved || !adminKeySaved) {
                 Toast.makeText(this, getString(R.string.gobiz_key_failed), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
@@ -826,10 +858,16 @@ class MainActivity : AppCompatActivity() {
     private fun checkGopayTokenStatus() {
         val sharedPref = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
         val webhookUrl = sharedPref.getString("webhook_url", "") ?: ""
-        val apiKey = SecurePrefs.getApiKey(this)
+        // H6: api.php?action=gopay_status hanya menerima API key admin.
+        val apiKey = SecurePrefs.getAdminApiKey(this)
 
         if (webhookUrl.isEmpty()) {
             setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_url), "#ff5252", true)
+            return
+        }
+
+        if (apiKey.isEmpty()) {
+            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_admin_key), "#ff5252", true)
             return
         }
 

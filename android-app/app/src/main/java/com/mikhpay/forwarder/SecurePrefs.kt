@@ -7,8 +7,9 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 
 /**
- * Penyimpanan terenkripsi untuk kredensial (K-01): API key MikhPay dan token
- * akses GoBiz terakhir. Kunci enkripsi dipegang Android Keystore (MasterKey
+ * Penyimpanan terenkripsi untuk kredensial (K-01): token webhook QRIS,
+ * API key admin, dan token akses GoBiz terakhir. Kunci enkripsi dipegang
+ * Android Keystore (MasterKey
  * AES256_GCM); nilai disimpan di file "MikhPaySecure" terpisah dari
  * "MikhPaySettings" plaintext. Pengaturan non-rahasia (webhook_url, regex,
  * whitelist, log, status refresh) tetap di SharedPreferences biasa.
@@ -21,7 +22,8 @@ import androidx.security.crypto.MasterKey
  * BILA PEMBUATAN ENCRYPTED PREFS GAGAL (try/catch di encryptedPrefs(),
  * mis. Keystore perangkat rusak / tidak tersedia):
  * - TIDAK ADA fallback diam-diam ke plaintext: kredensial BARU tidak pernah
- *   ditulis ke plaintext (putApiKey()/putLastGobizToken() mengembalikan false
+ *   ditulis ke plaintext (putApiKey()/putAdminApiKey()/putLastGobizToken()
+ *   mengembalikan false
  *   dan MainActivity menampilkan pesan error, bukan menyimpan).
  * - Kredensial LAMA yang sudah ada di plaintext TIDAK dihapus — menghapusnya
  *   akan mematikan penerusan tanpa ada penyimpanan pengganti. Nilai lama itu
@@ -40,6 +42,7 @@ object SecurePrefs {
     const val LEGACY_PREFS_NAME = "MikhPaySettings"
     private const val ENCRYPTED_PREFS_NAME = "MikhPaySecure"
     const val KEY_API_KEY = "api_key"
+    const val KEY_ADMIN_API_KEY = "admin_api_key"
     const val KEY_LAST_GOBIZ_ACCESS_TOKEN = "last_gobiz_access_token"
     private const val KEY_MIGRATION_DONE = "secure_migration_done"
 
@@ -138,6 +141,40 @@ object SecurePrefs {
             true
         } catch (e: Exception) {
             Log.e(TAG, "Gagal menyimpan API Key terenkripsi: ${e.message}")
+            false
+        }
+    }
+
+    /**
+     * Baca API key admin untuk endpoint api.php (update_gopay_token dan
+     * gopay_status). Sejak H6 endpoint itu hanya menerima API key admin,
+     * jadi TIDAK ada fallback ke token webhook: kolom admin yang belum diisi
+     * mengembalikan string kosong agar pemanggil berhenti dengan pesan jelas,
+     * bukan mengirim token webhook yang pasti ditolak server.
+     */
+    fun getAdminApiKey(context: Context): String {
+        return encryptedPrefs(context)?.getString(KEY_ADMIN_API_KEY, "") ?: ""
+    }
+
+    /**
+     * Simpan API key admin hanya ke encrypted. false = enkripsi tidak
+     * tersedia, nilai TIDAK disimpan ke mana pun (termasuk plaintext).
+     * Nilai lama di kolom pertama (token webhook) tidak disentuh.
+     */
+    fun putAdminApiKey(context: Context, value: String): Boolean {
+        val encrypted = encryptedPrefs(context) ?: return false
+        return try {
+            with(encrypted.edit()) {
+                putString(KEY_ADMIN_API_KEY, value)
+                apply()
+            }
+            // API key admin tidak pernah ditulis ke plaintext oleh aplikasi;
+            // bersihkan sisa apa pun agar tidak ada salinan tak terenkripsi.
+            context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().remove(KEY_ADMIN_API_KEY).apply()
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Gagal menyimpan API Key Admin terenkripsi: ${e.message}")
             false
         }
     }

@@ -25,9 +25,12 @@
     <string name="label_alamat_server">Alamat Server (Webhook URL)</string>
     <string name="hint_alamat_server">Alamat endpoint MikhPay di server Anda, contoh: https://domainanda.com/qris_verify.php</string>
     <string name="hint_webhook_url">https://domainanda.com/qris_verify.php</string>
-    <string name="label_token">Token Rahasia (API Key)</string>
-    <string name="hint_token">Token rahasia — harus sama dengan yang diatur di server MikhPay.</string>
-    <string name="hint_api_key">Masukkan Token Rahasia MikhPay</string>
+    <string name="label_token">Token Webhook QRIS (Token Rahasia)</string>
+    <string name="hint_token">Untuk webhook pembayaran QRIS — harus sama dengan token webhook/secret yang diatur di server MikhPay.</string>
+    <string name="hint_api_key">Masukkan Token Webhook QRIS</string>
+    <string name="label_admin_api_key">API Key Admin (Upload Token GoPay)</string>
+    <string name="hint_admin_token">Wajib untuk upload token GoPay dan cek status GoPay — isi API key admin MikhPay, berbeda dari Token Webhook QRIS di atas.</string>
+    <string name="hint_admin_api_key">Masukkan API Key Admin MikhPay</string>
     <string name="label_pola">Pola baca nominal (opsional)</string>
     <string name="hint_pola">Biarkan kosong untuk memakai pola bawaan. Ketuk “Uji Pola” untuk mencoba pola Anda.</string>
     <string name="hint_regex">contoh: (?:Rp\\.?|IDR)\\s*([0-9.,]+)</string>
@@ -70,10 +73,11 @@
     <string name="err_url_public_http">http:// ke server publik ditolak — token akan terkirim tanpa enkripsi. Pakai https:// atau IP lokal (192.168.x.x)</string>
     <string name="err_regex_invalid">Pola tidak valid: %1$s</string>
     <string name="err_whitelist_empty">Daftar aplikasi kosong — tidak ada notifikasi yang akan dipantau</string>
-    <string name="warn_api_key_empty">Token kosong — pembayaran tidak akan terverifikasi</string>
+    <string name="warn_api_key_empty">Token Webhook kosong — pembayaran tidak akan terverifikasi</string>
+    <string name="warn_admin_api_key_empty">API Key Admin kosong — upload dan cek status token GoPay tidak akan jalan</string>
     <string name="warn_http_private">Peringatan: alamat memakai http:// tanpa enkripsi (hanya diizinkan untuk server lokal).</string>
     <string name="settings_saved">Pengaturan tersimpan</string>
-    <string name="settings_saved_key_failed">Pengaturan tersimpan, TETAPI Token Rahasia tidak tersimpan: penyimpanan terenkripsi gagal di HP ini.</string>
+    <string name="settings_saved_key_failed">Pengaturan tersimpan, TETAPI Token Webhook/API Key Admin tidak tersimpan: penyimpanan terenkripsi gagal di HP ini.</string>
     <string name="err_url_empty_test">Isi Alamat Server dulu sebelum mengetes</string>
     <string name="err_url_blocked_test">Alamat memakai http:// ke server publik — tes dibatalkan. Pakai https:// atau IP lokal (192.168.x.x)</string>
 
@@ -86,6 +90,7 @@
 
     <!-- H1: status token GoPay. -->
     <string name="gopay_no_url">GoPay Token: Alamat Server belum diatur</string>
+    <string name="gopay_no_admin_key">GoPay Token: API Key Admin belum diisi</string>
     <string name="gopay_url_blocked">GoPay Token: Alamat diblokir (http:// publik tidak diizinkan)</string>
     <string name="gopay_offline">GoPay Token: Server tidak menjawab — ketuk Sync untuk coba lagi.</string>
     <string name="gopay_not_connected">GoPay Token: Belum Terhubung</string>
@@ -112,7 +117,7 @@
     <string name="perm_denied">Izin notifikasi ditolak — ikuti panduan di layar utama untuk mengaktifkannya.</string>
     <string name="perm_open_settings_manual">Buka manual: Pengaturan HP → Aplikasi → MikhPay Forwarder → Notifikasi</string>
     <string name="battery_manual">Matikan penghemat baterai manual di pengaturan sistem</string>
-    <string name="encrypt_failed">Peringatan: penyimpanan terenkripsi gagal di HP ini — Token Rahasia masih tersimpan tanpa enkripsi.</string>
+    <string name="encrypt_failed">Peringatan: penyimpanan terenkripsi gagal di HP ini — kredensial lama masih tersimpan tanpa enkripsi.</string>
     <string name="test_title">Tes Koneksi</string>
     <string name="test_message">Tes ini mengirim angka PALSU (Rp 12.345) ke endpoint produksi. Hanya aman bila server menolak/mengabaikan payload tes — server MikhPay mengenali nominal 12345 sebagai tes dan tidak membuat voucher, tetapi payload tes tetap tercatat di log server. Lanjutkan?</string>
     <string name="test_send">Kirim Tes</string>
@@ -121,7 +126,7 @@
     <string name="test_running">Menguji koneksi…</string>
     <string name="test_success">Tes berhasil — server menjawab OK.</string>
     <string name="test_conn_failed">Tes gagal — tidak dapat terhubung ke server. Periksa alamat server dan internet HP.</string>
-    <string name="test_server_rejected">Server menolak tes (kode %1$d). Periksa Token Rahasia (API Key).</string>
+    <string name="test_server_rejected">Server menolak tes (kode %1$d). Periksa Token Webhook QRIS.</string>
     <string name="sim_no_permission">Izin notifikasi belum diizinkan — ikuti panduan di atas untuk mengaktifkannya.</string>
     <string name="sim_title">Simulasi Notifikasi</string>
     <string name="sim_message">Ini hanya tes. Tidak ada uang yang berpindah. Notifikasi tiruan Rp 25.045 akan muncul dengan tanda [SIMULASI] dan TIDAK diteruskan ke server.</string>
@@ -131,7 +136,7 @@
     <string name="gobiz_no_url_toast">Silakan isi dan simpan Alamat Server terlebih dahulu.</string>
     <string name="gobiz_url_blocked">Alamat memakai http:// ke server publik — token GoBiz tidak boleh dikirim tanpa enkripsi. Pakai https:// atau IP lokal (192.168.x.x)</string>
     <string name="gobiz_http_private_warn">Peringatan: token dikirim lewat http:// tanpa enkripsi (server lokal).</string>
-    <string name="gobiz_key_failed">Token Rahasia tidak tersimpan: penyimpanan terenkripsi gagal di HP ini.</string>
+    <string name="gobiz_key_failed">Token Webhook/API Key Admin tidak tersimpan: penyimpanan terenkripsi gagal di HP ini.</string>
 
     <!-- H4: format waktu log ("Kemarin" untuk kemarin). -->
     <string name="log_time_yesterday">Kemarin %1$s</string>

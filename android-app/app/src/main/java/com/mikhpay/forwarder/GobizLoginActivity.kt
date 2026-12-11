@@ -217,12 +217,21 @@ class GobizLoginActivity : AppCompatActivity() {
 
         val sharedPref = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
         val webhookUrl = sharedPref.getString("webhook_url", "") ?: ""
-        val apiKey = SecurePrefs.getApiKey(this)
+        // H6: upload token ke api.php?action=update_gopay_token hanya
+        // menerima API key admin — bukan token webhook QRIS.
+        val apiKey = SecurePrefs.getAdminApiKey(this)
 
         if (webhookUrl.isEmpty()) {
             syncOverlay.visibility = View.GONE
             isSyncing = false
             Toast.makeText(this, "Webhook URL belum diatur di menu utama.", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        if (apiKey.isEmpty()) {
+            syncOverlay.visibility = View.GONE
+            isSyncing = false
+            Toast.makeText(this, "API Key Admin belum diisi di menu utama.", Toast.LENGTH_LONG).show()
             return
         }
 
@@ -324,7 +333,7 @@ class GobizLoginActivity : AppCompatActivity() {
                     // H-06: jangan tampilkan isi mentah respons server ke pengguna.
                     AlertDialog.Builder(this@GobizLoginActivity)
                         .setTitle("Respon Server")
-                        .setMessage("Server menolak sinkronisasi (kode ${response.code}). Periksa Token Rahasia dan Alamat Server, lalu coba lagi.")
+                        .setMessage("Server menolak sinkronisasi (kode ${response.code}). Periksa API Key Admin dan Alamat Server, lalu coba lagi.")
                         .setPositiveButton("OK", null)
                         .show()
                 }
