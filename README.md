@@ -82,7 +82,7 @@ Langkah 3 dan seterusnya berlaku untuk kedua opsi instalasi. Salin template yang
 ```bash
 cp .env.php.example .env.php
 ```
-Template saat ini belum memuat `QRIS_WEBHOOK_TOKEN`, jadi tambahkan baris itu seperti contoh di bawah. Semua nilai pada contoh adalah **placeholder** — ganti dengan nilai acak milik Anda dan jangan pernah mengunggah `.env.php` asli ke Git.
+Template sudah memuat semua kunci pada contoh di bawah ini, termasuk `QRIS_WEBHOOK_TOKEN`. Semua nilai pada contoh adalah **placeholder** — ganti dengan nilai acak milik Anda dan jangan pernah mengunggah `.env.php` asli ke Git.
 
 ```php
 <?php header('HTTP/1.0 403 Forbidden'); exit; ?>
@@ -414,7 +414,7 @@ curl -H "X-API-Key: API_KEY_ADMIN_ANDA" \
 
 ### 3. Jangan Menimpa `config.php` dengan `config.php.example`
 *   **Penyebab**: Pengguna lama Mikhmon terbiasa mengubah nama berkas `.example` ke `.php`. Pada MikhPay, berkas `include/config.php` sudah disertakan langsung di repositori untuk menjembatani sesi router ke database.
-*   **Solusi**: Biarkan `include/config.php` bawaan apa adanya. Anda hanya perlu menyalin `.env.php.example` ke `.env.php` di root folder, menambahkan `QRIS_WEBHOOK_TOKEN`, dan mengisi semua placeholder dengan nilai milik Anda.
+*   **Solusi**: Biarkan `include/config.php` bawaan apa adanya. Anda hanya perlu menyalin `.env.php.example` ke `.env.php` di root folder dan mengisi semua placeholder dengan nilai milik Anda.
 
 ### 4. Transaksi QRIS Berhasil Masuk Tapi Halaman Web Tetap Bengong (Status Pending)
 *   **Penyebab 1 (Izin Folder):** Web server tidak memiliki hak akses menulis (*write permission*) pada folder `/voucher` di server aaPanel/Hosting Anda, sehingga berkas transaksi tidak bisa tersimpan.
