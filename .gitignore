@@ -11,6 +11,8 @@
 /data/login_rate_limit.json
 /data/gopay_processed.json
 /data/gopay_processed.php
+/data/processed_refs.json
+/data/*.json
 /data/*.lock
 /data/*.tmp
 /data/*.zip
@@ -34,9 +36,14 @@ Thumbs.db
 /logs/error.log.php
 /logs/error-*.log.php
 
-# Ignore keystore and private signing files
+# Ignore keystore, certificates, and private signing files
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
 
 # Ignore example configuration templates and utility scripts
 /include/config.php.example
