@@ -109,31 +109,31 @@ function voucher_template_convert_legacy($template, &$reason = null) {
 
     $out = $template;
 
-    // Tanggal: <?= date("Y-m-d h:i:sa") ?> -> {{date}}
+    /* Tanggal: <?= date("Y-m-d h:i:sa") ?> -> {{date}} */
     $out = preg_replace('/<\?=\s*date\(\s*["\']Y-m-d h:i:sa["\']\s*\)\s*\?>/i', '{{date}}', $out);
 
-    // Nomor voucher: <?= " [$num]"; ?> / <?php echo " [$num]"; ?> ->  [{{num}}]
+    /* Nomor voucher: <?= " [$num]"; ?> / <?php echo " [$num]"; ?> ->  [{{num}}] */
     $out = preg_replace('/<\?(?:php\s+echo|=)\s*["\'] \[\$num\]";\s*\?>/', ' [{{num}}]', $out);
 
-    // Echo variabel: <?= $var; ?>, <?= $var ?>, <?php echo $var; ?>, <?php echo $var ?>
+    /* Echo variabel: <?= $var; ?>, <?= $var ?>, <?php echo $var; ?>, <?php echo $var ?> */
     $out = preg_replace_callback(
         '/<\?(?:php\s+echo|=)\s*\$(' . $var_alt . ')\s*;?\s*\?>/i',
         'voucher_template_convert_echo_cb',
         $out
     );
 
-    // Kondisional buka: <?php if ($usermode == "vc") { ?> -> {{#if vc}}
+    /* Kondisional buka: <?php if ($usermode == "vc") { ?> -> {{#if vc}} */
     $out = preg_replace('/<\?php\s+if\s*\(\s*\$usermode\s*==\s*["\'](vc|up)["\']\s*\)\s*\{\s*\?>/i', '{{#if $1}}', $out);
-    // Kondisional buka: <?php if ($qr == "yes") { ?> -> {{#if qr}}
+    /* Kondisional buka: <?php if ($qr == "yes") { ?> -> {{#if qr}} */
     $out = preg_replace('/<\?php\s+if\s*\(\s*\$qr\s*==\s*["\']yes["\']\s*\)\s*\{\s*\?>/i', '{{#if qr}}', $out);
-    // elseif: <?php } elseif ($usermode == "up") { ?> -> {{#elif up}}
+    /* elseif: <?php } elseif ($usermode == "up") { ?> -> {{#elif up}} */
     $out = preg_replace('/<\?php\s*\}\s*elseif\s*\(\s*\$usermode\s*==\s*["\'](vc|up)["\']\s*\)\s*\{\s*\?>/i', '{{#elif $1}}', $out);
     $out = preg_replace('/<\?php\s*\}\s*elseif\s*\(\s*\$qr\s*==\s*["\']yes["\']\s*\)\s*\{\s*\?>/i', '{{#elif qr}}', $out);
-    // else: <?php } else { ?> -> {{else}}
+    /* else: <?php } else { ?> -> {{else}} */
     $out = preg_replace('/<\?php\s*\}\s*else\s*\{\s*\?>/i', '{{else}}', $out);
-    // Tutup ganda: <?php } } ?> -> {{/if}}{{/if}} (harus sebelum tutup tunggal)
+    /* Tutup ganda: <?php } } ?> -> {{/if}}{{/if}} (harus sebelum tutup tunggal) */
     $out = preg_replace('/<\?php\s*\}\s*\}\s*\?>/i', '{{/if}}{{/if}}', $out);
-    // Tutup tunggal: <?php } ?> -> {{/if}}
+    /* Tutup tunggal: <?php } ?> -> {{/if}} */
     $out = preg_replace('/<\?php\s*\}\s*\?>/i', '{{/if}}', $out);
 
     // Sisa PHP apa pun = konstruksi tak dikenal -> gagal konversi.

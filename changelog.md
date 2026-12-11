@@ -2,6 +2,11 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.32] - 2026-12-11
+
+### Diperbaiki (hotfix: `include/voucher_template.php` gagal `php -l`)
+- **Komentar `//` berisi `?>` keluar dari mode PHP (`include/voucher_template.php`)**: 9 komentar satu-baris di `voucher_template_convert_legacy()` mencontohkan template lama (`<?= ... ?>`, `<?php ... ?>`) — menurut manual PHP, `?>` di dalam komentar `//`/`#` tetap menutup blok PHP, jadi sejak baris 112 file keluar-masuk mode PHP dan `php -l` melaporkan `Unclosed '{' on line 35`. Kesembilan komentar diubah ke gaya blok `/* ... */` (isi persis sama, tanpa `?>` di komentar satu-baris); tidak ada kurung yang hilang dan tidak ada perubahan logika/engine/placeholder. `php -l` wajib diulang saat deploy ulang di VPS (tanpa PHP di VM ini).
+
 ### [MikhPay v3.2.31] - 2026-12-11
 
 ### Diperbaiki (S1: ganti eksekusi eval pada template voucher dengan engine placeholder)
