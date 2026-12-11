@@ -4882,17 +4882,12 @@ body.login-page input.login-input {
         content: none !important;
         display: none !important;
     }
-    /* Ikon aksi (hapus, kunci, cetak) bisa diketuk: area 44px. */
-    .mp-users #dataTable td:nth-child(1) i,
-    .mp-users #dataTable td:nth-child(1) span,
-    .mp-users #dataTable td:nth-child(4) a {
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        min-width: 44px !important;
-        min-height: 44px !important;
-        font-size: 16px !important;
-    }
+    /* Ikon aksi (hapus, kunci, cetak) ukuran alami seperti tabel Active
+       Users (v3.2.36 — ilham: tabel Users seramping Active Users).
+       Aturan area sentuh 44px di sini DIHAPUS: kotak 44px + padding td
+       12px membuat tiap baris ±68px, sementara baris Active Users
+       ±43px (padding td dan font keduanya sama: 12px 14px / 12,5px).
+       Trade-off: area ketuk ikon kembali seukuran ikon Active Users. */
     /* ── Tabel Selling: scroll horizontal + kolom pertama menempel ──
        Kembalikan tabel ke display:table (aturan ≤750px memaksanya
        display:block + overflow-x:auto pada tabel itu sendiri, yang

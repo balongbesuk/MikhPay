@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.36] - 2026-12-11
+
+### Diperbaiki (tabel Users di HP lebih ramping, seperti tabel Active Users)
+- **Ikon aksi tabel Users ukuran alami (`css/modern-override.css`)**: aturan area sentuh 44px pada ikon hapus/kunci (kolom Aksi) dan cetak (kolom Print) DIHAPUS atas permintaan ilham — kotak 44px + padding td 12px membuat tiap baris ±68px, sementara baris Active Users ±43px. Padding td (12px 14px) dan font (12,5px) Users memang sudah sama dengan Active Users; penyebab gemuknya hanya kotak ikon 44px itu. Kini ikon berukuran alami seperti Active Users, tinggi baris ±43px. Trade-off: area ketuk ikon kembali seukuran ikon Active Users (bukan 44px). Tabel tetap memanjang + scroll horizontal, kolom pertama tidak menempel, desktop tidak berubah.
+- **Belum teruji live**: perlu tes ilham di HP: halaman Users — baris tabel seramping Active Users, scroll horizontal tetap jalan, kolom pertama tidak nempel; desktop tidak berubah.
+
 ### [MikhPay v3.2.35] - 2026-12-11
 
 ### Diperbaiki (tabel Users di HP: kolom pertama tidak lagi menempel)
