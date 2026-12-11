@@ -128,6 +128,73 @@ function mikhpay_login_limit_update($file, $ip, $mutate) {
   return $record;
 }
 
+// Menu Aplikasi Android (v3.2.37): tampilkan/salin kunci koneksi dan
+// generate token webhook. Nilai kunci TIDAK pernah ada di HTML awal dan
+// tidak pernah lewat URL — hanya dikirim sebagai JSON pada POST ini,
+// sesudah gerbang sesi admin + CSRF. Token hasil generate disimpan di
+// pengaturan aplikasi/database (pola telegram_bot_token), bukan .env.php.
+if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
+    && isset($_POST['action'])
+    && in_array($_POST['action'], array('android_connection_reveal', 'android_connection_generate'), true)) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, private');
+    $mpAndroidJson = function($payload, $status = 200) {
+        http_response_code($status);
+        echo json_encode($payload);
+        exit;
+    };
+    if (!isset($_SESSION['mikhmon'])) {
+        $mpAndroidJson(array('success' => false, 'message' => 'Sesi admin berakhir. Silakan login ulang.'), 403);
+    }
+    $mpAndroidCsrf = isset($_POST['_csrf_token']) ? (string)$_POST['_csrf_token'] : '';
+    if ($mpAndroidCsrf === '' || empty($_SESSION['_csrf_token'])
+        || !hash_equals($_SESSION['_csrf_token'], $mpAndroidCsrf)) {
+        $mpAndroidJson(array('success' => false, 'message' => 'Token CSRF tidak valid. Muat ulang halaman lalu coba lagi.'), 403);
+    }
+
+    if ($_POST['action'] === 'android_connection_reveal') {
+        $kind = isset($_POST['kind']) ? (string)$_POST['kind'] : '';
+        if ($kind === 'webhook') {
+            $info = mikhpayAndroidWebhookTokenInfo();
+            if ($info['value'] === '') {
+                $mpAndroidJson(array('success' => false, 'message' => 'Token Webhook QRIS belum diatur. Buat token baru dari menu ini.'));
+            }
+            $mpAndroidJson(array('success' => true, 'kind' => 'webhook', 'value' => $info['value'], 'source' => $info['source']));
+        }
+        if ($kind === 'admin') {
+            if (!isset($mikhmon_api_key) || !is_string($mikhmon_api_key) || $mikhmon_api_key === '') {
+                $mpAndroidJson(array('success' => false, 'message' => 'API Key Admin belum diatur di .env.php.'));
+            }
+            $mpAndroidJson(array('success' => true, 'kind' => 'admin', 'value' => $mikhmon_api_key, 'source' => 'env'));
+        }
+        $mpAndroidJson(array('success' => false, 'message' => 'Jenis kunci tidak dikenal.'), 400);
+    }
+
+    // android_connection_generate: ganti token database sebelumnya.
+    // Token .env.php dan token lama tetap diterima qris_verify.php
+    // selama masa transisi; hanya token hasil generate sebelumnya yang
+    // berhenti berlaku (dialog konfirmasi di panel memperingatkan ini).
+    try {
+        $newToken = bin2hex(random_bytes(32));
+        $androidSettings = new \App\Models\AppSettings();
+        if (!$androidSettings->set('qris_webhook_token', $newToken)) {
+            writeAppLog("ANDROID_WEBHOOK_TOKEN_GENERATE_FAILED", "Gagal menyimpan token webhook QRIS baru dari menu Aplikasi Android.");
+            $mpAndroidJson(array('success' => false, 'message' => 'Gagal menyimpan token baru. Periksa izin tulis folder data/.'), 500);
+        }
+    } catch (Throwable $e) {
+        writeAppLog("ANDROID_WEBHOOK_TOKEN_GENERATE_FAILED", "Gagal membuat token webhook QRIS baru dari menu Aplikasi Android.");
+        $mpAndroidJson(array('success' => false, 'message' => 'Gagal membuat token baru.'), 500);
+    }
+    writeAppLog("ANDROID_WEBHOOK_TOKEN_GENERATED", "Token webhook QRIS baru dibuat dari menu Aplikasi Android oleh admin.");
+    $mpAndroidJson(array(
+        'success' => true,
+        'kind' => 'webhook',
+        'value' => $newToken,
+        'source' => 'database',
+        'message' => 'Token Webhook QRIS baru dibuat. Salin ke aplikasi Android sekarang.'
+    ));
+}
+
 // PRG: Intercept save_settings POST before any HTML output
 // so accent color changes take effect immediately on redirect
 if ($id == 'pending-transactions' && isset($_POST['action']) && $_POST['action'] === 'save_settings' && isset($_SESSION['mikhmon'])) {

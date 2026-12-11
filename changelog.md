@@ -2,6 +2,15 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.37] - 2026-12-11
+
+### Ditambahkan (menu Aplikasi Android: kunci koneksi + generate token webhook)
+- **Tab baru Aplikasi Android (`settings/pending_transactions.php`, `include/menu.php`, `css/modern-override.css`)**: tab ketujuh di MikhPay Billing (juga muncul di sidebar) menampilkan tiga nilai yang dibutuhkan aplikasi MikhPay-Forwarder — **Alamat Server** (URL penuh `qris_verify.php`, diturunkan dari host/skema request saat ini), **Token Webhook QRIS**, dan **API Key Admin** — lengkap dengan langkah koneksi singkat. Nilai kunci tertutup (masked) secara bawaan dan TIDAK ada di HTML awal; tombol **Tampilkan**/**Salin** mengambilnya lewat POST + CSRF ke handler JSON di `admin.php` (gerbang sesi admin, `Cache-Control: no-store`, tidak pernah lewat URL). API Key Admin hanya ditampilkan, tanpa rotasi/generate di ronde ini.
+- **Generate token webhook dari panel (`admin.php`, `include/env_config.php`, `src/Database.php`, `src/Models/AppSettings.php`)**: tombol **Buat Token Baru** (konfirmasi `mpConfirm` memperingatkan token hasil generate sebelumnya tidak berlaku lagi) membuat token `random_bytes(32)` dan menyimpannya di pengaturan aplikasi/database mengikuti pola `telegram_bot_token` — `.env.php` tidak ditulis dari web. Generate adalah POST + CSRF dan tercatat di audit log (`ANDROID_WEBHOOK_TOKEN_GENERATED`) tanpa nilai token. `AppSettings::set()`/`Database::setData()` kini mengembalikan hasil simpan agar kegagalan tulis database dilaporkan, bukan dianggap sukses.
+- **`qris_verify.php` menerima token database (`qris_verify.php`, `include/env_config.php`)**: himpunan token yang diterima kini token hasil generate menu Aplikasi Android + `QRIS_WEBHOOK_TOKEN` `.env.php` + `QRIS_SECRET_TOKEN` lama masa transisi (MacroDroid/aplikasi lama tidak putus), setiap kandidat tetap dibandingkan dengan `verifySecret()`/`hash_equals`. API key admin tetap DITOLAK di endpoint ini; otentikasi header/body, query lama deprecated, dan penolakan payload test/simulator v3.2.26 (termasuk pengecualian nominal 12345) tidak berubah. Menu menampilkan sumber token yang ditampilkan (database/.env.php/token lama/belum diatur).
+- **Dokumentasi (`README.md`)**: langkah billing QRIS dan bagian Aplikasi Android kini menyebut menu **MikhPay Billing > Aplikasi Android** sebagai tempat menyalin ketiga nilai dan membuat token webhook.
+- **Belum teruji live**: `php -l` TIDAK dijalankan di VM pembuat (PHP tidak tersedia di VM ini — wajib dijalankan saat deploy di VPS untuk `admin.php`, `settings/pending_transactions.php`, `include/menu.php`, `include/env_config.php`, `qris_verify.php`, `src/Database.php`, `src/Models/AppSettings.php`); TIDAK ada payload uji yang dikirim ke server live. Perlu tes ilham sesudah deploy: buka tab Aplikasi Android, tampilkan/salin ketiga nilai, generate token baru lalu Tes Koneksi dari aplikasi dengan token itu, dan pastikan pembayaran/MacroDroid lama tetap jalan.
+
 ### [MikhPay v3.2.36] - 2026-12-11
 
 ### Diperbaiki (tabel Users di HP lebih ramping, seperti tabel Active Users)

@@ -212,7 +212,8 @@ if (!function_exists('triggerWebSocketPaidEvent')) {
 // - MIKHMON_API_KEY = API key admin (api.php). Satu-satunya kunci yang boleh
 //   memanggil action=update_gopay_token (putar token GoPay).
 // - QRIS_WEBHOOK_TOKEN = token KHUSUS verifikasi pembayaran (qris_verify.php).
-//   Isi di .env.php server (langkah manual terpisah; nilai JANGAN ditulis di repo).
+//   Bisa diisi di .env.php server atau dibuat dari menu Aplikasi Android
+//   (tersimpan di pengaturan aplikasi/database; nilai JANGAN ditulis di repo).
 // - QRIS_SECRET_TOKEN = token lama. qris_verify.php masih menerimanya selama
 //   masa transisi (fallback bila QRIS_WEBHOOK_TOKEN belum diset) — pencabutan
 //   penerimaan token lama adalah LANGKAH TERPISAH, bukan di ronde ini.
@@ -257,6 +258,84 @@ if (!function_exists('verifySecret')) {
             return false;
         }
         return hash_equals($expected, $input);
+    }
+}
+
+/**
+ * Token webhook QRIS yang dibuat dari menu Aplikasi Android (v3.2.37).
+ * Tersimpan di pengaturan aplikasi/database (pola telegram_bot_token),
+ * BUKAN ditulis ke .env.php dari web. Mengembalikan '' bila belum dibuat,
+ * kelas pengaturan tidak tersedia, atau database tidak bisa dibaca —
+ * pemanggil tetap memakai token dari .env.php seperti sebelumnya.
+ */
+if (!function_exists('mikhpayDbQrisWebhookToken')) {
+    function mikhpayDbQrisWebhookToken() {
+        static $cached = null;
+        if ($cached !== null) {
+            return $cached;
+        }
+        $cached = '';
+        if (!class_exists('App\\Models\\AppSettings')) {
+            return $cached;
+        }
+        try {
+            $settings = new \App\Models\AppSettings();
+            $token = $settings->get('qris_webhook_token', '');
+        } catch (Throwable $e) {
+            return $cached;
+        }
+        if (!is_string($token)) {
+            return $cached;
+        }
+        $token = trim($token);
+        $insecurePlaceholders = ['YOUR_MIKHMON_API_KEY_HERE', 'isi_dengan_api_key_rahasia_anda', 'token_rahasia', 'isi_dengan_token_rahasia_anda', 'isi_dengan_token_webhook_anda'];
+        if ($token === '' || in_array($token, $insecurePlaceholders, true)) {
+            return $cached;
+        }
+        $cached = $token;
+        return $cached;
+    }
+}
+
+/**
+ * Token webhook yang ditampilkan menu Aplikasi Android untuk disalin ke
+ * aplikasi: hasil generate database lebih dulu, lalu QRIS_WEBHOOK_TOKEN
+ * .env.php, lalu token lama masa transisi. 'source' hanya kode sumber
+ * (database/env/legacy/none) — aman ditampilkan tanpa nilai tokennya.
+ */
+if (!function_exists('mikhpayAndroidWebhookTokenInfo')) {
+    function mikhpayAndroidWebhookTokenInfo() {
+        global $qris_webhook_token, $qris_secret_token;
+        $dbToken = mikhpayDbQrisWebhookToken();
+        if ($dbToken !== '') {
+            return array('value' => $dbToken, 'source' => 'database');
+        }
+        if (is_string($qris_webhook_token) && $qris_webhook_token !== '') {
+            return array('value' => $qris_webhook_token, 'source' => 'env');
+        }
+        if (is_string($qris_secret_token) && $qris_secret_token !== '') {
+            return array('value' => $qris_secret_token, 'source' => 'legacy');
+        }
+        return array('value' => '', 'source' => 'none');
+    }
+}
+
+/**
+ * Himpunan token yang diterima qris_verify.php: token database hasil
+ * generate menu Aplikasi Android + QRIS_WEBHOOK_TOKEN .env.php + token
+ * lama QRIS_SECRET_TOKEN masa transisi (MacroDroid/aplikasi lama tidak
+ * putus). API key admin sengaja TIDAK masuk himpunan ini.
+ */
+if (!function_exists('mikhpayAcceptedQrisWebhookTokens')) {
+    function mikhpayAcceptedQrisWebhookTokens() {
+        global $qris_webhook_token, $qris_secret_token;
+        $tokens = array();
+        foreach (array(mikhpayDbQrisWebhookToken(), $qris_webhook_token, $qris_secret_token) as $token) {
+            if (is_string($token) && $token !== '' && !in_array($token, $tokens, true)) {
+                $tokens[] = $token;
+            }
+        }
+        return $tokens;
     }
 }
 

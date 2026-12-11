@@ -52,6 +52,9 @@ if ($headerApiKey === '' && isset($_SERVER['HTTP_X_API_KEY'])) {
 // QRIS_WEBHOOK_TOKEN (token khusus verifikasi pembayaran, terpisah dari
 // API key admin). QRIS_SECRET_TOKEN (lama) masih diterima selama masa
 // transisi — pencabutan penerimaan token lama adalah langkah terpisah.
+// Sejak v3.2.37 token hasil generate menu Aplikasi Android (tersimpan di
+// pengaturan aplikasi/database) juga diterima, di samping kedua token
+// dari .env.php di atas.
 
 // Cek jika request berupa JSON (dari Aplikasi Android MikhPay Forwarder)
 $contentType = isset($_SERVER["CONTENT_TYPE"]) ? trim($_SERVER["CONTENT_TYPE"]) : '';
@@ -92,7 +95,18 @@ if ($headerApiKey !== '') {
 // di .env.php, perilaku sama seperti sebelum ronde ini (token lama diterima);
 // bila sudah diset, kedua token diterima sampai pencabutan token lama diputuskan
 // pada langkah terpisah.
-if (!verifySecret($token, $qris_webhook_token) && !verifySecret($token, $qris_secret_token)) {
+// v3.2.37: himpunan diterima kini token database hasil generate menu
+// Aplikasi Android + QRIS_WEBHOOK_TOKEN .env.php + token lama (lihat
+// mikhpayAcceptedQrisWebhookTokens() di include/env_config.php). Setiap
+// kandidat tetap dibandingkan dengan verifySecret()/hash_equals.
+$tokenValid = false;
+foreach (mikhpayAcceptedQrisWebhookTokens() as $acceptedToken) {
+    if (verifySecret($token, $acceptedToken)) {
+        $tokenValid = true;
+        break;
+    }
+}
+if (!$tokenValid) {
     http_response_code(403);
     echo json_encode(['status' => 'error', 'message' => 'Token tidak valid.']);
     exit;

@@ -132,7 +132,7 @@ class Database {
     }
 
     public function setData($section, $key, $value) {
-        $this->saveAll(function($db) use ($section, $key, $value) {
+        return $this->saveAll(function($db) use ($section, $key, $value) {
             if (!isset($db->data[$section])) {
                 $db->data[$section] = array();
             }

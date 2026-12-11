@@ -19,8 +19,7 @@ class AppSettings {
     }
 
     public function set($key, $value) {
-        $this->db->setData('app_settings', $key, $value);
-        return true;
+        return $this->db->setData('app_settings', $key, $value);
     }
 
     public function getAdminCredentials() {

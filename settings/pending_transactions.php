@@ -304,6 +304,57 @@ $portal_support_email = $settingsModel->get('portal_support_email', '');
 $portal_office_address = $settingsModel->get('portal_office_address', '');
 $portal_operational_hours = $settingsModel->get('portal_operational_hours', '');
 
+// Menu Aplikasi Android (v3.2.37): metadata tampilan SAJA — nilai kunci
+// tidak dimasukkan ke HTML awal; Tampilkan/Salin mengambilnya lewat POST
+// + CSRF ke handler di admin.php. Alamat Server mengikuti format kolom
+// aplikasi forwarder: URL penuh endpoint qris_verify.php, diturunkan dari
+// host/skema request saat ini (bukan hardcode domain).
+if (!function_exists('mikhpayAndroidServerUrl')) {
+    function mikhpayAndroidServerUrl() {
+        $host = isset($_SERVER['HTTP_HOST']) ? trim((string)$_SERVER['HTTP_HOST'])
+            : (isset($_SERVER['SERVER_NAME']) ? trim((string)$_SERVER['SERVER_NAME']) : '');
+        $scriptDir = str_replace('\\', '/', dirname(isset($_SERVER['SCRIPT_NAME']) ? (string)$_SERVER['SCRIPT_NAME'] : '/admin.php'));
+        if ($scriptDir === '.' || $scriptDir === '') {
+            $scriptDir = '/';
+        }
+        $path = rtrim($scriptDir, '/') . '/qris_verify.php';
+        $hostValid = (bool)preg_match('/^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\])(?::[0-9]{1,5})?$/', $host);
+        if (!$hostValid) {
+            return $path;
+        }
+        $scheme = 'http';
+        if ((!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
+            || (isset($_SERVER['SERVER_PORT']) && (string)$_SERVER['SERVER_PORT'] === '443')) {
+            $scheme = 'https';
+        } elseif (!empty($_SERVER['HTTP_X_FORWARDED_PROTO'])) {
+            // Di belakang tunnel/proxy lokal, skema publik diteruskan lewat
+            // header ini; hanya dipercaya dari egress lokal/privat.
+            $remoteAddr = isset($_SERVER['REMOTE_ADDR']) ? (string)$_SERVER['REMOTE_ADDR'] : '';
+            $remotePrivate = $remoteAddr === ''
+                || filter_var($remoteAddr, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+            $forwardedProto = strtolower(trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_PROTO'])[0]));
+            if ($remotePrivate && in_array($forwardedProto, array('http', 'https'), true)) {
+                $scheme = $forwardedProto;
+            }
+        }
+        return $scheme . '://' . $host . $path;
+    }
+}
+$androidServerUrl = mikhpayAndroidServerUrl();
+$androidWebhookInfo = mikhpayAndroidWebhookTokenInfo();
+$androidWebhookSource = $androidWebhookInfo['source'];
+unset($androidWebhookInfo);
+$androidWebhookSourceLabels = array(
+    'database' => 'Sumber: pengaturan aplikasi (hasil generate menu ini). Token .env.php dan token lama juga masih diterima selama masa transisi.',
+    'env' => 'Sumber: .env.php (QRIS_WEBHOOK_TOKEN). Token lama juga masih diterima selama masa transisi.',
+    'legacy' => 'Sumber: token lama (QRIS_SECRET_TOKEN) masa transisi. Buat token baru agar aplikasi memakai token webhook khusus.',
+    'none' => 'Belum diatur. Buat token baru dari menu ini, lalu salin ke aplikasi Android.'
+);
+$androidWebhookSourceLabel = isset($androidWebhookSourceLabels[$androidWebhookSource])
+    ? $androidWebhookSourceLabels[$androidWebhookSource] : $androidWebhookSourceLabels['none'];
+$androidAdminConfigured = isset($GLOBALS['mikhmon_api_key'])
+    && is_string($GLOBALS['mikhmon_api_key']) && $GLOBALS['mikhmon_api_key'] !== '';
+
 // Load and group transactions + Calculate Sales Analytics (Omzet 30 hari & Paket Terlaris)
 $dir = __DIR__ . '/../voucher/';
 $files = array_merge(
@@ -610,6 +661,9 @@ uasort($profileSales, function($a, $b) {
                 </button>
                 <button class="tab-header-btn" onclick="openTab('tab-gopay', this)">
                     <i class="fa fa-qrcode"></i> GoPay Merchant
+                </button>
+                <button class="tab-header-btn" onclick="openTab('tab-android', this)">
+                    <i class="fa fa-android"></i> Aplikasi Android
                 </button>
                 <button class="tab-header-btn" onclick="openTab('tab-settings', this)">
                     <i class="fa fa-sliders"></i> <?= ($langid == 'id') ? 'Pengaturan' : 'Settings' ?>
@@ -1159,6 +1213,65 @@ uasort($profileSales, function($a, $b) {
                 </div>
             </div>
 
+            <!-- Panel Aplikasi Android -->
+            <div id="tab-android" class="tab-panel">
+                <div class="mp-card">
+                    <div class="mp-card-header">
+                        <h3><i class="fa fa-android"></i> Aplikasi Android (MikhPay-Forwarder)</h3>
+                    </div>
+                    <div class="mp-card-body">
+                        <div class="gopay-guide-box">
+                            Salin tiga nilai di bawah ini ke aplikasi MikhPay-Forwarder di HP. Nilai kunci tertutup secara bawaan dan hanya diambil saat Anda menekan <b>Tampilkan</b> atau <b>Salin</b> — jangan bagikan ke siapa pun.
+                        </div>
+
+                        <input type="hidden" id="mpAndroidCsrfToken" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>" />
+
+                        <div class="mp-android-grid">
+                            <div class="mp-android-field">
+                                <label for="mpAndroidServerUrl">Alamat Server (Webhook URL)</label>
+                                <div class="mp-android-control">
+                                    <input class="mp-android-input" type="text" id="mpAndroidServerUrl" value="<?= htmlspecialchars($androidServerUrl, ENT_QUOTES, 'UTF-8') ?>" readonly />
+                                    <button type="button" class="mp-android-btn" onclick="mpAndroidCopyServer(this)"><i class="fa fa-copy"></i> Salin</button>
+                                </div>
+                                <div class="mp-android-hint">Isi ke kolom <b>Alamat Server</b> di aplikasi. Formatnya URL penuh endpoint <code>qris_verify.php</code>.</div>
+                            </div>
+
+                            <div class="mp-android-field">
+                                <label for="mpAndroidWebhookToken">Token Webhook QRIS</label>
+                                <div class="mp-android-control">
+                                    <input class="mp-android-input" type="text" id="mpAndroidWebhookToken" value="<?= $androidWebhookSource === 'none' ? 'Belum diatur' : '••••••••••••••••' ?>" readonly data-revealed="0" autocomplete="off" />
+                                    <button type="button" class="mp-android-btn" id="mpAndroidWebhookToggle" onclick="mpAndroidToggleSecret('webhook', this)" <?= $androidWebhookSource === 'none' ? 'disabled' : '' ?>><i class="fa fa-eye"></i> Tampilkan</button>
+                                    <button type="button" class="mp-android-btn" id="mpAndroidWebhookCopy" onclick="mpAndroidCopySecret('webhook', this)" <?= $androidWebhookSource === 'none' ? 'disabled' : '' ?>><i class="fa fa-copy"></i> Salin</button>
+                                    <button type="button" class="mp-android-btn mp-android-btn-primary" onclick="mpAndroidGenerateWebhookToken(this)"><i class="fa fa-refresh"></i> Buat Token Baru</button>
+                                </div>
+                                <div class="mp-android-hint" id="mpAndroidWebhookSource"><?= htmlspecialchars($androidWebhookSourceLabel, ENT_QUOTES, 'UTF-8') ?></div>
+                                <div class="mp-android-hint">Isi ke kolom pertama <b>Token Webhook QRIS (Token Rahasia)</b> di aplikasi.</div>
+                            </div>
+
+                            <div class="mp-android-field">
+                                <label for="mpAndroidAdminKey">API Key Admin</label>
+                                <div class="mp-android-control">
+                                    <input class="mp-android-input" type="text" id="mpAndroidAdminKey" value="<?= $androidAdminConfigured ? '••••••••••••••••' : 'Belum diatur' ?>" readonly data-revealed="0" autocomplete="off" />
+                                    <button type="button" class="mp-android-btn" id="mpAndroidAdminToggle" onclick="mpAndroidToggleSecret('admin', this)" <?= $androidAdminConfigured ? '' : 'disabled' ?>><i class="fa fa-eye"></i> Tampilkan</button>
+                                    <button type="button" class="mp-android-btn" onclick="mpAndroidCopySecret('admin', this)" <?= $androidAdminConfigured ? '' : 'disabled' ?>><i class="fa fa-copy"></i> Salin</button>
+                                </div>
+                                <div class="mp-android-hint"><?= $androidAdminConfigured ? 'Sumber: .env.php (MIKHMON_API_KEY). Menu ini hanya menampilkan; rotasi API key admin adalah langkah terpisah.' : 'Belum diatur di .env.php (MIKHMON_API_KEY).' ?></div>
+                                <div class="mp-android-hint">Isi ke kolom kedua <b>API Key Admin (Upload Token GoPay)</b> di aplikasi. Jangan tertukar dengan token webhook.</div>
+                            </div>
+                        </div>
+
+                        <div class="mp-android-steps">
+                            <strong>Cara menghubungkan:</strong>
+                            <ol>
+                                <li>Di aplikasi Android, isi <b>Alamat Server</b>, <b>Token Webhook QRIS</b>, dan <b>API Key Admin</b> dari menu ini, lalu tekan <b>Simpan Pengaturan</b>.</li>
+                                <li>Tekan <b>Tes Koneksi</b> di aplikasi dan pastikan hasilnya berhasil.</li>
+                                <li>Login GoBiz dari aplikasi agar token GoPay tersinkron ke server.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Panel Settings & Backup -->
             <div id="tab-settings" class="tab-panel">
 
@@ -1619,6 +1732,153 @@ function openTab(panelId, btnEl) {
     } else if (panelId === 'tab-logs') {
         fetchLatestLogs();
     }
+}
+
+// Menu Aplikasi Android (v3.2.37): nilai kunci tidak ada di HTML awal.
+// Tampilkan/Salin/Buat Token Baru mengambilnya lewat POST + CSRF ke
+// admin.php; kunci tidak pernah lewat URL.
+function mpAndroidInput(kind) {
+    return document.getElementById(kind === 'admin' ? 'mpAndroidAdminKey' : 'mpAndroidWebhookToken');
+}
+
+function mpAndroidSourceLabel(source) {
+    if (source === 'database') return 'Sumber: pengaturan aplikasi (hasil generate menu ini). Token .env.php dan token lama juga masih diterima selama masa transisi.';
+    if (source === 'env') return 'Sumber: .env.php (QRIS_WEBHOOK_TOKEN). Token lama juga masih diterima selama masa transisi.';
+    if (source === 'legacy') return 'Sumber: token lama (QRIS_SECRET_TOKEN) masa transisi. Buat token baru agar aplikasi memakai token webhook khusus.';
+    return 'Belum diatur. Buat token baru dari menu ini, lalu salin ke aplikasi Android.';
+}
+
+function mpAndroidPost(action, extra) {
+    var csrfEl = document.getElementById('mpAndroidCsrfToken');
+    var body = new FormData();
+    body.append('action', action);
+    body.append('_csrf_token', csrfEl ? csrfEl.value : '');
+    if (extra) {
+        Object.keys(extra).forEach(function(key) { body.append(key, extra[key]); });
+    }
+    return fetch('./admin.php?id=pending-transactions', {
+        method: 'POST',
+        body: body,
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json' }
+    }).then(function(response) {
+        return response.text().then(function(text) {
+            var data = null;
+            try { data = JSON.parse(text); } catch (e) { data = null; }
+            if (!response.ok || !data || !data.success) {
+                throw new Error((data && data.message) ? data.message : 'Permintaan gagal. Muat ulang halaman lalu coba lagi.');
+            }
+            return data;
+        });
+    });
+}
+
+function mpAndroidCopyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function(resolve, reject) {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        try {
+            if (!document.execCommand('copy')) throw new Error('copy gagal');
+            resolve();
+        } catch (e) {
+            reject(e);
+        } finally {
+            document.body.removeChild(area);
+        }
+    });
+}
+
+function mpAndroidCopyServer(btn) {
+    var input = document.getElementById('mpAndroidServerUrl');
+    if (!input) return;
+    btn.disabled = true;
+    mpAndroidCopyText(input.value).then(function() {
+        showToastNotification('Aplikasi Android', 'Alamat Server tersalin.');
+    }).catch(function() {
+        input.select();
+        showToastNotification('Aplikasi Android', 'Gagal menyalin otomatis. Alamat Server sudah dipilih, salin manual.');
+    }).finally(function() { btn.disabled = false; });
+}
+
+function mpAndroidFetchSecret(kind) {
+    return mpAndroidPost('android_connection_reveal', { kind: kind });
+}
+
+function mpAndroidToggleSecret(kind, btn) {
+    var input = mpAndroidInput(kind);
+    if (!input) return;
+    if (input.getAttribute('data-revealed') === '1') {
+        input.value = '••••••••••••••••';
+        input.setAttribute('data-revealed', '0');
+        btn.innerHTML = '<i class="fa fa-eye"></i> Tampilkan';
+        return;
+    }
+    btn.disabled = true;
+    mpAndroidFetchSecret(kind).then(function(data) {
+        input.value = data.value;
+        input.setAttribute('data-revealed', '1');
+        btn.innerHTML = '<i class="fa fa-eye-slash"></i> Sembunyikan';
+        if (kind === 'webhook') {
+            var sourceEl = document.getElementById('mpAndroidWebhookSource');
+            if (sourceEl) sourceEl.textContent = mpAndroidSourceLabel(data.source);
+        }
+    }).catch(function(err) {
+        showToastNotification('Aplikasi Android', err.message);
+    }).finally(function() { btn.disabled = false; });
+}
+
+function mpAndroidCopySecret(kind, btn) {
+    var input = mpAndroidInput(kind);
+    if (!input) return;
+    btn.disabled = true;
+    var valuePromise = (input.getAttribute('data-revealed') === '1')
+        ? Promise.resolve(input.value)
+        : mpAndroidFetchSecret(kind).then(function(data) { return data.value; });
+    valuePromise.then(function(value) {
+        return mpAndroidCopyText(value);
+    }).then(function() {
+        showToastNotification('Aplikasi Android', (kind === 'admin' ? 'API Key Admin' : 'Token Webhook QRIS') + ' tersalin.');
+    }).catch(function(err) {
+        showToastNotification('Aplikasi Android', err && err.message ? err.message : 'Gagal menyalin. Gunakan tombol Tampilkan lalu salin manual.');
+    }).finally(function() { btn.disabled = false; });
+}
+
+function mpAndroidGenerateWebhookToken(btn) {
+    mpConfirm(
+        'Buat Token Webhook Baru',
+        'Token hasil generate sebelumnya tidak berlaku lagi. Aplikasi Android yang memakainya harus diperbarui dengan token baru ini.\n\nToken dari .env.php dan token lama tetap diterima selama masa transisi, jadi MacroDroid/aplikasi lama tidak langsung putus.',
+        'Ya, Buat Token Baru',
+        function() {
+            btn.disabled = true;
+            mpAndroidPost('android_connection_generate').then(function(data) {
+                var input = mpAndroidInput('webhook');
+                var toggleBtn = document.getElementById('mpAndroidWebhookToggle');
+                var copyBtn = document.getElementById('mpAndroidWebhookCopy');
+                var sourceEl = document.getElementById('mpAndroidWebhookSource');
+                if (input) {
+                    input.value = data.value;
+                    input.setAttribute('data-revealed', '1');
+                }
+                if (toggleBtn) {
+                    toggleBtn.disabled = false;
+                    toggleBtn.innerHTML = '<i class="fa fa-eye-slash"></i> Sembunyikan';
+                }
+                if (copyBtn) copyBtn.disabled = false;
+                if (sourceEl) sourceEl.textContent = mpAndroidSourceLabel(data.source);
+                showToastNotification('Aplikasi Android', data.message || 'Token Webhook QRIS baru dibuat.');
+            }).catch(function(err) {
+                showToastNotification('Aplikasi Android', err.message);
+            }).finally(function() { btn.disabled = false; });
+        }
+    );
 }
 
 // Filter History Table by Status

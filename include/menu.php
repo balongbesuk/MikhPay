@@ -267,13 +267,14 @@ if (!isset($_SESSION["mikhmon"])) {
     // MikhPay Billing — hotfix regresi GoPay 2026-12-10: grup ini wajib
     // ada di sidebar (dulu hanya di cabang admin; login yang mendarat di
     // dasbor router tidak bisa mencapai GoPay Merchant). Kini satu definisi
-    // untuk semua konteks, dengan keenam tab yang sama persis.
+    // untuk semua konteks, dengan ketujuh tab yang sama persis.
     array('key' => 'billing', 'label' => 'MikhPay Billing', 'icon' => 'fa-credit-card', 'items' => array(
       array('key' => 'tab-pending', 'tab' => 'tab-pending', 'label' => ($langid == 'id') ? 'Antrean Tertunda' : 'Pending Queue', 'icon' => 'fa-clock-o', 'url' => './admin.php?id=pending-transactions&tab=tab-pending', 'cls' => 'bare'),
       array('key' => 'tab-analytics', 'tab' => 'tab-analytics', 'label' => ($langid == 'id') ? 'Analitik Penjualan' : 'Sales Analytics', 'icon' => 'fa-line-chart', 'url' => './admin.php?id=pending-transactions&tab=tab-analytics', 'cls' => 'bare'),
       array('key' => 'tab-history', 'tab' => 'tab-history', 'label' => ($langid == 'id') ? 'Riwayat Transaksi' : 'Transaction History', 'icon' => 'fa-history', 'url' => './admin.php?id=pending-transactions&tab=tab-history', 'cls' => 'bare'),
       array('key' => 'tab-logs', 'tab' => 'tab-logs', 'label' => 'Log Aktivitas', 'icon' => 'fa-terminal', 'url' => './admin.php?id=pending-transactions&tab=tab-logs', 'cls' => 'bare'),
       array('key' => 'tab-gopay', 'tab' => 'tab-gopay', 'label' => 'GoPay Merchant', 'icon' => 'fa-qrcode', 'url' => './admin.php?id=pending-transactions&tab=tab-gopay', 'cls' => 'bare'),
+      array('key' => 'tab-android', 'tab' => 'tab-android', 'label' => 'Aplikasi Android', 'icon' => 'fa-android', 'url' => './admin.php?id=pending-transactions&tab=tab-android', 'cls' => 'bare'),
       array('key' => 'tab-settings', 'tab' => 'tab-settings', 'label' => ($langid == 'id') ? 'Pengaturan & Backup' : 'Settings & Backup', 'icon' => 'fa-sliders', 'url' => './admin.php?id=pending-transactions&tab=tab-settings', 'cls' => 'bare'),
     )),
     array('label' => $_settings, 'icon' => 'fa-gear', 'items' => array(
