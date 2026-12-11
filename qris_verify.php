@@ -27,6 +27,27 @@ $paidTime = isset($_REQUEST['timestamp']) ? (int)$_REQUEST['timestamp'] : 0;
 $sender = isset($_REQUEST['sender']) ? (string)$_REQUEST['sender'] : '';
 $testFlag = isset($_REQUEST['test']) ? $_REQUEST['test'] : null;
 
+// Ambil API key dari header X-API-Key (cara baru yang disukai, H-01).
+// Header dibaca di sini agar mengalahkan nilai query/body bila ketiganya ada.
+$headerApiKey = '';
+if (function_exists('getallheaders')) {
+    foreach (getallheaders() as $headerName => $headerValue) {
+        if (strtolower((string)$headerName) === 'x-api-key') {
+            $headerApiKey = trim((string)$headerValue);
+            break;
+        }
+    }
+}
+if ($headerApiKey === '' && isset($_SERVER['HTTP_X_API_KEY'])) {
+    $headerApiKey = trim((string)$_SERVER['HTTP_X_API_KEY']);
+}
+
+// Catatan (H-01): kunci lewat query string (?token= / ?api_key=) tetap
+// diterima di bawah ini untuk MacroDroid & aplikasi lama, tapi DEPRECATED —
+// kunci di URL tercatat di access log server/proxy. Klien baru wajib memakai
+// header X-API-Key atau body (form/JSON). Bila semua HP sudah memakai
+// aplikasi baru, putar (rotasi) token yang pernah terkirim lewat URL.
+
 // Cek jika request berupa JSON (dari Aplikasi Android MikhPay Forwarder)
 $contentType = isset($_SERVER["CONTENT_TYPE"]) ? trim($_SERVER["CONTENT_TYPE"]) : '';
 if (strpos($contentType, 'application/json') !== false) {
@@ -52,6 +73,11 @@ if (strpos($contentType, 'application/json') !== false) {
             $testFlag = $jsonData['test'];
         }
     }
+}
+
+// Prioritas kunci: header X-API-Key > body JSON/form > query string (?token=).
+if ($headerApiKey !== '') {
+    $token = $headerApiKey;
 }
 
 // Validasi Token (perbandingan waktu-konstan via verifySecret() — anti timing attack)

@@ -31,6 +31,31 @@ object GobizTokenManager {
     const val GOBIZ_PORTAL_URL = "https://portal.gofoodmerchant.co.id/"
     const val GOBIZ_USER_AGENT = "Mozilla/5.0 (Linux; Android 12; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36"
 
+    /**
+     * H-04: allowlist domain GoBiz untuk WebView login & ekstraksi token.
+     * Hanya portal resmi + domain Gojek/GoBiz — navigasi/ekstraksi di luar
+     * daftar ini tidak diizinkan. Bila alur login GoBiz resmi memakai host
+     * lain, tambahkan host itu ke sini (bukan membuka semua domain).
+     */
+    private val GOBIZ_HOSTS = listOf(
+        "portal.gofoodmerchant.co.id",
+        "app.gobiz.co.id",
+        "gojek.com",
+        "gofoodmerchant.co.id",
+        "gobiz.co.id"
+    )
+
+    /** true bila URL memakai host GoBiz resmi (host persis atau subdomainnya). */
+    fun isGobizHost(url: String?): Boolean {
+        if (url.isNullOrEmpty()) return false
+        val host = try {
+            java.net.URI(url).host?.lowercase() ?: return false
+        } catch (_: Exception) {
+            return false
+        }
+        return GOBIZ_HOSTS.any { allowed -> host == allowed || host.endsWith(".$allowed") }
+    }
+
     @Volatile
     private var isRefreshing = false
     private var headlessWebView: WebView? = null
@@ -110,11 +135,14 @@ object GobizTokenManager {
                 settings.domStorageEnabled = true
                 settings.databaseEnabled = true
                 settings.cacheMode = WebSettings.LOAD_DEFAULT
+                // H-04: konten campur tidak diizinkan + third-party cookies mati,
+                // sama seperti WebView login (hanya memuat portal GoBiz).
+                settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 settings.userAgentString = GOBIZ_USER_AGENT
 
                 val cookieManager = CookieManager.getInstance()
                 cookieManager.setAcceptCookie(true)
-                cookieManager.setAcceptThirdPartyCookies(webView, true)
+                cookieManager.setAcceptThirdPartyCookies(webView, false)
 
                 val oldToken = SecurePrefs.getLastGobizToken(appContext)
                 // Clear stale access_token cookie so GoBiz SPA mints a new one from session/refresh cookies
@@ -157,7 +185,8 @@ object GobizTokenManager {
 
                 webView.webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, url: String?) {
-                        Log.d(TAG, "Headless WebView loaded: $url")
+                        // H-06: URL halaman tidak ditulis ke log.
+                        Log.d(TAG, "Headless WebView selesai memuat halaman GoBiz.")
                         // Segera cek cookies saat page finish
                         checkCookieRunnable?.run()
                     }
@@ -205,14 +234,10 @@ object GobizTokenManager {
             .add("api_key", apiKey)
             .build()
 
-        val fullApiUrl = if (apiUrl.contains("?")) {
-            "$apiUrl&api_key=${java.net.URLEncoder.encode(apiKey, "UTF-8")}"
-        } else {
-            "$apiUrl?api_key=${java.net.URLEncoder.encode(apiKey, "UTF-8")}"
-        }
-
+        // H-01: API key hanya lewat header X-API-Key + body form — TIDAK lewat
+        // query string URL (URL tercatat di access log server/proxy).
         val request = Request.Builder()
-            .url(fullApiUrl)
+            .url(apiUrl)
             .addHeader("X-API-Key", apiKey)
             .post(formBody)
             .build()
@@ -247,13 +272,16 @@ object GobizTokenManager {
                             SecurePrefs.putLastGobizToken(context, token)
                             Log.i(TAG, "Token GoBiz di server MikhPay berhasil diperbarui secara otomatis di background!")
                         } else {
-                            msg = json.optString("message", respBody)
+                            // H-06: pesan server dipotong — jangan simpan JSON mentah ke status.
+                            msg = json.optString("message", "").take(120).ifEmpty { "Server menolak sinkronisasi" }
                         }
                     } catch (e: Exception) {
                         msg = "Respon server tidak valid"
                     }
                 } else {
-                    msg = "HTTP ${response.code}: $respBody"
+                    // H-06: isi respons server tidak disimpan mentah ke status —
+                    // hanya kode HTTP, agar layar utama tidak menampilkan JSON mentah.
+                    msg = "Server menolak (HTTP ${response.code})"
                 }
 
                 saveRefreshStatus(context, if (success) "Sukses diperbarui" else "Gagal: $msg")
@@ -300,6 +328,11 @@ object GobizTokenManager {
         cookieManager: CookieManager,
         onExtracted: (String, String) -> Unit
     ) {
+        // H-04: ekstraksi token HANYA bila URL aktif adalah domain GoBiz.
+        if (!isGobizHost(webView.url)) {
+            onExtracted("", "")
+            return
+        }
         val cookies = listOfNotNull(
             cookieManager.getCookie(GOBIZ_PORTAL_URL),
             cookieManager.getCookie("https://app.gobiz.co.id")

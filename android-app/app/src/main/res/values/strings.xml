@@ -1,4 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MikhPay Forwarder</string>
     <string name="service_name">MikhPay Notification Listener</string>
+
+    <!-- H5: semua teks layar utama berbahasa Indonesia, tanpa jargon mentah. -->
+    <string name="subtitle">Penerus Notifikasi QRIS Otomatis</string>
+    <string name="status_title">Status Sistem</string>
+    <string name="status_notif_enabled">Akses Notifikasi Aktif</string>
+    <string name="status_notif_disabled">Akses Notifikasi Belum Diizinkan</string>
+    <string name="status_battery_ignored">Penghemat Baterai: Diabaikan (Stabil)</string>
+    <string name="status_battery_optimizing">Penghemat Baterai: Menghemat (Tidak Stabil)</string>
+    <string name="btn_grant_permission">Izinkan Akses Notifikasi</string>
+    <string name="btn_ignore_battery">Matikan Penghemat Baterai</string>
+    <string name="last_active_default">Terakhir aktif: —</string>
+    <string name="restart_hint_default">Setelah restart HP, buka aplikasi sekali untuk memastikan status hijau.</string>
+
+    <string name="notif_guide_title">Izin Notifikasi Ditolak</string>
+    <string name="notif_guide_body">Tanpa izin ini, tombol Simulasi tidak akan menampilkan apa pun. Aktifkan manual:</string>
+    <string name="notif_guide_steps">Pengaturan HP → Aplikasi → MikhPay Forwarder → Notifikasi → aktifkan.</string>
+    <string name="btn_open_app_settings">Buka Pengaturan Aplikasi</string>
+    <string name="btn_request_notif_permission">Minta Izin Lagi</string>
+
+    <string name="config_title">Pengaturan</string>
+    <string name="label_alamat_server">Alamat Server (Webhook URL)</string>
+    <string name="hint_alamat_server">Alamat endpoint MikhPay di server Anda, contoh: https://domainanda.com/qris_verify.php</string>
+    <string name="hint_webhook_url">https://domainanda.com/qris_verify.php</string>
+    <string name="label_token">Token Rahasia (API Key)</string>
+    <string name="hint_token">Token rahasia — harus sama dengan yang diatur di server MikhPay.</string>
+    <string name="hint_api_key">Masukkan Token Rahasia MikhPay</string>
+    <string name="label_pola">Pola baca nominal (opsional)</string>
+    <string name="hint_pola">Biarkan kosong untuk memakai pola bawaan. Ketuk “Uji Pola” untuk mencoba pola Anda.</string>
+    <string name="hint_regex">contoh: (?:Rp\\.?|IDR)\\s*([0-9.,]+)</string>
+    <string name="label_daftar_aplikasi">Daftar aplikasi yang dipantau</string>
+    <string name="hint_daftar_aplikasi">Nama paket aplikasi pembayaran, pisahkan dengan koma.</string>
+    <string name="hint_whitelist">com.sg.gobiz, id.dana, ovo.id</string>
+    <string name="btn_save">Simpan Pengaturan</string>
+    <string name="btn_test">Tes Koneksi</string>
+    <string name="btn_test_regex">Uji Pola</string>
+
+    <string name="gopay_title">Sinkronisasi Token GoPay (GoBiz)</string>
+    <string name="gopay_desc">Masuk ke portal web GoBiz langsung dari aplikasi untuk mendeteksi token sesi dan menyinkronkannya otomatis ke server MikhPay tanpa perlu DevTools/F12.</string>
+    <string name="btn_gobiz_login">Login GoBiz &amp; Sinkronisasi Token</string>
+    <string name="gopay_checking">GoPay Token: Memeriksa…</string>
+    <string name="btn_sync">Sync Ulang</string>
+
+    <string name="logs_title">Riwayat Pengiriman</string>
+    <string name="logs_empty">Belum ada riwayat pengiriman.</string>
+    <string name="btn_simulate">Simulasi Notifikasi</string>
+    <string name="btn_clear_logs">Hapus Riwayat</string>
+    <string name="queue_pending">Antrean tertunda: %1$d — dikirim ulang otomatis (maks. 24 jam).</string>
+
+    <!-- H4: status log berbahasa Indonesia. -->
+    <string name="log_status_sent">Terkirim</string>
+    <string name="log_status_conn_failed">Gagal koneksi</string>
+    <string name="log_status_rejected">Ditolak server</string>
+    <string name="log_status_sim">Simulasi</string>
+    <string name="log_status_blocked">Ditolak</string>
+    <string name="log_retry">Kirim Ulang</string>
+    <string name="log_copy">Salin</string>
+    <string name="log_show_detail">Lihat detail</string>
+    <string name="log_hide_detail">Sembunyikan detail</string>
+    <string name="log_copied">Baris log disalin.</string>
+    <string name="log_retry_sent">Permintaan kirim ulang dikirim — lihat hasilnya di baris log terbaru.</string>
+    <string name="log_retry_failed">Tidak bisa kirim ulang: antrean tidak berisi pembayaran ini lagi.</string>
+
+    <!-- H2: validasi form. -->
+    <string name="err_url_empty">Alamat server wajib diisi</string>
+    <string name="err_url_invalid">Alamat tidak valid — pakai https:// atau http:// dengan alamat lengkap</string>
+    <string name="err_url_public_http">http:// ke server publik ditolak — token akan terkirim tanpa enkripsi. Pakai https:// atau IP lokal (192.168.x.x)</string>
+    <string name="err_regex_invalid">Pola tidak valid: %1$s</string>
+    <string name="err_whitelist_empty">Daftar aplikasi kosong — tidak ada notifikasi yang akan dipantau</string>
+    <string name="warn_api_key_empty">Token kosong — pembayaran tidak akan terverifikasi</string>
+    <string name="warn_http_private">Peringatan: alamat memakai http:// tanpa enkripsi (hanya diizinkan untuk server lokal).</string>
+    <string name="settings_saved">Pengaturan tersimpan</string>
+    <string name="settings_saved_key_failed">Pengaturan tersimpan, TETAPI Token Rahasia tidak tersimpan: penyimpanan terenkripsi gagal di HP ini.</string>
+    <string name="err_url_empty_test">Isi Alamat Server dulu sebelum mengetes</string>
+    <string name="err_url_blocked_test">Alamat memakai http:// ke server publik — tes dibatalkan. Pakai https:// atau IP lokal (192.168.x.x)</string>
+
+    <!-- H2/H7: uji pola regex. -->
+    <string name="regex_test_title">Hasil Uji Pola</string>
+    <string name="regex_test_empty">Pola kosong — memakai pola bawaan.</string>
+    <string name="regex_test_match">Pola cocok pada contoh teks.\n\nContoh: “%1$s”\nNominal terbaca: Rp %2$s</string>
+    <string name="regex_test_no_match">Pola valid, tetapi TIDAK cocok pada contoh teks.\n\nContoh: “%1$s”</string>
+    <string name="regex_test_invalid">Pola tidak valid: %1$s</string>
+
+    <!-- H1: status token GoPay. -->
+    <string name="gopay_no_url">GoPay Token: Alamat Server belum diatur</string>
+    <string name="gopay_url_blocked">GoPay Token: Alamat diblokir (http:// publik tidak diizinkan)</string>
+    <string name="gopay_offline">GoPay Token: Server tidak menjawab — ketuk Sync untuk coba lagi.</string>
+    <string name="gopay_not_connected">GoPay Token: Belum Terhubung</string>
+    <string name="gopay_expired_refreshing">GoPay Token: Kedaluwarsa — memperbarui…</string>
+    <string name="gopay_refresh_failed">GoPay Token: Gagal diperbarui — %1$s. Ketuk Sync untuk login ulang.</string>
+    <string name="gopay_active">GoPay Token: Aktif%1$s</string>
+    <string name="gopay_merchant_active">GoPay: %1$s%2$s</string>
+    <string name="refresh_line">Terakhir diperbarui: %1$s • %2$s</string>
+    <string name="refresh_never">belum pernah</string>
+
+    <!-- H3: hapus riwayat. -->
+    <string name="clear_logs_title">Hapus Riwayat?</string>
+    <string name="clear_logs_message">Hapus seluruh %1$d riwayat? Tindakan ini tidak bisa dibatalkan.</string>
+    <string name="clear_logs_confirm">Hapus</string>
+    <string name="clear_logs_cancel">Batal</string>
+    <string name="logs_cleared">Riwayat log dihapus</string>
+
+    <!-- Dialog & toast lain (bahasa Indonesia). -->
+    <string name="perm_title">Izin Notifikasi</string>
+    <string name="perm_message">Aplikasi perlu izin notifikasi agar tombol tes bisa menampilkan pemberitahuan dan Anda bisa melihat hasil simulasi. Tanpa izin ini, simulasi tidak akan muncul di layar HP.</string>
+    <string name="perm_allow">Izinkan</string>
+    <string name="perm_later">Nanti</string>
+    <string name="perm_granted">Izin notifikasi diizinkan.</string>
+    <string name="perm_denied">Izin notifikasi ditolak — ikuti panduan di layar utama untuk mengaktifkannya.</string>
+    <string name="perm_open_settings_manual">Buka manual: Pengaturan HP → Aplikasi → MikhPay Forwarder → Notifikasi</string>
+    <string name="battery_manual">Matikan penghemat baterai manual di pengaturan sistem</string>
+    <string name="encrypt_failed">Peringatan: penyimpanan terenkripsi gagal di HP ini — Token Rahasia masih tersimpan tanpa enkripsi.</string>
+    <string name="test_title">Tes Koneksi</string>
+    <string name="test_message">Tes ini mengirim angka PALSU (Rp 12.345) ke endpoint produksi. Hanya aman bila server menolak/mengabaikan payload tes — server MikhPay mengenali nominal 12345 sebagai tes dan tidak membuat voucher, tetapi payload tes tetap tercatat di log server. Lanjutkan?</string>
+    <string name="test_send">Kirim Tes</string>
+    <string name="test_cancel">Batal</string>
+    <string name="test_blocked_http">Tes dibatalkan: Alamat Server memakai http:// ke server publik.</string>
+    <string name="test_running">Menguji koneksi…</string>
+    <string name="test_success">Tes berhasil — server menjawab OK.</string>
+    <string name="test_conn_failed">Tes gagal — tidak dapat terhubung ke server. Periksa alamat server dan internet HP.</string>
+    <string name="test_server_rejected">Server menolak tes (kode %1$d). Periksa Token Rahasia (API Key).</string>
+    <string name="sim_no_permission">Izin notifikasi belum diizinkan — ikuti panduan di atas untuk mengaktifkannya.</string>
+    <string name="sim_title">Simulasi Notifikasi</string>
+    <string name="sim_message">Ini hanya tes. Tidak ada uang yang berpindah. Notifikasi tiruan Rp 25.045 akan muncul dengan tanda [SIMULASI] dan TIDAK diteruskan ke server.</string>
+    <string name="sim_continue">Lanjutkan Tes</string>
+    <string name="sim_shown">Simulasi ditampilkan (ditandai [SIMULASI], tidak diteruskan ke server).</string>
+    <string name="gobiz_no_url">Simpan Alamat Server terlebih dahulu</string>
+    <string name="gobiz_no_url_toast">Silakan isi dan simpan Alamat Server terlebih dahulu.</string>
+    <string name="gobiz_url_blocked">Alamat memakai http:// ke server publik — token GoBiz tidak boleh dikirim tanpa enkripsi. Pakai https:// atau IP lokal (192.168.x.x)</string>
+    <string name="gobiz_http_private_warn">Peringatan: token dikirim lewat http:// tanpa enkripsi (server lokal).</string>
+    <string name="gobiz_key_failed">Token Rahasia tidak tersimpan: penyimpanan terenkripsi gagal di HP ini.</string>
+
+    <!-- H4: format waktu log ("Kemarin" untuk kemarin). -->
+    <string name="log_time_yesterday">Kemarin %1$s</string>
+    <string name="gobiz_current_url">Alamat: %1$s</string>
+    <string name="gobiz_current_url_default">Alamat: portal.gofoodmerchant.co.id</string>
 </resources>

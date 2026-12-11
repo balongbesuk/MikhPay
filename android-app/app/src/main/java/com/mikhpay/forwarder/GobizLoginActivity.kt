@@ -1,7 +1,9 @@
 package com.mikhpay.forwarder
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -34,6 +36,7 @@ class GobizLoginActivity : AppCompatActivity() {
     private lateinit var btnRefresh: Button
     private lateinit var syncOverlay: View
     private lateinit var syncStatusText: TextView
+    private lateinit var currentUrlText: TextView
 
     private val cookieHandler = Handler(Looper.getMainLooper())
     private var isSyncing = false
@@ -61,6 +64,7 @@ class GobizLoginActivity : AppCompatActivity() {
         btnRefresh = findViewById(R.id.btn_refresh)
         syncOverlay = findViewById(R.id.sync_overlay)
         syncStatusText = findViewById(R.id.sync_status_text)
+        currentUrlText = findViewById(R.id.current_url_text)
 
         btnBack.setOnClickListener {
             finish()
@@ -108,14 +112,15 @@ class GobizLoginActivity : AppCompatActivity() {
         settings.setSupportZoom(true)
         settings.builtInZoomControls = true
         settings.displayZoomControls = false
-        settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         // Use shared User-Agent with GobizTokenManager so session cookies/storage remain consistent
         settings.userAgentString = GobizTokenManager.GOBIZ_USER_AGENT
 
         val cookieManager = CookieManager.getInstance()
         cookieManager.setAcceptCookie(true)
+        // H-04: matikan third-party cookies — sesi login GoBiz adalah first-party.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            cookieManager.setAcceptThirdPartyCookies(webView, true)
+            cookieManager.setAcceptThirdPartyCookies(webView, false)
         }
         // Clear old access_token cookies so re-login does not immediately re-submit an expired token
         cookieManager.setCookie(targetUrl, "access_token=; Max-Age=0; path=/")
@@ -133,16 +138,50 @@ class GobizLoginActivity : AppCompatActivity() {
         }
 
         webView.webViewClient = object : WebViewClient() {
+            // H-04: allowlist domain GoBiz — navigasi ke luar daftar dibuka di
+            // browser eksternal, TIDAK di dalam WebView login ini. Tidak ada
+            // onReceivedSslError di sini: default WebView membatalkan sertifikat
+            // tidak valid, dan override handler.proceed() DILARANG.
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = request?.url?.toString() ?: return false
+                return shouldOpenExternally(url)
+            }
+
+            @Suppress("DEPRECATION")
+            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                return shouldOpenExternally(url)
+            }
+
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                updateCurrentUrl(url)
                 checkCookiesForToken()
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                updateCurrentUrl(url)
                 checkCookiesForToken()
             }
         }
+    }
+
+    /** H-04: true bila URL di luar domain GoBiz → buka di browser eksternal. */
+    private fun shouldOpenExternally(url: String?): Boolean {
+        if (url.isNullOrEmpty()) return true
+        if (GobizTokenManager.isGobizHost(url)) return false
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Alamat di luar GoBiz diblokir di layar login ini.", Toast.LENGTH_LONG).show()
+        }
+        return true
+    }
+
+    /** H-04: tampilkan alamat aktif agar pengguna bisa memeriksa domain sebelum memasukkan OTP. */
+    private fun updateCurrentUrl(url: String?) {
+        if (url.isNullOrEmpty()) return
+        currentUrlText.text = getString(R.string.gobiz_current_url, url.take(80))
     }
 
     /**
@@ -150,6 +189,9 @@ class GobizLoginActivity : AppCompatActivity() {
      */
     private fun checkCookiesForToken() {
         if (isTokenDetected || isSyncing) return
+
+        // H-04: ekstraksi token HANYA bila URL aktif adalah domain GoBiz.
+        if (!GobizTokenManager.isGobizHost(webView.url)) return
 
         val cookieManager = CookieManager.getInstance()
         val oldToken = SecurePrefs.getLastGobizToken(this)
@@ -213,14 +255,10 @@ class GobizLoginActivity : AppCompatActivity() {
             .add("api_key", apiKey)
             .build()
 
-        val fullApiUrl = if (apiUrl.contains("?")) {
-            "$apiUrl&api_key=${java.net.URLEncoder.encode(apiKey, "UTF-8")}"
-        } else {
-            "$apiUrl?api_key=${java.net.URLEncoder.encode(apiKey, "UTF-8")}"
-        }
-
+        // H-01: API key hanya lewat header X-API-Key + body form — TIDAK lewat
+        // query string URL (URL tercatat di access log server/proxy).
         val request = Request.Builder()
-            .url(fullApiUrl)
+            .url(apiUrl)
             .addHeader("X-API-Key", apiKey)
             .post(formBody)
             .build()
@@ -233,7 +271,7 @@ class GobizLoginActivity : AppCompatActivity() {
                     isTokenDetected = false
                     AlertDialog.Builder(this@GobizLoginActivity)
                         .setTitle("Gagal Sinkronisasi")
-                        .setMessage("Tidak dapat menghubungi server MikhPay: ${e.message}")
+                        .setMessage("Tidak dapat menghubungi server MikhPay. Periksa internet HP dan Alamat Server, lalu coba lagi.")
                         .setPositiveButton("Coba Lagi") { _, _ ->
                             onTokenFound(token, refreshToken)
                         }
@@ -283,9 +321,10 @@ class GobizLoginActivity : AppCompatActivity() {
 
                     isSyncing = false
                     isTokenDetected = false
+                    // H-06: jangan tampilkan isi mentah respons server ke pengguna.
                     AlertDialog.Builder(this@GobizLoginActivity)
                         .setTitle("Respon Server")
-                        .setMessage("Server merespons: $respBody")
+                        .setMessage("Server menolak sinkronisasi (kode ${response.code}). Periksa Token Rahasia dan Alamat Server, lalu coba lagi.")
                         .setPositiveButton("OK", null)
                         .show()
                 }

@@ -58,12 +58,25 @@
             android:textSize="11sp" />
     </LinearLayout>
 
+    <!-- H-04: alamat aktif — pengguna bisa memeriksa domain sebelum memasukkan OTP. -->
+    <TextView
+        android:id="@+id/current_url_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/top_bar"
+        android:background="#1e1e1e"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="6dp"
+        android:text="@string/gobiz_current_url_default"
+        android:textColor="@color/text_hint"
+        android:textSize="11sp" />
+
     <!-- Info Banner -->
     <LinearLayout
         android:id="@+id/info_banner"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@id/top_bar"
+        android:layout_below="@id/current_url_text"
         android:background="#0f172a"
         android:orientation="horizontal"
         android:padding="12dp">

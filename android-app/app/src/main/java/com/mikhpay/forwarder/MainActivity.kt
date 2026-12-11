@@ -1,10 +1,13 @@
 package com.mikhpay.forwarder
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -23,6 +26,10 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -38,9 +45,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var inputPackageWhitelist: EditText
     private lateinit var btnSave: Button
     private lateinit var btnTest: Button
+    private lateinit var btnTestRegex: Button
     private lateinit var btnSimulateNotif: Button
     private lateinit var btnClearLogs: Button
     private lateinit var logsContainer: android.widget.LinearLayout
+    private lateinit var queueStatusText: TextView
     private lateinit var btnGobizLogin: Button
     private lateinit var gopayStatusDot: View
     private lateinit var gopayStatusText: TextView
@@ -73,11 +82,13 @@ class MainActivity : AppCompatActivity() {
         inputPackageWhitelist = findViewById(R.id.input_package_whitelist)
         btnSave = findViewById(R.id.btn_save)
         btnTest = findViewById(R.id.btn_test)
+        btnTestRegex = findViewById(R.id.btn_test_regex)
         batteryStatusDot = findViewById(R.id.battery_status_dot)
         batteryStatusText = findViewById(R.id.battery_status_text)
         btnIgnoreBattery = findViewById(R.id.btn_ignore_battery)
         inputCustomRegex = findViewById(R.id.input_custom_regex)
         logsContainer = findViewById(R.id.logs_container)
+        queueStatusText = findViewById(R.id.queue_status_text)
         btnSimulateNotif = findViewById(R.id.btn_simulate_notif)
         btnClearLogs = findViewById(R.id.btn_clear_logs)
         btnGobizLogin = findViewById(R.id.btn_gobiz_login)
@@ -105,7 +116,7 @@ class MainActivity : AppCompatActivity() {
         // K-01: pindahkan kredensial lama dari plaintext ke penyimpanan terenkripsi.
         SecurePrefs.migrateIfNeeded(this)
         if (SecurePrefs.isEncryptionFailed() && SecurePrefs.hasLegacyCredentials(this)) {
-            Toast.makeText(this, "Peringatan: penyimpanan terenkripsi gagal di HP ini — API Key masih tersimpan tanpa enkripsi.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.encrypt_failed), Toast.LENGTH_LONG).show()
         }
 
         // K2: izin POST_NOTIFICATIONS — jelaskan dulu (dialog), minta sekali saja.
@@ -125,15 +136,16 @@ class MainActivity : AppCompatActivity() {
         inputCustomRegex.setText(savedRegex)
         inputPackageWhitelist.setText(savedWhitelist)
 
-        // Save Settings Trigger
+        // Tombol Simpan Pengaturan
         btnSave.setOnClickListener {
             val url = inputWebhookUrl.text.toString().trim()
             val key = inputApiKey.text.toString().trim()
             val regex = inputCustomRegex.text.toString().trim()
             val whitelist = inputPackageWhitelist.text.toString().trim()
 
+            // H2: validasi saat simpan — URL harus http(s):// + host.
             if (url.isEmpty()) {
-                inputWebhookUrl.error = "Webhook URL is required"
+                inputWebhookUrl.error = getString(R.string.err_url_empty)
                 return@setOnClickListener
             }
 
@@ -141,17 +153,40 @@ class MainActivity : AppCompatActivity() {
             // dengan peringatan eksplisit.
             when (UrlPolicy.classify(url)) {
                 UrlPolicy.Verdict.INVALID -> {
-                    inputWebhookUrl.error = "URL tidak valid — pakai https:// atau http:// dengan alamat lengkap"
+                    inputWebhookUrl.error = getString(R.string.err_url_invalid)
                     return@setOnClickListener
                 }
                 UrlPolicy.Verdict.BLOCKED_PUBLIC_HTTP -> {
-                    inputWebhookUrl.error = "http:// ke server publik ditolak — token akan terkirim tanpa enkripsi. Pakai https:// atau IP lokal (192.168.x.x)"
+                    inputWebhookUrl.error = getString(R.string.err_url_public_http)
                     return@setOnClickListener
                 }
                 UrlPolicy.Verdict.HTTP_PRIVATE -> {
-                    Toast.makeText(this, "Peringatan: Webhook memakai http:// tanpa enkripsi (hanya diizinkan untuk server lokal).", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.warn_http_private), Toast.LENGTH_LONG).show()
                 }
                 UrlPolicy.Verdict.HTTPS -> {}
+            }
+
+            // H2: uji kompilasi regex saat simpan — pola rusak tidak boleh lolos diam-diam.
+            if (regex.isNotEmpty()) {
+                try {
+                    Regex(regex)
+                } catch (e: Exception) {
+                    inputCustomRegex.error = getString(R.string.err_regex_invalid, e.message ?: "")
+                    return@setOnClickListener
+                }
+            }
+
+            // H2: tolak whitelist kosong dengan pesan jelas.
+            if (whitelist.isEmpty()) {
+                inputPackageWhitelist.error = getString(R.string.err_whitelist_empty)
+                return@setOnClickListener
+            }
+
+            // H2: peringatkan bila API Key kosong (peringatan, bukan penolakan —
+            // pengguna mungkin baru mau mengisi token setelah menyimpan URL).
+            if (key.isEmpty()) {
+                inputApiKey.error = getString(R.string.warn_api_key_empty)
+                Toast.makeText(this, getString(R.string.warn_api_key_empty), Toast.LENGTH_LONG).show()
             }
 
             with(sharedPref.edit()) {
@@ -163,10 +198,15 @@ class MainActivity : AppCompatActivity() {
             // K-01: API key hanya ke penyimpanan terenkripsi — tidak pernah ke plaintext.
             val keySaved = SecurePrefs.putApiKey(this, key)
             if (keySaved) {
-                Toast.makeText(this, "Settings saved successfully", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.settings_saved), Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(this, "Pengaturan tersimpan, TETAPI API Key tidak tersimpan: penyimpanan terenkripsi gagal di HP ini.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.settings_saved_key_failed), Toast.LENGTH_LONG).show()
             }
+        }
+
+        // H2: tombol "Uji Pola" — coba regex pada contoh teks sebelum disimpan.
+        btnTestRegex.setOnClickListener {
+            testRegex()
         }
 
         // Grant Permission Trigger
@@ -187,7 +227,7 @@ class MainActivity : AppCompatActivity() {
                     val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                     startActivity(intent)
                 } catch (ex: Exception) {
-                    Toast.makeText(this, "Please disable battery optimization manually in system settings", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.battery_manual), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -199,21 +239,21 @@ class MainActivity : AppCompatActivity() {
             // tidak ditulis ke mana pun; penyimpanan tetap lewat SecurePrefs saat Save.
             val key = inputApiKey.text.toString().trim()
             if (url.isEmpty()) {
-                inputWebhookUrl.error = "Webhook URL is required to test"
+                inputWebhookUrl.error = getString(R.string.err_url_empty_test)
                 return@setOnClickListener
             }
             if (!UrlPolicy.isAllowed(url)) {
-                inputWebhookUrl.error = "Webhook URL memakai http:// ke server publik — tes dibatalkan. Pakai https:// atau IP lokal (192.168.x.x)"
+                inputWebhookUrl.error = getString(R.string.err_url_blocked_test)
                 return@setOnClickListener
             }
             // K1: tes mengirim angka PALSU ke endpoint produksi — minta konfirmasi jujur dulu.
             AlertDialog.Builder(this)
-                .setTitle("Tes Webhook")
-                .setMessage("Tes ini mengirim angka PALSU (Rp 12.345) ke endpoint produksi. Hanya aman bila server menolak/mengabaikan payload tes — server MikhPay mengenali nominal 12345 sebagai tes dan tidak membuat voucher, tetapi payload tes tetap tercatat di log server. Lanjutkan?")
-                .setPositiveButton("Kirim Tes") { _, _ ->
+                .setTitle(getString(R.string.test_title))
+                .setMessage(getString(R.string.test_message))
+                .setPositiveButton(getString(R.string.test_send)) { _, _ ->
                     testWebhookConnection(url, key)
                 }
-                .setNegativeButton("Batal", null)
+                .setNegativeButton(getString(R.string.test_cancel), null)
                 .show()
         }
 
@@ -224,25 +264,33 @@ class MainActivity : AppCompatActivity() {
                 ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) {
                 cardNotifGuide?.visibility = View.VISIBLE
-                Toast.makeText(this, "Izin notifikasi belum diizinkan — ikuti panduan di atas untuk mengaktifkannya.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.sim_no_permission), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             // K1: konfirmasi dulu — ini hanya tes, tidak ada uang yang berpindah.
             AlertDialog.Builder(this)
-                .setTitle("Simulasi Notifikasi")
-                .setMessage("Ini hanya tes. Tidak ada uang yang berpindah. Notifikasi tiruan Rp 25.045 akan muncul dengan tanda [SIMULASI] dan TIDAK diteruskan ke server.")
-                .setPositiveButton("Lanjutkan Tes") { _, _ ->
+                .setTitle(getString(R.string.sim_title))
+                .setMessage(getString(R.string.sim_message))
+                .setPositiveButton(getString(R.string.sim_continue)) { _, _ ->
                     simulateTestNotification()
                 }
-                .setNegativeButton("Batal", null)
+                .setNegativeButton(getString(R.string.test_cancel), null)
                 .show()
         }
 
-        // Clear Logs Trigger
+        // H3: hapus riwayat HANYA setelah dialog konfirmasi — log adalah jejak audit.
         btnClearLogs.setOnClickListener {
-            sharedPref.edit().putString("notification_logs", "[]").apply()
-            populateLogs()
-            Toast.makeText(this, "Riwayat log dihapus", Toast.LENGTH_SHORT).show()
+            val count = logsCount()
+            AlertDialog.Builder(this)
+                .setTitle(getString(R.string.clear_logs_title))
+                .setMessage(getString(R.string.clear_logs_message, count))
+                .setPositiveButton(getString(R.string.clear_logs_confirm)) { _, _ ->
+                    sharedPref.edit().putString("notification_logs", "[]").apply()
+                    populateLogs()
+                    Toast.makeText(this, getString(R.string.logs_cleared), Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton(getString(R.string.clear_logs_cancel), null)
+                .show()
         }
 
         // GoBiz 1-Click Login & Auto-Sync Token Trigger
@@ -251,18 +299,18 @@ class MainActivity : AppCompatActivity() {
             val key = inputApiKey.text.toString().trim()
 
             if (url.isEmpty()) {
-                inputWebhookUrl.error = "Simpan Webhook URL terlebih dahulu"
-                Toast.makeText(this, "Silakan isi dan simpan Webhook URL terlebih dahulu.", Toast.LENGTH_SHORT).show()
+                inputWebhookUrl.error = getString(R.string.gobiz_no_url)
+                Toast.makeText(this, getString(R.string.gobiz_no_url_toast), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
             // K-03: jangan buka login GoBiz bila token akan dikirim lewat http publik.
             if (!UrlPolicy.isAllowed(url)) {
-                inputWebhookUrl.error = "Webhook URL memakai http:// ke server publik — token GoBiz tidak boleh dikirim tanpa enkripsi. Pakai https:// atau IP lokal (192.168.x.x)"
+                inputWebhookUrl.error = getString(R.string.gobiz_url_blocked)
                 return@setOnClickListener
             }
             if (UrlPolicy.isHttpPrivate(url)) {
-                Toast.makeText(this, "Peringatan: token dikirim lewat http:// tanpa enkripsi (server lokal).", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.gobiz_http_private_warn), Toast.LENGTH_LONG).show()
             }
 
             // Auto-save settings first so GobizLoginActivity has latest config
@@ -274,7 +322,7 @@ class MainActivity : AppCompatActivity() {
             }
             // K-01: API key hanya ke penyimpanan terenkripsi.
             if (!SecurePrefs.putApiKey(this, key)) {
-                Toast.makeText(this, "API Key tidak tersimpan: penyimpanan terenkripsi gagal di HP ini.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.gobiz_key_failed), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
 
@@ -301,13 +349,13 @@ class MainActivity : AppCompatActivity() {
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("Izin Notifikasi")
-            .setMessage("Aplikasi perlu izin notifikasi agar tombol tes bisa menampilkan pemberitahuan dan Anda bisa melihat hasil simulasi. Tanpa izin ini, simulasi tidak akan muncul di layar HP.")
-            .setPositiveButton("Izinkan") { _, _ ->
+            .setTitle(getString(R.string.perm_title))
+            .setMessage(getString(R.string.perm_message))
+            .setPositiveButton(getString(R.string.perm_allow)) { _, _ ->
                 prefs.edit().putBoolean(KEY_NOTIF_PERMISSION_ASKED, true).apply()
                 ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_POST_NOTIFICATIONS)
             }
-            .setNegativeButton("Nanti") { _, _ ->
+            .setNegativeButton(getString(R.string.perm_later)) { _, _ ->
                 prefs.edit().putBoolean(KEY_NOTIF_PERMISSION_ASKED, true).apply()
                 cardNotifGuide?.visibility = View.VISIBLE
             }
@@ -321,10 +369,10 @@ class MainActivity : AppCompatActivity() {
         if (requestCode == REQUEST_POST_NOTIFICATIONS) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 cardNotifGuide?.visibility = View.GONE
-                Toast.makeText(this, "Izin notifikasi diizinkan.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.perm_granted), Toast.LENGTH_SHORT).show()
             } else {
                 cardNotifGuide?.visibility = View.VISIBLE
-                Toast.makeText(this, "Izin notifikasi ditolak — ikuti panduan di layar utama untuk mengaktifkannya.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.perm_denied), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -336,7 +384,7 @@ class MainActivity : AppCompatActivity() {
             }
             startActivity(intent)
         } catch (e: Exception) {
-            Toast.makeText(this, "Buka manual: Pengaturan HP → Aplikasi → MikhPay Forwarder → Notifikasi", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.perm_open_settings_manual), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -348,16 +396,19 @@ class MainActivity : AppCompatActivity() {
         checkGopayTokenStatus()
         populateLogs()
 
+        // H-03: coba kirim antrean tertunda setiap kali aplikasi dibuka.
+        WebhookQueue.flush(this)
+
         // K3: aplikasi dibuka = masih aktif. Dicatat SETELAH updateLastActiveStatus
         // agar angka yang tampil adalah aktivitas terakhir SEBELUM dibuka kali ini.
         LastActive.record(this)
 
         // Pengecekan otomatis silent refresh jika token sudah > 6 jam
         GobizTokenManager.checkAndSilentRefresh(this) { success, _ ->
-            if (success) {
-                runOnUiThread {
-                    checkGopayTokenStatus()
-                }
+            // H1: bila refresh gagal, perbarui status agar alasan gagal terlihat —
+            // jangan biarkan teks "Merefresh..." menggantung.
+            runOnUiThread {
+                checkGopayTokenStatus()
             }
         }
     }
@@ -370,20 +421,21 @@ class MainActivity : AppCompatActivity() {
         if (lastBoot > 0L && lastBoot > lastActive) {
             restartHintText.text = "HP terakhir restart ${LastActive.format(lastBoot)} — buka aplikasi sekali untuk memastikan status hijau."
         } else {
-            restartHintText.text = "Setelah restart HP, buka aplikasi sekali untuk memastikan status hijau."
+            restartHintText.text = getString(R.string.restart_hint_default)
         }
     }
 
+    /** H7: merah #ff5252 untuk nonaktif/bermasalah, hijau #10b981 untuk aktif — sama seperti warna titik. */
     private fun updatePermissionStatus() {
         if (isNotificationServiceEnabled()) {
             statusDot.setBackgroundResource(R.drawable.circle_green)
-            statusText.text = "Notification Access Enabled"
-            statusText.setTextColor(resources.getColor(R.color.primary_color, null))
+            statusText.text = getString(R.string.status_notif_enabled)
+            statusText.setTextColor(Color.parseColor("#10b981"))
             btnGrantPermission.visibility = View.GONE
         } else {
             statusDot.setBackgroundResource(R.drawable.circle_red)
-            statusText.text = "Notification Access Disabled"
-            statusText.setTextColor(resources.getColor(R.color.teal_700, null))
+            statusText.text = getString(R.string.status_notif_disabled)
+            statusText.setTextColor(Color.parseColor("#ff5252"))
             btnGrantPermission.visibility = View.VISIBLE
         }
     }
@@ -392,13 +444,13 @@ class MainActivity : AppCompatActivity() {
         val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
         if (pm.isIgnoringBatteryOptimizations(packageName)) {
             batteryStatusDot.setBackgroundResource(R.drawable.circle_green)
-            batteryStatusText.text = "Battery Saver: Ignored (Stable)"
-            batteryStatusText.setTextColor(resources.getColor(R.color.primary_color, null))
+            batteryStatusText.text = getString(R.string.status_battery_ignored)
+            batteryStatusText.setTextColor(Color.parseColor("#10b981"))
             btnIgnoreBattery.visibility = View.GONE
         } else {
             batteryStatusDot.setBackgroundResource(R.drawable.circle_red)
-            batteryStatusText.text = "Battery Saver: Optimizing (Unstable)"
-            batteryStatusText.setTextColor(resources.getColor(R.color.teal_700, null))
+            batteryStatusText.text = getString(R.string.status_battery_optimizing)
+            batteryStatusText.setTextColor(Color.parseColor("#ff5252"))
             btnIgnoreBattery.visibility = View.VISIBLE
         }
     }
@@ -421,7 +473,7 @@ class MainActivity : AppCompatActivity() {
     private fun testWebhookConnection(url: String, apiKey: String) {
         // K-03: jangan kirim apa pun ke http publik.
         if (!UrlPolicy.isAllowed(url)) {
-            Toast.makeText(this, "Tes dibatalkan: Webhook URL memakai http:// ke server publik.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.test_blocked_http), Toast.LENGTH_LONG).show()
             return
         }
         val client = OkHttpClient()
@@ -435,27 +487,31 @@ class MainActivity : AppCompatActivity() {
         json.put("api_key", apiKey)
 
         val requestBody = json.toString().toRequestBody("application/json; charset=utf-8".toMediaTypeOrNull())
+        // H-01: API key hanya lewat header X-API-Key + body JSON — TIDAK lewat query string.
         val request = Request.Builder()
             .url(url)
+            .addHeader("X-API-Key", apiKey)
             .post(requestBody)
             .build()
 
-        Toast.makeText(this, "Testing connection...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.test_running), Toast.LENGTH_SHORT).show()
 
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 runOnUiThread {
-                    Toast.makeText(this@MainActivity, "Connection Failed: ${e.message}", Toast.LENGTH_LONG).show()
+                    // H-06: hasil tes dalam bahasa sehari-hari — tanpa JSON mentah / pesan exception.
+                    Toast.makeText(this@MainActivity, getString(R.string.test_conn_failed), Toast.LENGTH_LONG).show()
                 }
             }
 
             override fun onResponse(call: Call, response: Response) {
-                val body = response.body?.string() ?: ""
+                val code = response.code
+                response.close()
                 runOnUiThread {
                     if (response.isSuccessful) {
-                        Toast.makeText(this@MainActivity, "Test Success! Server Response: $body", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@MainActivity, getString(R.string.test_success), Toast.LENGTH_LONG).show()
                     } else {
-                        Toast.makeText(this@MainActivity, "Server Error (${response.code}): $body", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@MainActivity, getString(R.string.test_server_rejected, code), Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -469,7 +525,7 @@ class MainActivity : AppCompatActivity() {
             val channel = android.app.NotificationChannel(channelId, "MikhPay Simulator", android.app.NotificationManager.IMPORTANCE_DEFAULT)
             notificationManager.createNotificationChannel(channel)
         }
-        
+
         // K1: notifikasi simulasi ditandai jelas [SIMULASI] (judul + isi) agar tidak
         // bisa dikira pembayaran nyata. Listener TIDAK meneruskannya ke webhook.
         val notification = androidx.core.app.NotificationCompat.Builder(this, channelId)
@@ -480,11 +536,64 @@ class MainActivity : AppCompatActivity() {
             .build()
 
         notificationManager.notify(99, notification)
-        Toast.makeText(this, "Simulasi ditampilkan (ditandai [SIMULASI], tidak diteruskan ke server).", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, getString(R.string.sim_shown), Toast.LENGTH_LONG).show()
+    }
+
+    private fun logsCount(): Int {
+        val sharedPref = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
+        val logsStr = sharedPref.getString("notification_logs", "[]") ?: "[]"
+        return try {
+            org.json.JSONArray(logsStr).length()
+        } catch (_: Exception) {
+            0
+        }
+    }
+
+    /** H2: uji pola regex pada contoh teks — tampilkan nominal yang terbaca (atau alasannya). */
+    private fun testRegex() {
+        val pattern = inputCustomRegex.text.toString().trim()
+        val sample = "Uang masuk Rp 25.045 dari Pelanggan Sukses"
+        if (pattern.isEmpty()) {
+            Toast.makeText(this, getString(R.string.regex_test_empty), Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            val regex = Regex(pattern, RegexOption.IGNORE_CASE)
+            val match = regex.find(sample.take(500))
+            if (match != null) {
+                val value = if (match.groupValues.size > 1) match.groupValues[1] else match.value
+                val nominal = value.replace(".", "").replace(",", "").trim()
+                AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.regex_test_title))
+                    .setMessage(getString(R.string.regex_test_match, sample, nominal))
+                    .setPositiveButton("OK", null)
+                    .show()
+            } else {
+                AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.regex_test_title))
+                    .setMessage(getString(R.string.regex_test_no_match, sample))
+                    .setPositiveButton("OK", null)
+                    .show()
+            }
+        } catch (e: Exception) {
+            AlertDialog.Builder(this)
+                .setTitle(getString(R.string.regex_test_title))
+                .setMessage(getString(R.string.regex_test_invalid, e.message ?: ""))
+                .setPositiveButton("OK", null)
+                .show()
+        }
     }
 
     private fun populateLogs() {
         logsContainer.removeAllViews()
+        // H-03: tampilkan jumlah antrean tertunda bila ada.
+        val pending = WebhookQueue.pendingCount(this)
+        if (pending > 0) {
+            queueStatusText.text = getString(R.string.queue_pending, pending)
+            queueStatusText.visibility = View.VISIBLE
+        } else {
+            queueStatusText.visibility = View.GONE
+        }
         val sharedPref = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
         val logsStr = sharedPref.getString("notification_logs", "[]") ?: "[]"
         try {
@@ -492,8 +601,9 @@ class MainActivity : AppCompatActivity() {
             if (jsonArray.length() == 0) {
                 val emptyTv = TextView(this).apply {
                     layoutParams = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
-                    text = "Belum ada riwayat notifikasi terkirim."
-                    setTextColor(android.graphics.Color.parseColor("#666666"))
+                    text = getString(R.string.logs_empty)
+                    // H6: #666666 di atas kartu #1e1e1e hanya 2,90:1 — naik ke #9a9a9a.
+                    setTextColor(Color.parseColor("#9a9a9a"))
                     textSize = 14f
                     gravity = android.view.Gravity.CENTER
                     setPadding(0, 24, 0, 24)
@@ -508,9 +618,14 @@ class MainActivity : AppCompatActivity() {
                 val sender = log.optString("sender", "").substringAfterLast(".")
                 val amount = log.optString("amount", "")
                 val message = log.optString("message", "")
+                val detail = log.optString("detail", "")
+                val eventId = log.optString("event_id", "")
                 val timestamp = log.optLong("timestamp", 0)
 
-                val timeStr = android.text.format.DateFormat.format("HH:mm:ss", timestamp).toString()
+                // H4: tanggal dd/MM HH:mm ("Kemarin" untuk kemarin).
+                val timeStr = formatLogTime(timestamp)
+                // H4: status berbahasa Indonesia.
+                val statusLabel = mapStatusLabel(status)
 
                 val row = android.widget.LinearLayout(this).apply {
                     layoutParams = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -529,45 +644,183 @@ class MainActivity : AppCompatActivity() {
                 val senderTv = TextView(this).apply {
                     layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                     text = "${sender.uppercase()} - Rp $amount"
-                    setTextColor(android.graphics.Color.WHITE)
+                    setTextColor(Color.WHITE)
                     textSize = 13f
                     setTypeface(null, android.graphics.Typeface.BOLD)
                 }
 
                 val statusTv = TextView(this).apply {
                     layoutParams = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
-                    text = status
+                    text = statusLabel
                     textSize = 11f
                     setTypeface(null, android.graphics.Typeface.BOLD)
                     setPadding(12, 4, 12, 4)
                     if (status == "SUCCESS") {
-                        setTextColor(android.graphics.Color.parseColor("#10b981"))
+                        setTextColor(Color.parseColor("#10b981"))
                     } else if (status == "SIMULASI") {
-                        setTextColor(android.graphics.Color.parseColor("#0ea5e9"))
+                        setTextColor(Color.parseColor("#0ea5e9"))
                     } else {
-                        setTextColor(android.graphics.Color.parseColor("#ef4444"))
+                        setTextColor(Color.parseColor("#ef4444"))
                     }
                 }
 
                 header.addView(senderTv)
                 header.addView(statusTv)
 
-                val detail = TextView(this).apply {
+                val detailTv = TextView(this).apply {
                     layoutParams = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                         setMargins(0, 6, 0, 0)
                     }
                     text = "[$timeStr] $message"
-                    setTextColor(android.graphics.Color.parseColor("#888888"))
+                    // H6: detail log #888888 hanya 3,99:1 — naik ke #9a9a9a.
+                    setTextColor(Color.parseColor("#9a9a9a"))
                     textSize = 12f
                 }
 
                 row.addView(header)
-                row.addView(detail)
+                row.addView(detailTv)
+
+                // H4: isi mentah respons server disembunyikan di balik "Lihat detail".
+                var rawDetailTv: TextView? = null
+                if (detail.isNotEmpty()) {
+                    rawDetailTv = TextView(this).apply {
+                        layoutParams = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                            setMargins(0, 6, 0, 0)
+                        }
+                        text = detail
+                        setTextColor(Color.parseColor("#9a9a9a"))
+                        textSize = 11f
+                        visibility = View.GONE
+                    }
+                    row.addView(rawDetailTv)
+                }
+
+                // H4: aksi per baris — Kirim Ulang (baris gagal), Salin, Lihat detail.
+                val actions = android.widget.LinearLayout(this).apply {
+                    layoutParams = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                        setMargins(0, 10, 0, 0)
+                    }
+                    orientation = android.widget.LinearLayout.HORIZONTAL
+                }
+
+                fun actionView(label: String, onClick: () -> Unit): TextView {
+                    return TextView(this).apply {
+                        layoutParams = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                            setMargins(0, 0, 16, 0)
+                        }
+                        text = label
+                        setTextColor(Color.parseColor("#7dd3fc"))
+                        textSize = 12f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setPadding(8, 4, 8, 4)
+                        isClickable = true
+                        setOnClickListener { onClick() }
+                    }
+                }
+
+                val canRetry = (status == "FAILED" || status == "ERROR") && eventId.isNotEmpty()
+                if (canRetry) {
+                    actions.addView(actionView(getString(R.string.log_retry)) {
+                        // H4 + H-03: kirim ulang memakai antrean (event_id sama → tidak dobel voucher).
+                        if (WebhookQueue.retryNow(this@MainActivity, eventId)) {
+                            Toast.makeText(this@MainActivity, getString(R.string.log_retry_sent), Toast.LENGTH_LONG).show()
+                        } else {
+                            Toast.makeText(this@MainActivity, getString(R.string.log_retry_failed), Toast.LENGTH_LONG).show()
+                        }
+                        populateLogs()
+                    })
+                }
+                actions.addView(actionView(getString(R.string.log_copy)) {
+                    val clip = ClipData.newPlainText(
+                        "MikhPay log",
+                        "[$timeStr] ${sender.uppercase()} - Rp $amount - $statusLabel: $message"
+                    )
+                    (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+                    Toast.makeText(this@MainActivity, getString(R.string.log_copied), Toast.LENGTH_SHORT).show()
+                })
+                if (rawDetailTv != null) {
+                    val toggle = actionView(getString(R.string.log_show_detail)) {}
+                    toggle.setOnClickListener {
+                        if (rawDetailTv.visibility == View.GONE) {
+                            rawDetailTv.visibility = View.VISIBLE
+                            toggle.text = getString(R.string.log_hide_detail)
+                        } else {
+                            rawDetailTv.visibility = View.GONE
+                            toggle.text = getString(R.string.log_show_detail)
+                        }
+                    }
+                    actions.addView(toggle)
+                }
+                if (actions.childCount > 0) {
+                    row.addView(actions)
+                }
+
                 logsContainer.addView(row)
             }
         } catch (e: Exception) {
             e.printStackTrace()
         }
+    }
+
+    /** H4: "dd/MM HH:mm" hari ini / "Kemarin HH:mm" / "dd/MM HH:mm" untuk yang lebih lama. */
+    private fun formatLogTime(timestamp: Long): String {
+        if (timestamp <= 0L) return "-"
+        val date = Date(timestamp)
+        val timeFmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+        val dateFmt = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
+        val cal = Calendar.getInstance()
+        val todayYear = cal.get(Calendar.YEAR)
+        val todayDay = cal.get(Calendar.DAY_OF_YEAR)
+        cal.time = date
+        val logYear = cal.get(Calendar.YEAR)
+        val logDay = cal.get(Calendar.DAY_OF_YEAR)
+        return when {
+            logYear == todayYear && logDay == todayDay -> dateFmt.format(date)
+            logYear == todayYear && logDay == todayDay - 1 -> getString(R.string.log_time_yesterday, timeFmt.format(date))
+            else -> dateFmt.format(date)
+        }
+    }
+
+    /** H4: status mentah (SUCCESS/FAILED/ERROR/SIMULASI/DITOLAK) → bahasa Indonesia. */
+    private fun mapStatusLabel(status: String): String {
+        return when (status) {
+            "SUCCESS" -> getString(R.string.log_status_sent)
+            "FAILED" -> getString(R.string.log_status_conn_failed)
+            "ERROR" -> getString(R.string.log_status_rejected)
+            "SIMULASI" -> getString(R.string.log_status_sim)
+            "DITOLAK" -> getString(R.string.log_status_blocked)
+            else -> status
+        }
+    }
+
+    /**
+     * H1: baris status token + waktu refresh terakhir dari
+     * KEY_LAST_REFRESH_STATUS / KEY_LAST_REFRESH_TIME. Dipakai di semua
+     * cabang bukan-aktif agar alasan gagal selalu terlihat.
+     */
+    private fun refreshStatusLine(): String {
+        val prefs = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
+        val lastRefresh = prefs.getLong(GobizTokenManager.KEY_LAST_REFRESH_TIME, 0L)
+        val lastStatus = prefs.getString(GobizTokenManager.KEY_LAST_REFRESH_STATUS, "") ?: ""
+        val timePart = if (lastRefresh > 0L) {
+            SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(lastRefresh))
+        } else {
+            getString(R.string.refresh_never)
+        }
+        return if (lastStatus.isNotEmpty()) {
+            getString(R.string.refresh_line, timePart, lastStatus)
+        } else {
+            "Terakhir diperbarui: $timePart"
+        }
+    }
+
+    /** H1: atur baris status GoPay (titik + teks + warna + visibilitas Sync). */
+    private fun setGopayStatus(dotRes: Int, text: String, colorHex: String, showSync: Boolean) {
+        gopayStatusDot.setBackgroundResource(dotRes)
+        gopayStatusText.text = text
+        gopayStatusText.setTextColor(Color.parseColor(colorHex))
+        // H1: tombol Sync selalu terlihat saat status bukan aktif.
+        btnQuickSyncToken.visibility = if (showSync) View.VISIBLE else View.GONE
     }
 
     private fun checkGopayTokenStatus() {
@@ -576,28 +829,22 @@ class MainActivity : AppCompatActivity() {
         val apiKey = SecurePrefs.getApiKey(this)
 
         if (webhookUrl.isEmpty()) {
-            gopayStatusDot.setBackgroundResource(R.drawable.circle_red)
-            gopayStatusText.text = "GoPay Token: Webhook URL belum diatur"
-            gopayStatusText.setTextColor(android.graphics.Color.parseColor("#888888"))
-            btnQuickSyncToken.visibility = View.GONE
+            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_url), "#ff5252", true)
             return
         }
 
         // K-03: jangan kirim API key ke http publik, bahkan untuk cek status.
         if (!UrlPolicy.isAllowed(webhookUrl)) {
-            gopayStatusDot.setBackgroundResource(R.drawable.circle_red)
-            gopayStatusText.text = "GoPay Token: URL diblokir (http:// publik tidak diizinkan)"
-            gopayStatusText.setTextColor(android.graphics.Color.parseColor("#ef4444"))
-            btnQuickSyncToken.visibility = View.GONE
+            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_url_blocked), "#ff5252", true)
             return
         }
 
+        // H-01: API key hanya lewat header X-API-Key — TIDAK lewat query string.
         val base = GobizTokenManager.resolveApiUrl(webhookUrl, "gopay_status")
-        val statusUrl = "$base&api_key=${java.net.URLEncoder.encode(apiKey, "UTF-8")}"
 
         val client = OkHttpClient.Builder().build()
         val request = Request.Builder()
-            .url(statusUrl)
+            .url(base)
             .addHeader("X-API-Key", apiKey)
             .get()
             .build()
@@ -605,15 +852,21 @@ class MainActivity : AppCompatActivity() {
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 runOnUiThread {
-                    gopayStatusDot.setBackgroundResource(R.drawable.circle_red)
-                    gopayStatusText.text = "GoPay Token: Server Offline"
-                    gopayStatusText.setTextColor(android.graphics.Color.parseColor("#888888"))
-                    btnQuickSyncToken.visibility = View.GONE
+                    // H1: gagal koneksi bukan lagi "Server Offline" menggantung —
+                    // tampilkan ajakan Sync + alasan terakhir yang tersimpan.
+                    setGopayStatus(
+                        R.drawable.circle_red,
+                        "${getString(R.string.gopay_offline)}\n${refreshStatusLine()}",
+                        "#ff5252",
+                        true
+                    )
                 }
             }
 
             override fun onResponse(call: Call, response: Response) {
+                // H-06: isi respons tidak ditulis ke log; hanya dipakai untuk status.
                 val respBody = response.body?.string() ?: ""
+                response.close()
                 runOnUiThread {
                     if (response.isSuccessful) {
                         try {
@@ -623,35 +876,49 @@ class MainActivity : AppCompatActivity() {
                             val merchantName = json.optString("merchant_name", "")
 
                             if (!isConnected) {
-                                gopayStatusDot.setBackgroundResource(R.drawable.circle_red)
-                                gopayStatusText.text = "GoPay Token: Belum Terhubung"
-                                gopayStatusText.setTextColor(android.graphics.Color.parseColor("#ef4444"))
-                                btnQuickSyncToken.visibility = View.VISIBLE
+                                setGopayStatus(
+                                    R.drawable.circle_red,
+                                    "${getString(R.string.gopay_not_connected)}\n${refreshStatusLine()}",
+                                    "#ff5252",
+                                    true
+                                )
                             } else if (tokenStatus == "expired") {
-                                gopayStatusDot.setBackgroundResource(R.drawable.circle_red)
-                                gopayStatusText.text = "GoPay Token: Kedaluwarsa! Merefresh..."
-                                gopayStatusText.setTextColor(android.graphics.Color.parseColor("#ef4444"))
-                                btnQuickSyncToken.visibility = View.VISIBLE
+                                setGopayStatus(
+                                    R.drawable.circle_red,
+                                    "${getString(R.string.gopay_expired_refreshing)}\n${refreshStatusLine()}",
+                                    "#ff5252",
+                                    true
+                                )
 
-                                // Coba silent auto-recovery jika sesi cookie di HP masih tersimpan
-                                GobizTokenManager.checkAndSilentRefresh(this@MainActivity, force = true) { success, _ ->
-                                    if (success) {
-                                        runOnUiThread {
+                                // Coba silent auto-recovery jika sesi cookie di HP masih tersimpan.
+                                // H1: callback gagal KINI JUGA memperbarui teks — tidak lagi
+                                // menggantung di "Merefresh..." bila refresh gagal.
+                                GobizTokenManager.checkAndSilentRefresh(this@MainActivity, force = true) { success, msg ->
+                                    runOnUiThread {
+                                        if (success) {
                                             checkGopayTokenStatus()
+                                        } else {
+                                            setGopayStatus(
+                                                R.drawable.circle_red,
+                                                "${getString(R.string.gopay_refresh_failed, msg.take(100))}\n${refreshStatusLine()}",
+                                                "#ff5252",
+                                                true
+                                            )
                                         }
                                     }
                                 }
                             } else {
-                                gopayStatusDot.setBackgroundResource(R.drawable.circle_green)
                                 val lastRefresh = sharedPref.getLong(GobizTokenManager.KEY_LAST_REFRESH_TIME, 0L)
                                 val refreshNote = if (lastRefresh > 0) {
-                                    val sdf = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault())
-                                    " (Auto: ${sdf.format(java.util.Date(lastRefresh))})"
+                                    val sdf = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
+                                    " (Auto: ${sdf.format(Date(lastRefresh))})"
                                 } else ""
-                                val label = if (merchantName.isNotEmpty()) "GoPay: $merchantName$refreshNote" else "GoPay Token: Aktif$refreshNote"
-                                gopayStatusText.text = label
-                                gopayStatusText.setTextColor(android.graphics.Color.parseColor("#10b981"))
-                                btnQuickSyncToken.visibility = View.GONE
+                                val label = if (merchantName.isNotEmpty()) {
+                                    getString(R.string.gopay_merchant_active, merchantName, refreshNote)
+                                } else {
+                                    getString(R.string.gopay_active, refreshNote)
+                                }
+                                setGopayStatus(R.drawable.circle_green, label, "#10b981", false)
                             }
                         } catch (e: Exception) {
                             // ignore parse errors

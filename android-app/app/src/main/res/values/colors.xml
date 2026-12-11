@@ -7,11 +7,21 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    
+
     <!-- Premium Accent (harmonious green) -->
     <color name="primary_color">#10b981</color>
     <color name="primary_glow">#2010b981</color>
     <color name="bg_dark">#121212</color>
     <color name="card_dark">#1e1e1e</color>
-    <color name="text_muted">#888888</color>
+    <!-- H6: #888888 di atas kartu #1e1e1e hanya 3,99:1 — naik ke #9a9a9a (≥ 4,5:1). -->
+    <color name="text_muted">#9a9a9a</color>
+    <!-- H6: warna petunjuk (hint) & teks sekunder — target kontras WCAG AA 4,5:1. -->
+    <color name="text_hint">#9a9a9a</color>
+    <!-- H6: tombol digelapkan agar teks putih memenuhi kontras (hijau #10b981 = 2,54:1, biru #0ea5e9 = 2,77:1) + teks tombol ditebalkan. -->
+    <color name="button_green_dark">#0d9469</color>
+    <color name="button_blue_dark">#0284c7</color>
+    <color name="button_red_dark">#c62828</color>
+    <!-- H7: merah nonaktif & hijau aktif — konsisten di semua baris status. -->
+    <color name="status_inactive">#ff5252</color>
+    <color name="status_active">#10b981</color>
 </resources>

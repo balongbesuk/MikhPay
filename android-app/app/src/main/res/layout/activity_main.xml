@@ -30,8 +30,8 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Automatic QRIS Notification Forwarder"
-            android:textColor="#888888"
+            android:text="@string/subtitle"
+            android:textColor="@color/text_hint"
             android:textSize="14sp"
             android:layout_gravity="center"
             android:layout_marginBottom="30dp" />
@@ -54,7 +54,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="System Status"
+                    android:text="@string/status_title"
                     android:textColor="#ffffff"
                     android:textSize="16sp"
                     android:textStyle="bold"
@@ -78,8 +78,8 @@
                         android:id="@+id/status_text"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Notification Access Disabled"
-                        android:textColor="#ff5252"
+                        android:text="@string/status_notif_disabled"
+                        android:textColor="@color/status_inactive"
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -102,8 +102,8 @@
                         android:id="@+id/battery_status_text"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Battery Saver: Optimizing App"
-                        android:textColor="#ff5252"
+                        android:text="@string/status_battery_optimizing"
+                        android:textColor="@color/status_inactive"
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -128,8 +128,8 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="GoPay Token: Memeriksa..."
-                        android:textColor="#888888"
+                        android:text="@string/gopay_checking"
+                        android:textColor="@color/text_hint"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -138,10 +138,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="36dp"
                         android:backgroundTint="#8b5cf6"
-                        android:text="Sync"
+                        android:text="@string/btn_sync"
                         android:textAllCaps="false"
                         android:textColor="#ffffff"
                         android:textSize="12sp"
+                        android:textStyle="bold"
                         android:visibility="gone"
                         app:cornerRadius="8dp" />
                 </LinearLayout>
@@ -151,8 +152,8 @@
                     android:id="@+id/last_active_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Terakhir aktif: —"
-                    android:textColor="#888888"
+                    android:text="@string/last_active_default"
+                    android:textColor="@color/text_hint"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:layout_marginBottom="6dp" />
@@ -161,8 +162,8 @@
                     android:id="@+id/restart_hint_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Setelah restart HP, buka aplikasi sekali untuk memastikan status hijau."
-                    android:textColor="#888888"
+                    android:text="@string/restart_hint_default"
+                    android:textColor="@color/text_hint"
                     android:textSize="12sp"
                     android:layout_marginBottom="16dp" />
 
@@ -170,10 +171,11 @@
                     android:id="@+id/btn_grant_permission"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
-                    android:text="Grant Access Permission"
+                    android:text="@string/btn_grant_permission"
                     android:textAllCaps="false"
                     android:textColor="#ffffff"
-                    android:backgroundTint="#10b981"
+                    android:textStyle="bold"
+                    android:backgroundTint="@color/button_green_dark"
                     android:layout_marginBottom="12dp"
                     app:cornerRadius="12dp" />
 
@@ -181,10 +183,11 @@
                     android:id="@+id/btn_ignore_battery"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
-                    android:text="Disable Battery Optimization"
+                    android:text="@string/btn_ignore_battery"
                     android:textAllCaps="false"
                     android:textColor="#ffffff"
-                    android:backgroundTint="#ef4444"
+                    android:textStyle="bold"
+                    android:backgroundTint="@color/button_red_dark"
                     app:cornerRadius="12dp" />
             </LinearLayout>
         </androidx.cardview.widget.CardView>
@@ -209,7 +212,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Izin Notifikasi Ditolak"
+                    android:text="@string/notif_guide_title"
                     android:textColor="#ffffff"
                     android:textSize="16sp"
                     android:textStyle="bold"
@@ -218,15 +221,15 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tanpa izin ini, tombol Simulasi tidak akan menampilkan apa pun. Aktifkan manual:"
-                    android:textColor="#888888"
+                    android:text="@string/notif_guide_body"
+                    android:textColor="@color/text_hint"
                     android:textSize="12sp"
                     android:layout_marginBottom="12dp"/>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Pengaturan HP → Aplikasi → MikhPay Forwarder → Notifikasi → aktifkan."
+                    android:text="@string/notif_guide_steps"
                     android:textColor="#ffffff"
                     android:textSize="14sp"
                     android:layout_marginBottom="16dp"/>
@@ -235,10 +238,11 @@
                     android:id="@+id/btn_open_app_settings"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
-                    android:text="Buka Pengaturan Aplikasi"
+                    android:text="@string/btn_open_app_settings"
                     android:textAllCaps="false"
                     android:textColor="#ffffff"
-                    android:backgroundTint="#0ea5e9"
+                    android:textStyle="bold"
+                    android:backgroundTint="@color/button_blue_dark"
                     android:layout_marginBottom="12dp"
                     app:cornerRadius="12dp" />
 
@@ -246,10 +250,11 @@
                     android:id="@+id/btn_request_notif_permission"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
-                    android:text="Minta Izin Lagi"
+                    android:text="@string/btn_request_notif_permission"
                     android:textAllCaps="false"
                     android:textColor="#ffffff"
-                    android:backgroundTint="#10b981"
+                    android:textStyle="bold"
+                    android:backgroundTint="@color/button_green_dark"
                     app:cornerRadius="12dp" />
             </LinearLayout>
         </androidx.cardview.widget.CardView>
@@ -272,7 +277,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Configuration"
+                    android:text="@string/config_title"
                     android:textColor="#ffffff"
                     android:textSize="16sp"
                     android:textStyle="bold"
@@ -282,8 +287,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Webhook URL"
-                    android:textColor="#888888"
+                    android:text="@string/label_alamat_server"
+                    android:textColor="@color/text_hint"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:layout_marginBottom="6dp"/>
@@ -296,17 +301,25 @@
                     android:inputType="textUri"
                     android:textColor="#ffffff"
                     android:paddingHorizontal="16dp"
-                    android:hint="https://yourdomain.com/qris_verify.php"
-                    android:textColorHint="#444444"
+                    android:hint="@string/hint_webhook_url"
+                    android:textColorHint="@color/text_hint"
                     android:textSize="14sp"
+                    android:layout_marginBottom="4dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/hint_alamat_server"
+                    android:textColor="@color/text_hint"
+                    android:textSize="11sp"
                     android:layout_marginBottom="16dp"/>
 
                 <!-- API Key -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="API Key (Token)"
-                    android:textColor="#888888"
+                    android:text="@string/label_token"
+                    android:textColor="@color/text_hint"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:layout_marginBottom="6dp"/>
@@ -319,17 +332,25 @@
                     android:inputType="textPassword"
                     android:textColor="#ffffff"
                     android:paddingHorizontal="16dp"
-                    android:hint="Enter MikhPay API Secret Key"
-                    android:textColorHint="#444444"
+                    android:hint="@string/hint_api_key"
+                    android:textColorHint="@color/text_hint"
                     android:textSize="14sp"
+                    android:layout_marginBottom="4dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/hint_token"
+                    android:textColor="@color/text_hint"
+                    android:textSize="11sp"
                     android:layout_marginBottom="16dp"/>
 
                 <!-- Custom Regex -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Custom Parsing Regex (Optional)"
-                    android:textColor="#888888"
+                    android:text="@string/label_pola"
+                    android:textColor="@color/text_hint"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:layout_marginBottom="6dp"/>
@@ -342,17 +363,38 @@
                     android:inputType="text"
                     android:textColor="#ffffff"
                     android:paddingHorizontal="16dp"
-                    android:hint="e.g. (?:Rp\\.?|IDR)\\s*([0-9.,]+)"
-                    android:textColorHint="#444444"
+                    android:hint="@string/hint_regex"
+                    android:textColorHint="@color/text_hint"
                     android:textSize="14sp"
-                    android:layout_marginBottom="16dp"/>
+                    android:layout_marginBottom="4dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/hint_pola"
+                    android:textColor="@color/text_hint"
+                    android:textSize="11sp"
+                    android:layout_marginBottom="8dp"/>
+
+                <Button
+                    android:id="@+id/btn_test_regex"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:text="@string/btn_test_regex"
+                    android:textAllCaps="false"
+                    android:textColor="#e2e8f0"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:backgroundTint="#2d3748"
+                    android:layout_marginBottom="16dp"
+                    app:cornerRadius="8dp" />
 
                 <!-- Package Whitelist -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Target Apps Whitelist"
-                    android:textColor="#888888"
+                    android:text="@string/label_daftar_aplikasi"
+                    android:textColor="@color/text_hint"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:layout_marginBottom="6dp"/>
@@ -367,9 +409,17 @@
                     android:inputType="textMultiLine"
                     android:textColor="#ffffff"
                     android:padding="16dp"
-                    android:hint="com.sg.gobiz, id.dana, ovo.id"
-                    android:textColorHint="#444444"
+                    android:hint="@string/hint_whitelist"
+                    android:textColorHint="@color/text_hint"
                     android:textSize="14sp"
+                    android:layout_marginBottom="4dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/hint_daftar_aplikasi"
+                    android:textColor="@color/text_hint"
+                    android:textSize="11sp"
                     android:layout_marginBottom="24dp"/>
 
                 <!-- Save & Test Buttons -->
@@ -383,10 +433,11 @@
                         android:layout_width="0dp"
                         android:layout_height="52dp"
                         android:layout_weight="1"
-                        android:text="Save Settings"
+                        android:text="@string/btn_save"
                         android:textAllCaps="false"
                         android:textColor="#ffffff"
-                        android:backgroundTint="#10b981"
+                        android:textStyle="bold"
+                        android:backgroundTint="@color/button_green_dark"
                         android:layout_marginEnd="6dp"
                         app:cornerRadius="12dp" />
 
@@ -395,9 +446,10 @@
                         android:layout_width="0dp"
                         android:layout_height="52dp"
                         android:layout_weight="1"
-                        android:text="Test Webhook"
+                        android:text="@string/btn_test"
                         android:textAllCaps="false"
                         android:textColor="#10b981"
+                        android:textStyle="bold"
                         android:backgroundTint="#1a10b981"
                         android:layout_marginStart="6dp"
                         app:cornerRadius="12dp" />
@@ -431,7 +483,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="GoPay Merchant Token Sync"
+                        android:text="@string/gopay_title"
                         android:textColor="#ffffff"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -451,8 +503,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Masuk ke portal web GoBiz langsung dari aplikasi untuk mendeteksi token sesi dan menyinkronkannya otomatis ke server MikhPay tanpa perlu DevTools/F12."
-                    android:textColor="#888888"
+                    android:text="@string/gopay_desc"
+                    android:textColor="@color/text_hint"
                     android:textSize="12sp"
                     android:lineSpacingExtra="2dp"
                     android:layout_marginBottom="16dp"/>
@@ -461,9 +513,10 @@
                     android:id="@+id/btn_gobiz_login"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
-                    android:text="🔑 Login GoBiz &amp; Auto-Sync Token"
+                    android:text="@string/btn_gobiz_login"
                     android:textAllCaps="false"
                     android:textColor="#ffffff"
+                    android:textStyle="bold"
                     android:backgroundTint="#8B5CF6"
                     app:cornerRadius="12dp" />
             </LinearLayout>
@@ -487,11 +540,21 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Riwayat Forward Notifikasi"
+                    android:text="@string/logs_title"
                     android:textColor="#ffffff"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     android:layout_marginBottom="16dp"/>
+
+                <!-- H3: status antrean kirim ulang (H-03), hanya tampil bila ada yang tertunda. -->
+                <TextView
+                    android:id="@+id/queue_status_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_hint"
+                    android:textSize="12sp"
+                    android:visibility="gone"
+                    android:layout_marginBottom="12dp"/>
 
                 <!-- Logs Container -->
                 <LinearLayout
@@ -500,48 +563,42 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:layout_marginBottom="16dp">
-                    
+
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Belum ada riwayat notifikasi terkirim."
-                        android:textColor="#666666"
+                        android:text="@string/logs_empty"
+                        android:textColor="@color/text_hint"
                         android:textSize="14sp"
                         android:gravity="center"
                         android:padding="12dp"/>
                 </LinearLayout>
 
-                <LinearLayout
+                <!-- H3: tombol tes dan tombol destruktif DIPISAH — tidak lagi satu baris. -->
+                <Button
+                    android:id="@+id/btn_simulate_notif"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:layout_height="46dp"
+                    android:text="@string/btn_simulate"
+                    android:textAllCaps="false"
+                    android:textColor="#ffffff"
+                    android:textStyle="bold"
+                    android:backgroundTint="@color/button_blue_dark"
+                    android:layout_marginBottom="12dp"
+                    app:cornerRadius="10dp"
+                    android:textSize="12sp" />
 
-                    <Button
-                        android:id="@+id/btn_simulate_notif"
-                        android:layout_width="0dp"
-                        android:layout_height="46dp"
-                        android:layout_weight="1.2"
-                        android:text="Simulasi Notifikasi"
-                        android:textAllCaps="false"
-                        android:textColor="#ffffff"
-                        android:backgroundTint="#0ea5e9"
-                        android:layout_marginEnd="4dp"
-                        app:cornerRadius="10dp"
-                        android:textSize="12sp" />
-
-                    <Button
-                        android:id="@+id/btn_clear_logs"
-                        android:layout_width="0dp"
-                        android:layout_height="46dp"
-                        android:layout_weight="0.8"
-                        android:text="Hapus Log"
-                        android:textAllCaps="false"
-                        android:textColor="#ffffff"
-                        android:backgroundTint="#ef4444"
-                        android:layout_marginStart="4dp"
-                        app:cornerRadius="10dp"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                <Button
+                    android:id="@+id/btn_clear_logs"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:text="@string/btn_clear_logs"
+                    android:textAllCaps="false"
+                    android:textColor="#ffffff"
+                    android:textStyle="bold"
+                    android:backgroundTint="@color/button_red_dark"
+                    app:cornerRadius="10dp"
+                    android:textSize="12sp" />
             </LinearLayout>
         </androidx.cardview.widget.CardView>
     </LinearLayout>
