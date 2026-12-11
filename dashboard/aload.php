@@ -97,6 +97,12 @@ include('../lang/'.$langid.'.php');
           <h3><i class="fa fa-microchip"></i> <?= $_system_resources ?></h3>
         </div>
         <div class="mp-card-body">
+          <div class="mp-dash-router-badges">
+            <span class="welcome-badge"><i class="fa fa-server"></i> <?= htmlspecialchars($board_name) ?></span>
+            <span class="welcome-badge"><i class="fa fa-microchip"></i> <?= htmlspecialchars($model) ?></span>
+            <span class="welcome-badge"><i class="fa fa-code-fork"></i> v<?= htmlspecialchars($version) ?></span>
+            <span class="welcome-badge"><i class="fa fa-clock-o"></i> <?= $uptime ?></span>
+          </div>
           <div class="sys-metric">
             <div class="metric-info">
               <span>CPU <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong></span>
@@ -153,51 +159,33 @@ include('../lang/'.$langid.'.php');
 
   ?>
     
-        <div id="r_2" class="card card-hotspot-panel">
-          <div class="card-header">
-            <h3><i class="fa fa-wifi"></i> <?= $_hotspot_overview ?></h3>
-          </div>
-          <div class="card-body">
-            <div class="row">
-              <div class="col-3 col-box-6">
-                <div class="box bg-blue-modern">
-                  <a onclick="cancelPage()" href="./?hotspot=active&session=<?= $session; ?>">
-                    <div class="action-card-icon"><i class="fa fa-laptop"></i></div>
-                    <div class="action-card-val"><?= $counthotspotactive; ?></div>
-                    <div class="action-card-label"><?= $_hotspot_active ?></div>
-                  </a>
-                </div>
-              </div>
-              <div class="col-3 col-box-6">
-                <div class="box bg-green-modern">
-                  <a onclick="cancelPage()" href="./?hotspot=users&profile=all&session=<?= $session; ?>">
-                    <div class="action-card-icon"><i class="fa fa-users"></i></div>
-                    <div class="action-card-val"><?= $countallusers; ?></div>
-                    <div class="action-card-label"><?= $_hotspot_users ?></div>
-                  </a>
-                </div>
-              </div>
-              <div class="col-3 col-box-6">
-                <div class="box bg-yellow-modern">
-                  <a onclick="cancelPage()" href="./?hotspot-user=add&session=<?= $session; ?>">
-                    <div class="action-card-icon"><i class="fa fa-user-plus"></i></div>
-                    <div class="action-card-val"><i class="fa fa-plus"></i></div>
-                    <div class="action-card-label"><?= $_add_user ?></div>
-                  </a>
-                </div>
-              </div>
-              <div class="col-3 col-box-6">
-                <div class="box bg-red-modern">
-                  <a onclick="cancelPage()" href="./?hotspot-user=generate&session=<?= $session; ?>">
-                    <div class="action-card-icon"><i class="fa fa-ticket"></i></div>
-                    <div class="action-card-val"><i class="fa fa-magic"></i></div>
-                    <div class="action-card-label"><?= $_generate ?></div>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
+    <div id="r_2" class="mp-card">
+      <div class="mp-card-header">
+        <h3><i class="fa fa-bolt"></i> <?= $_quick_actions ?></h3>
+      </div>
+      <div class="mp-card-body">
+        <div class="mp-dash-actions">
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot-user=generate&session=<?= $session; ?>">
+            <i class="fa fa-ticket"></i><span><?= $_generate ?></span>
+          </a>
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot-user=add&session=<?= $session; ?>">
+            <i class="fa fa-user-plus"></i><span><?= $_add_user ?></span>
+          </a>
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=quick-print&session=<?= $session; ?>">
+            <i class="fa fa-print"></i><span><?= $_quick_print ?></span>
+          </a>
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=active&session=<?= $session; ?>">
+            <i class="fa fa-laptop"></i><span><?= $_hotspot_active ?></span><small><?= $counthotspotactive; ?></small>
+          </a>
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=users&profile=all&session=<?= $session; ?>">
+            <i class="fa fa-users"></i><span><?= $_all_users ?></span><small><?= $countallusers; ?></small>
+          </a>
+          <a class="mp-dash-action" href="./admin.php?id=pending-transactions&tab=tab-pending">
+            <i class="fa fa-credit-card"></i><span><?= $_billing ?></span>
+          </a>
         </div>
+      </div>
+    </div>
 
 <?php 
 } else if ($load == "logs") {
@@ -229,13 +217,9 @@ include('../lang/'.$langid.'.php');
 
   ?>
   
-              <div id="r_3" class="row">
-              <div class="card">
-                <div class="card-header">
-                  <h3><a href="./?hotspot=log&session=<?= $session; ?>" title="Open Hotspot Log" ><i class="fa fa-align-justify"></i> <?= $_hotspot_log ?></a></h3></div>
-                    <div class="card-body">
-                      <div style="padding: 0; height: <?= $logh; ?>;" class="mr-t-10 overflow">
-                        <table class="table table-sm table-hover card-table-modern" style="font-size: 12px;">
+              <div id="r_3">
+                <div class="mp-dash-table-wrap overflow" style="height: <?= $logh; ?>;">
+                  <table class="mp-dash-table">
                           <thead>
                             <tr>
                             <th><?= $_time; ?></th>
@@ -322,12 +306,10 @@ include('../lang/'.$langid.'.php');
     echo "</tr>";
   }
   ?>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-                </div>
+                  </tbody>
+                </table>
+              </div>
+            </div>
 
 <?php 
 } else if ($load == "all") {
@@ -386,6 +368,12 @@ include('../lang/'.$langid.'.php');
           <h3><i class="fa fa-microchip"></i> <?= $_system_resources ?></h3>
         </div>
         <div class="mp-card-body">
+          <div class="mp-dash-router-badges">
+            <span class="welcome-badge"><i class="fa fa-server"></i> <?= htmlspecialchars($board_name) ?></span>
+            <span class="welcome-badge"><i class="fa fa-microchip"></i> <?= htmlspecialchars($model) ?></span>
+            <span class="welcome-badge"><i class="fa fa-code-fork"></i> v<?= htmlspecialchars($version) ?></span>
+            <span class="welcome-badge"><i class="fa fa-clock-o"></i> <?= $uptime ?></span>
+          </div>
           <div class="sys-metric">
             <div class="metric-info">
               <span>CPU <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong></span>
@@ -437,48 +425,30 @@ include('../lang/'.$langid.'.php');
       $hunit = "items";
     }
     ?>
-    <div id="r_2" class="card card-hotspot-panel">
-      <div class="card-header">
-        <h3><i class="fa fa-wifi"></i> <?= $_hotspot_overview ?></h3>
+    <div id="r_2" class="mp-card">
+      <div class="mp-card-header">
+        <h3><i class="fa fa-bolt"></i> <?= $_quick_actions ?></h3>
       </div>
-      <div class="card-body">
-        <div class="row">
-          <div class="col-3 col-box-6">
-            <div class="box bg-blue-modern">
-              <a onclick="cancelPage()" href="./?hotspot=active&session=<?= $session; ?>">
-                <div class="action-card-icon"><i class="fa fa-laptop"></i></div>
-                <div class="action-card-val"><?= $counthotspotactive; ?></div>
-                <div class="action-card-label"><?= $_hotspot_active ?></div>
-              </a>
-            </div>
-          </div>
-          <div class="col-3 col-box-6">
-            <div class="box bg-green-modern">
-              <a onclick="cancelPage()" href="./?hotspot=users&profile=all&session=<?= $session; ?>">
-                <div class="action-card-icon"><i class="fa fa-users"></i></div>
-                <div class="action-card-val"><?= $countallusers; ?></div>
-                <div class="action-card-label"><?= $_hotspot_users ?></div>
-              </a>
-            </div>
-          </div>
-          <div class="col-3 col-box-6">
-            <div class="box bg-yellow-modern">
-              <a onclick="cancelPage()" href="./?hotspot-user=add&session=<?= $session; ?>">
-                <div class="action-card-icon"><i class="fa fa-user-plus"></i></div>
-                <div class="action-card-val"><i class="fa fa-plus"></i></div>
-                <div class="action-card-label"><?= $_add_user ?></div>
-              </a>
-            </div>
-          </div>
-          <div class="col-3 col-box-6">
-            <div class="box bg-red-modern">
-              <a onclick="cancelPage()" href="./?hotspot-user=generate&session=<?= $session; ?>">
-                <div class="action-card-icon"><i class="fa fa-ticket"></i></div>
-                <div class="action-card-val"><i class="fa fa-magic"></i></div>
-                <div class="action-card-label"><?= $_generate ?></div>
-              </a>
-            </div>
-          </div>
+      <div class="mp-card-body">
+        <div class="mp-dash-actions">
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot-user=generate&session=<?= $session; ?>">
+            <i class="fa fa-ticket"></i><span><?= $_generate ?></span>
+          </a>
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot-user=add&session=<?= $session; ?>">
+            <i class="fa fa-user-plus"></i><span><?= $_add_user ?></span>
+          </a>
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=quick-print&session=<?= $session; ?>">
+            <i class="fa fa-print"></i><span><?= $_quick_print ?></span>
+          </a>
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=active&session=<?= $session; ?>">
+            <i class="fa fa-laptop"></i><span><?= $_hotspot_active ?></span><small><?= $counthotspotactive; ?></small>
+          </a>
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=users&profile=all&session=<?= $session; ?>">
+            <i class="fa fa-users"></i><span><?= $_all_users ?></span><small><?= $countallusers; ?></small>
+          </a>
+          <a class="mp-dash-action" href="./admin.php?id=pending-transactions&tab=tab-pending">
+            <i class="fa fa-credit-card"></i><span><?= $_billing ?></span>
+          </a>
         </div>
       </div>
     </div>
@@ -504,13 +474,9 @@ include('../lang/'.$langid.'.php');
       $lreport = "style='display:block;'";
     }
     ?>
-    <div id="r_3" class="row">
-      <div class="card">
-        <div class="card-header">
-          <h3><a href="./?hotspot=log&session=<?= $session; ?>" title="Open Hotspot Log" ><i class="fa fa-align-justify"></i> <?= $_hotspot_log ?></a></h3></div>
-            <div class="card-body">
-              <div style="padding: 0; height: <?= $logh; ?>;" class="mr-t-10 overflow">
-                <table class="table table-sm table-hover card-table-modern" style="font-size: 12px;">
+              <div id="r_3">
+                <div class="mp-dash-table-wrap overflow" style="height: <?= $logh; ?>;">
+                  <table class="mp-dash-table">
                   <thead>
                     <tr>
                     <th><?= $_time; ?></th>
@@ -597,8 +563,6 @@ include('../lang/'.$langid.'.php');
                 </table>
               </div>
             </div>
-          </div>
-        </div>
 <?php
 }
 

@@ -5097,3 +5097,378 @@ body.login-page input.login-input {
         width: 100% !important;
     }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   v3.2.38 — Dashboard baru (mockup disetujui ilham 2026-12-12) +
+   sidebar hijau gelap los ke bawah. Satu bahasa desain seragam
+   (kartu, jarak, tipografi, tombol, badge) — patokan perapihan
+   halaman lain pada ronde berikutnya. Aksen tetap #17966D.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Sidebar hijau gelap los sampai dasar (semua tema) ─── */
+.sidenav {
+    --text-main: #e6f2ec;
+    --text-muted: #a7c4b8;
+    --text-bright: #ffffff;
+    --border-color: rgba(255, 255, 255, 0.12);
+    --hover-bg-intense: rgba(255, 255, 255, 0.08);
+    --dropdown-bg: rgba(0, 0, 0, 0.25);
+    --primary: #4ade80;
+    --primary-glow: rgba(23, 150, 109, 0.35);
+    background: linear-gradient(180deg, #0e3a2a 0%, #08231a 100%) !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+.sidenav .card-header {
+    background: rgba(255, 255, 255, 0.06) !important;
+}
+.sidenav .spa {
+    border-bottom-color: rgba(255, 255, 255, 0.12) !important;
+}
+/* Blok bawah sidebar: Mode gelap/terang + Token GoPay + Admin */
+.mp-sidebar-bottom {
+    margin-top: auto !important;
+    padding: 14px 12px 4px 12px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+}
+.mp-sidebar-bottom a {
+    margin: 0 !important;
+    min-height: 44px !important;
+}
+.mp-sidebar-gopay {
+    justify-content: space-between !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+.mp-sidebar-gopay-label {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+.mp-status-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    padding: 5px 9px !important;
+    border-radius: 999px !important;
+    white-space: nowrap !important;
+}
+.mp-status-badge.is-ok { background: rgba(23, 150, 109, 0.18) !important; color: #17966D !important; }
+.mp-status-badge.is-warn { background: rgba(255, 167, 11, 0.16) !important; color: #b97a06 !important; }
+.mp-status-badge.is-bad { background: rgba(211, 64, 83, 0.14) !important; color: #d34053 !important; }
+.mp-status-badge.is-off { background: rgba(100, 116, 139, 0.16) !important; color: var(--text-muted) !important; }
+.sidenav .mp-status-badge.is-ok { color: #4ade80 !important; }
+.sidenav .mp-status-badge.is-off { color: #a7c4b8 !important; }
+
+/* ─── Dashboard: kerangka + kepala ─── */
+.mp-dash {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+    padding: 4px 2px 8px 2px !important;
+    box-sizing: border-box !important;
+}
+.mp-dash .mp-card {
+    margin: 0 !important;
+    border-radius: 14px !important;
+}
+.mp-dash-head {
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+    padding: 2px 4px 0 4px !important;
+}
+.mp-dash-head h2 {
+    margin: 0 !important;
+    font-size: 20px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.3px !important;
+    color: var(--text-main) !important;
+}
+.mp-dash-head .dash-welcome-time { text-align: right !important; }
+
+/* ─── Strip status layanan ─── */
+.mp-dash-strip {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 12px !important;
+}
+.mp-dash-status {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--shadow-card) !important;
+    padding: 12px 14px !important;
+    text-decoration: none !important;
+    min-height: 44px !important;
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+}
+.mp-dash-status:hover { border-color: var(--border-hover) !important; }
+.mp-dash-status-dot {
+    width: 10px !important;
+    height: 10px !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+    background: #94a3b8 !important;
+}
+.mp-dash-status.is-ok .mp-dash-status-dot { background: #17966D !important; box-shadow: 0 0 0 4px rgba(23, 150, 109, 0.15) !important; }
+.mp-dash-status.is-warn .mp-dash-status-dot { background: #ffa70b !important; box-shadow: 0 0 0 4px rgba(255, 167, 11, 0.15) !important; }
+.mp-dash-status.is-bad .mp-dash-status-dot { background: #d34053 !important; box-shadow: 0 0 0 4px rgba(211, 64, 83, 0.15) !important; }
+.mp-dash-status-text { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; }
+.mp-dash-status-text strong {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--text-main) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+.mp-dash-status-text small {
+    font-size: 11.5px !important;
+    color: var(--text-muted) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+/* ─── Kartu KPI ─── */
+.mp-dash #mpTopCards {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 12px !important;
+    margin: 0 !important;
+}
+.mp-dash #r_4 { display: contents !important; }
+.mp-dash-kpi-card {
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px !important;
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--shadow-card) !important;
+    padding: 16px !important;
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    text-decoration: none !important;
+}
+a.mp-dash-kpi-card:hover { border-color: var(--border-hover) !important; }
+.mp-dash-kpi-today {
+    grid-column: span 2 !important;
+    order: 1 !important;
+    background: linear-gradient(135deg, #17966D 0%, #117052 100%) !important;
+    border-color: transparent !important;
+}
+.mp-dash-kpi-active { order: 2 !important; }
+.mp-dash-kpi-pending { order: 3 !important; }
+.mp-dash-kpi-month { grid-column: span 2 !important; order: 4 !important; }
+.mp-dash-kpi-users { grid-column: span 2 !important; order: 5 !important; }
+.mp-dash-kpi-icon {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 12px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 18px !important;
+    flex-shrink: 0 !important;
+    background: var(--primary-glow) !important;
+    color: #17966D !important;
+}
+.mp-dash-kpi-today .mp-dash-kpi-icon { background: rgba(255, 255, 255, 0.18) !important; color: #ffffff !important; }
+.mp-dash-kpi-pending .mp-dash-kpi-icon { background: rgba(255, 167, 11, 0.14) !important; color: #b97a06 !important; }
+.mp-dash-kpi-body { min-width: 0 !important; }
+.mp-dash-kpi-val {
+    font-size: 20px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.3px !important;
+    color: var(--text-main) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+.mp-dash-kpi-today .mp-dash-kpi-val { font-size: 26px !important; color: #ffffff !important; }
+.mp-dash-kpi-label { font-size: 12px !important; font-weight: 600 !important; color: var(--text-muted) !important; }
+.mp-dash-kpi-today .mp-dash-kpi-label { color: rgba(255, 255, 255, 0.85) !important; }
+.mp-dash-kpi-sub { font-size: 11.5px !important; color: var(--text-muted) !important; }
+.mp-dash-kpi-today .mp-dash-kpi-sub { color: rgba(255, 255, 255, 0.75) !important; }
+
+/* ─── Aksi cepat ─── */
+.mp-dash-actions {
+    display: grid !important;
+    grid-template-columns: repeat(6, 1fr) !important;
+    gap: 10px !important;
+}
+.mp-dash-action {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    min-height: 76px !important;
+    padding: 12px 6px !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 12px !important;
+    background: var(--bg-card) !important;
+    color: var(--text-main) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    text-align: center !important;
+    text-decoration: none !important;
+    box-sizing: border-box !important;
+}
+.mp-dash-action:hover { border-color: var(--border-hover) !important; color: #17966D !important; }
+.mp-dash-action i { font-size: 18px !important; color: #17966D !important; }
+.mp-dash-action small { color: var(--text-muted) !important; font-weight: 500 !important; }
+
+/* ─── Baris traffic + detail router, log + paket terlaris ─── */
+.mp-dash-row-main {
+    display: grid !important;
+    grid-template-columns: 2fr 1fr !important;
+    gap: 16px !important;
+    align-items: start !important;
+}
+.mp-dash-row-log {
+    display: grid !important;
+    grid-template-columns: 2fr 1fr !important;
+    gap: 16px !important;
+    align-items: start !important;
+}
+.mp-dash-router-badges {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin-bottom: 14px !important;
+}
+.mp-dash-router-badges .welcome-badge {
+    background: var(--primary-glow) !important;
+    color: var(--text-main) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 999px !important;
+    padding: 4px 10px !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+}
+
+/* ─── Tab Log / Penjualan Terakhir ─── */
+.mp-dash-tabs {
+    display: flex !important;
+    gap: 6px !important;
+    flex-wrap: wrap !important;
+}
+.mp-dash-tab-btn {
+    min-height: 44px !important;
+    padding: 8px 14px !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    color: var(--text-muted) !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+}
+.mp-dash-tab-btn.is-active {
+    background: #17966D !important;
+    border-color: #17966D !important;
+    color: #ffffff !important;
+}
+.mp-dash-tab-panel[hidden] { display: none !important; }
+.mp-dash-table-wrap {
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 12px !important;
+}
+.mp-dash-table {
+    width: 100% !important;
+    min-width: max-content !important;
+    border-collapse: collapse !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+}
+.mp-dash-table th {
+    text-align: left !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.4px !important;
+    color: var(--text-muted) !important;
+    padding: 10px 12px !important;
+    border-bottom: 1px solid var(--border-color) !important;
+}
+.mp-dash-table td {
+    padding: 9px 12px !important;
+    border-bottom: 1px solid var(--table-border) !important;
+    color: var(--text-main) !important;
+    vertical-align: middle !important;
+}
+.mp-dash-table tbody tr:last-child td { border-bottom: none !important; }
+.mp-dash-empty {
+    border: 1px dashed var(--border-color) !important;
+    border-radius: 12px !important;
+    padding: 22px 16px !important;
+    text-align: center !important;
+    color: var(--text-muted) !important;
+    font-size: 12.5px !important;
+}
+
+/* ─── Paket terlaris ─── */
+.mp-dash-best { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+.mp-dash-best-item {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 12px !important;
+    padding: 10px 12px !important;
+    min-width: 0 !important;
+}
+.mp-dash-best-rank {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 50% !important;
+    background: var(--primary-glow) !important;
+    color: #17966D !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+}
+.mp-dash-best-body { flex: 1 1 auto !important; min-width: 0 !important; }
+.mp-dash-best-name {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--text-main) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+.mp-dash-best-sub { font-size: 11.5px !important; color: var(--text-muted) !important; }
+.mp-dash-best-val { font-size: 13px !important; font-weight: 800 !important; color: #17966D !important; white-space: nowrap !important; }
+
+/* ─── Dashboard di HP (~390px): rapi tanpa luber ─── */
+@media (max-width: 768px) {
+    .mp-dash { gap: 12px !important; }
+    .mp-dash-strip { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+    .mp-dash #mpTopCards { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+    .mp-dash-kpi-today, .mp-dash-kpi-month, .mp-dash-kpi-users { grid-column: span 2 !important; }
+    .mp-dash-kpi-card { padding: 14px !important; gap: 12px !important; }
+    .mp-dash-kpi-today .mp-dash-kpi-val { font-size: 23px !important; }
+    .mp-dash-actions { grid-template-columns: repeat(3, 1fr) !important; }
+    .mp-dash-row-main, .mp-dash-row-log { grid-template-columns: 1fr !important; gap: 12px !important; }
+    .mp-dash-head h2 { font-size: 17px !important; }
+}

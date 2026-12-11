@@ -231,3 +231,30 @@ $_delete_report = '
 		        <li>Disarankan untuk mengunduh '.$_user_log.' terlebih dahulu.</li>
 		      </ul>
 ';
+
+// Dashboard v3.2.38 (mockup disetujui ilham)
+$_service_status = "Status Layanan";
+$_router = "Router";
+$_qris = "QRIS";
+$_gopay_token = "Token GoPay";
+$_android_app = "Aplikasi Android";
+$_last_contact = "Terakhir kontak";
+$_no_contact_yet = "Belum ada kontak";
+$_just_now = "baru saja";
+$_minutes_ago = "menit lalu";
+$_hours_ago = "jam lalu";
+$_days_ago = "hari lalu";
+$_status_active = "Aktif";
+$_status_inactive = "Nonaktif";
+$_not_connected = "Belum terhubung";
+$_not_configured = "Belum diatur";
+$_quick_actions = "Aksi Cepat";
+$_recent_sales = "Penjualan Terakhir";
+$_best_packages = "Paket Terlaris";
+$_dark_mode = "Mode Gelap";
+$_light_mode = "Mode Terang";
+$_all_users = "Semua Pengguna";
+$_billing = "Billing";
+$_no_sales_this_month = "Belum ada penjualan bulan ini";
+$_sold = "terjual";
+$_view_all = "Lihat semua";

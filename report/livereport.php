@@ -121,21 +121,21 @@ include('../lang/'.$langid.'.php');
                           $_SESSION[$session.'mincome'] = $mincome;
                         }
                       ?>
-              <!-- Pendapatan Hari Ini + Bulan Ini (Fase 4: kartu atas, isi sama seperti home.php) -->
-              <div class="col-3 col-box-6">
-                <div class="box bg-green-modern">
-                  <div class="action-card-icon"><i class="fa fa-money"></i></div>
-                  <div class="action-card-val"><?= $currency ?> <?= $dincome ?></div>
-                  <div class="action-card-label"><?= $_income_today ?></div>
-                  <div class="stat-sub-val"><?= $TotalRHr ?> voucher</div>
+              <!-- Pendapatan Hari Ini + Bulan Ini (v3.2.38: kartu KPI dashboard, isi sama seperti home.php) -->
+              <div class="mp-dash-kpi-card mp-dash-kpi-today">
+                <div class="mp-dash-kpi-icon"><i class="fa fa-money"></i></div>
+                <div class="mp-dash-kpi-body">
+                  <div class="mp-dash-kpi-val"><?= $currency ?> <?= $dincome ?></div>
+                  <div class="mp-dash-kpi-label"><?= $_income_today ?></div>
+                  <div class="mp-dash-kpi-sub"><?= $TotalRHr ?> voucher</div>
                 </div>
               </div>
-              <div class="col-3 col-box-6">
-                <div class="box bg-green-modern">
-                  <div class="action-card-icon"><i class="fa fa-line-chart"></i></div>
-                  <div class="action-card-val"><?= $currency ?> <?= $mincome ?></div>
-                  <div class="action-card-label"><?= $_income_month ?></div>
-                  <div class="stat-sub-val"><?= $TotalRBl ?> voucher</div>
+              <div class="mp-dash-kpi-card mp-dash-kpi-month">
+                <div class="mp-dash-kpi-icon"><i class="fa fa-line-chart"></i></div>
+                <div class="mp-dash-kpi-body">
+                  <div class="mp-dash-kpi-val"><?= $currency ?> <?= $mincome ?></div>
+                  <div class="mp-dash-kpi-label"><?= $_income_month ?></div>
+                  <div class="mp-dash-kpi-sub"><?= $TotalRBl ?> voucher</div>
                 </div>
               </div>
             </div>

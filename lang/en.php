@@ -232,3 +232,30 @@ $_delete_report = '
 		        <li>It is recommended to download '.$_user_log.' first. </li>
 		      </ul>
 ';
+
+// Dashboard v3.2.38 (mockup approved by ilham)
+$_service_status = "Service Status";
+$_router = "Router";
+$_qris = "QRIS";
+$_gopay_token = "GoPay Token";
+$_android_app = "Android App";
+$_last_contact = "Last contact";
+$_no_contact_yet = "No contact yet";
+$_just_now = "just now";
+$_minutes_ago = "minutes ago";
+$_hours_ago = "hours ago";
+$_days_ago = "days ago";
+$_status_active = "Active";
+$_status_inactive = "Inactive";
+$_not_connected = "Not connected";
+$_not_configured = "Not configured";
+$_quick_actions = "Quick Actions";
+$_recent_sales = "Recent Sales";
+$_best_packages = "Best-Selling Packages";
+$_dark_mode = "Dark Mode";
+$_light_mode = "Light Mode";
+$_all_users = "All Users";
+$_billing = "Billing";
+$_no_sales_this_month = "No sales this month yet";
+$_sold = "sold";
+$_view_all = "View all";

@@ -460,6 +460,33 @@ if($idleto != "disable"){
    router + pemilih bahasa + idle timer dari navbar; tanpa node di
    dalamnya div ini tingginya nol sehingga desktop tidak berubah). */ ?>
 <div id="mpDrawerTools"></div>
+<?php /* v3.2.38: blok bawah sidebar (mockup dashboard disetujui ilham) —
+   tombol Mode gelap/terang memakai mekanisme tema yang sama
+   (.theme-toggle-btn -> stheme), kartu status Token GoPay dari
+   AppSettings (tanpa nilai token), dan tautan Admin. Menempel di
+   dasar sidebar hijau yang los sampai bawah (CSS .mp-sidebar-bottom). */
+$mp_gopay_token_state = 'off';
+if (class_exists('App\\Models\\AppSettings')) {
+  $mp_settings = new \App\Models\AppSettings();
+  if ((string)$mp_settings->get('gopay_access_token', '') !== '') {
+    $mp_gopay_token_state = ($mp_settings->get('gopay_token_status', 'active') === 'expired') ? 'expired' : 'active';
+  }
+}
+?>
+<div class="mp-sidebar-bottom">
+  <a href="javascript:void(0)" class="theme-toggle-btn mp-sidebar-theme" title="<?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?>">
+    <i class="fa <?= ($theme === 'dark') ? 'fa-sun-o' : 'fa-moon-o' ?>"></i>
+    <span><?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?></span>
+  </a>
+  <a class="mp-sidebar-gopay" href="./admin.php?id=pending-transactions&tab=tab-gopay">
+    <span class="mp-sidebar-gopay-label"><i class="fa fa-credit-card"></i> <?= $_gopay_token ?></span>
+    <span class="mp-status-badge <?= $mp_gopay_token_state === 'active' ? 'is-ok' : ($mp_gopay_token_state === 'expired' ? 'is-bad' : 'is-off') ?>"><?= $mp_gopay_token_state === 'active' ? $_status_active : ($mp_gopay_token_state === 'expired' ? $_expired : $_not_connected) ?></span>
+  </a>
+  <a class="mp-sidebar-admin" href="./admin.php?id=sessions">
+    <i class="fa fa-user-circle-o"></i>
+    <span><?= $_admin ?></span>
+  </a>
+</div>
 </div>
 <?php /* Fase 5 (v3.2.21): scrim penutup drawer — klik menutup drawer;
    hanya tampil saat body.mp-nav-open di ≤768px (CSS). */ ?>

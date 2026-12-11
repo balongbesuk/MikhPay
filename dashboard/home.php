@@ -117,176 +117,246 @@ if (!isset($_SESSION["mikhmon"])) {
   if ($total_hdd <= 0) $total_hdd = 1;
   $hdd_pct = (isset($resource['free-hdd-space']) && isset($resource['total-hdd-space'])) ? round((($total_hdd - $resource['free-hdd-space']) / $total_hdd) * 100) : '-';
   $free_hdd_bytes = isset($resource['free-hdd-space']) ? formatBytes($resource['free-hdd-space'], 1) : '-';
+
+  // ── Strip status layanan (v3.2.38) — semua dari sumber nyata ──
+  // Router: hasil /system/resource/print di atas.
+  $mpRouterOk = is_array($resource) && !empty($resource);
+  // QRIS: konfigurasi env (QRIS_MODE + string statis) dari env_config.php
+  // lewat include/config.php; nilai string-nya TIDAK ditampilkan.
+  $mpQrisOk = !empty($qris_mode) && !empty($qris_static_string);
+  $mpQrisConfigured = !empty($qris_static_string);
+  // Token GoPay: AppSettings (keberadaan + status saja, tanpa nilai token,
+  // tanpa panggilan jaringan — pola yang sama seperti sidebar menu.php).
+  $mpGopayState = 'off';
+  include_once(__DIR__ . '/../include/autoload.php');
+  if (class_exists('App\\Models\\AppSettings')) {
+    $mpSettings = new \App\Models\AppSettings();
+    if ((string)$mpSettings->get('gopay_access_token', '') !== '') {
+      $mpGopayState = ($mpSettings->get('gopay_token_status', 'active') === 'expired') ? 'expired' : 'active';
+    }
+  }
+  // Aplikasi Android: kontak forwarder terakhir dari app log
+  // (QRIS_VERIFY_REQUEST dari webhook/Tes Koneksi, GOPAY_AUTH dari upload
+  // token). Server tidak menyimpan penanda kontak khusus, jadi diturunkan
+  // dari ekor log (maks 128 KB) — bukan data karangan.
+  $mpAndroidLast = 0;
+  $mpAppLog = __DIR__ . '/../logs/error.log.php';
+  if (is_readable($mpAppLog)) {
+    $mpLogSize = filesize($mpAppLog);
+    $mpLogFp = @fopen($mpAppLog, 'rb');
+    if ($mpLogFp) {
+      if ($mpLogSize > 131072) fseek($mpLogFp, $mpLogSize - 131072);
+      $mpLogTail = stream_get_contents($mpLogFp);
+      fclose($mpLogFp);
+      if ($mpLogTail !== false && preg_match_all('/\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] \[(?:QRIS_VERIFY_REQUEST|GOPAY_AUTH)\]/', $mpLogTail, $mpLogMatches)) {
+        $mpLogTz = new DateTimeZone('Asia/Jakarta');
+        foreach ($mpLogMatches[1] as $mpLogTime) {
+          $mpLogDt = DateTime::createFromFormat('Y-m-d H:i:s', $mpLogTime, $mpLogTz);
+          if ($mpLogDt && $mpLogDt->getTimestamp() > $mpAndroidLast) {
+            $mpAndroidLast = $mpLogDt->getTimestamp();
+          }
+        }
+      }
+    }
+  }
+  if ($mpAndroidLast > time()) $mpAndroidLast = time();
+
+  // ── Penjualan Terakhir + Paket Terlaris (bulan berjalan) ──
+  // Sumber yang sama seperti report/livereport.php & report/selling.php:
+  // script penjualan RouterOS owner=<mmmYYYY>, nama
+  // tanggal-|-jam-|-username-|-harga-|-...-|-profil-|-komentar.
+  $mpSales = array();
+  $mpBestPackages = array();
+  $mpIdbl = strtolower(date("M")) . date("Y");
+  $mpGetSales = $API->comm("/system/script/print", array(
+    "?owner" => "$mpIdbl",
+    ".proplist" => "name,owner"
+  ));
+  if (is_array($mpGetSales)) {
+    foreach ($mpGetSales as $mpSaleRow) {
+      if (!isset($mpSaleRow['name'])) continue;
+      $mpParts = explode("-|-", $mpSaleRow['name']);
+      if (count($mpParts) < 4) continue;
+      $mpSaleTs = strtotime($mpParts[0] . ' ' . $mpParts[1]);
+      $mpProfile = isset($mpParts[7]) && $mpParts[7] !== '' ? $mpParts[7] : '-';
+      $mpPrice = (float)$mpParts[3];
+      $mpSales[] = array(
+        'ts' => $mpSaleTs ? $mpSaleTs : 0,
+        'date' => $mpParts[0],
+        'time' => $mpParts[1],
+        'user' => $mpParts[2],
+        'price' => $mpPrice,
+        'profile' => $mpProfile,
+      );
+      if (!isset($mpBestPackages[$mpProfile])) {
+        $mpBestPackages[$mpProfile] = array('profile' => $mpProfile, 'count' => 0, 'revenue' => 0);
+      }
+      $mpBestPackages[$mpProfile]['count']++;
+      $mpBestPackages[$mpProfile]['revenue'] += $mpPrice;
+    }
+    usort($mpSales, function($a, $b) { return $b['ts'] - $a['ts']; });
+    $mpSales = array_slice($mpSales, 0, 10);
+    $mpBestPackages = array_values($mpBestPackages);
+    usort($mpBestPackages, function($a, $b) {
+      if ($b['count'] === $a['count']) return (int)($b['revenue'] - $a['revenue']);
+      return $b['count'] - $a['count'];
+    });
+    $mpBestPackages = array_slice($mpBestPackages, 0, 5);
+  }
 }
 ?>
     
-<div id="reloadHome">
+<div id="reloadHome" class="mp-dash">
 
-    <!-- ═══ Welcome Banner ═══ -->
-    <div class="dash-welcome">
-      <div class="dash-welcome-content">
-        <div>
-          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
-            <div class="dash-welcome-tag" style="margin-bottom: 0 !important;"><?= $_active_connection ?></div>
-            <div id="sync-status-badge" class="sync-status connected"><span class="status-dot connected"></span> <?= $_connected ?></div>
-          </div>
-          <h2><?= $board_name ?></h2>
-          <div class="dash-welcome-badges">
-            <span class="welcome-badge"><i class="fa fa-microchip"></i> <?= $model ?></span>
-            <span class="welcome-badge"><i class="fa fa-code-fork"></i> v<?= $version ?></span>
-            <span class="welcome-badge"><i class="fa fa-clock-o"></i> <?= $uptime ?></span>
-          </div>
+    <!-- ═══ Strip status layanan (v3.2.38) ═══ -->
+    <div class="mp-dash-strip" aria-label="<?= $_service_status ?>">
+      <a class="mp-dash-status <?= $mpRouterOk ? 'is-ok' : 'is-bad' ?>" onclick="cancelPage()" href="./?session=<?= $session; ?>">
+        <span class="mp-dash-status-dot"></span>
+        <span class="mp-dash-status-text">
+          <strong><?= $_router ?></strong>
+          <small><?= $mpRouterOk ? $_connected . ' · ' . htmlspecialchars($board_name) : $_not_connected ?></small>
+        </span>
+      </a>
+      <a class="mp-dash-status <?= $mpQrisOk ? 'is-ok' : ($mpQrisConfigured ? 'is-warn' : 'is-off') ?>" href="./admin.php?id=pending-transactions&tab=tab-gopay">
+        <span class="mp-dash-status-dot"></span>
+        <span class="mp-dash-status-text">
+          <strong><?= $_qris ?></strong>
+          <small><?= $mpQrisOk ? $_status_active : ($mpQrisConfigured ? $_status_inactive : $_not_configured) ?></small>
+        </span>
+      </a>
+      <a class="mp-dash-status <?= $mpGopayState === 'active' ? 'is-ok' : ($mpGopayState === 'expired' ? 'is-bad' : 'is-off') ?>" href="./admin.php?id=pending-transactions&tab=tab-gopay">
+        <span class="mp-dash-status-dot"></span>
+        <span class="mp-dash-status-text">
+          <strong><?= $_gopay_token ?></strong>
+          <small><?= $mpGopayState === 'active' ? $_status_active : ($mpGopayState === 'expired' ? $_expired : $_not_connected) ?></small>
+        </span>
+      </a>
+      <a class="mp-dash-status <?= $mpAndroidLast > 0 ? 'is-ok' : 'is-off' ?>" href="./admin.php?id=pending-transactions&tab=tab-android">
+        <span class="mp-dash-status-dot"></span>
+        <span class="mp-dash-status-text">
+          <strong><?= $_android_app ?></strong>
+          <small><?php
+            if ($mpAndroidLast > 0) {
+              $mpAgo = time() - $mpAndroidLast;
+              if ($mpAgo < 120) {
+                echo $_last_contact . ' ' . $_just_now;
+              } elseif ($mpAgo < 3600) {
+                echo $_last_contact . ' ' . floor($mpAgo / 60) . ' ' . $_minutes_ago;
+              } elseif ($mpAgo < 86400) {
+                echo $_last_contact . ' ' . floor($mpAgo / 3600) . ' ' . $_hours_ago;
+              } else {
+                echo $_last_contact . ' ' . floor($mpAgo / 86400) . ' ' . $_days_ago;
+              }
+            } else {
+              echo $_no_contact_yet;
+            }
+          ?></small>
+        </span>
+      </a>
+    </div>
+
+    <!-- ═══ Kepala dashboard: identitas router + jam ═══ -->
+    <div class="mp-dash-head">
+      <div>
+        <h2><?= htmlspecialchars($board_name) ?></h2>
+        <div class="mp-dash-kpi-sub"><?= $_active_connection ?> · <?= htmlspecialchars($model) ?> · v<?= htmlspecialchars($version) ?>
+          <span id="sync-status-badge" class="sync-status connected"><span class="status-dot connected"></span> <?= $_connected ?></span>
         </div>
-        <div class="dash-welcome-time">
-          <div class="time-big"><?= $time ?></div>
-          <div class="time-date"><i class="fa fa-calendar"></i> <?= ucfirst($date) ?> &bull; <?= $timezone ?></div>
-        </div>
+      </div>
+      <div class="dash-welcome-time">
+        <div class="time-big"><?= $time ?></div>
+        <div class="time-date"><i class="fa fa-calendar"></i> <?= ucfirst($date) ?> &bull; <?= htmlspecialchars($timezone) ?></div>
       </div>
     </div>
 
-    <!-- ═══ Kartu Atas (Fase 4) ═══ -->
-    <div class="row" id="mpTopCards" style="display: flex !important; flex-wrap: wrap !important;">
-      <!-- Pendapatan Hari Ini + Bulan Ini (r_4: dimuat ulang live dari report/livereport.php) -->
+    <!-- ═══ Kartu KPI (r_4 pendapatan dimuat ulang live dari report/livereport.php) ═══ -->
+    <div id="mpTopCards">
       <div id="r_4" <?= $lreport; ?>>
-        <div class="col-3 col-box-6">
-          <div class="box bg-green-modern">
-            <div class="action-card-icon"><i class="fa fa-money"></i></div>
+        <div class="mp-dash-kpi-card mp-dash-kpi-today">
+          <div class="mp-dash-kpi-icon"><i class="fa fa-money"></i></div>
+          <div class="mp-dash-kpi-body">
             <?php if ($_SESSION[$session.'sdate'] == $_SESSION[$session.'idhr']): ?>
-            <div class="action-card-val"><?= $currency ?> <?= $_SESSION[$session.'dincome'] ?></div>
-            <div class="action-card-label"><?= $_income_today ?></div>
-            <div class="stat-sub-val"><?= $_SESSION[$session.'totalHr'] ?> voucher</div>
+            <div class="mp-dash-kpi-val"><?= $currency ?> <?= $_SESSION[$session.'dincome'] ?></div>
+            <div class="mp-dash-kpi-label"><?= $_income_today ?></div>
+            <div class="mp-dash-kpi-sub"><?= $_SESSION[$session.'totalHr'] ?> voucher</div>
             <?php else: ?>
             <div id='loader'><i><span><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?></span></i></div>
             <?php endif; ?>
           </div>
         </div>
-        <div class="col-3 col-box-6">
-          <div class="box bg-green-modern">
-            <div class="action-card-icon"><i class="fa fa-line-chart"></i></div>
+        <div class="mp-dash-kpi-card mp-dash-kpi-month">
+          <div class="mp-dash-kpi-icon"><i class="fa fa-line-chart"></i></div>
+          <div class="mp-dash-kpi-body">
             <?php if ($_SESSION[$session.'sdate'] == $_SESSION[$session.'idhr']): ?>
-            <div class="action-card-val"><?= $currency ?> <?= $_SESSION[$session.'mincome'] ?></div>
-            <div class="action-card-label"><?= $_income_month ?></div>
-            <div class="stat-sub-val"><?= $_SESSION[$session.'totalBl'] ?> voucher</div>
+            <div class="mp-dash-kpi-val"><?= $currency ?> <?= $_SESSION[$session.'mincome'] ?></div>
+            <div class="mp-dash-kpi-label"><?= $_income_month ?></div>
+            <div class="mp-dash-kpi-sub"><?= $_SESSION[$session.'totalBl'] ?> voucher</div>
             <?php else: ?>
             <div id='loader'><i><span><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?></span></i></div>
             <?php endif; ?>
           </div>
         </div>
       </div>
-      <!-- Pengguna Aktif -->
-      <div class="col-3 col-box-6">
-        <div class="box bg-blue-modern">
-          <a onclick="cancelPage()" href="./?hotspot=active&session=<?= $session; ?>">
-            <div class="action-card-icon"><i class="fa fa-laptop"></i></div>
-            <div class="action-card-val"><?= $counthotspotactive; ?></div>
-            <div class="action-card-label"><?= $_hotspot_active ?></div>
+      <a class="mp-dash-kpi-card mp-dash-kpi-active" onclick="cancelPage()" href="./?hotspot=active&session=<?= $session; ?>">
+        <div class="mp-dash-kpi-icon"><i class="fa fa-laptop"></i></div>
+        <div class="mp-dash-kpi-body">
+          <div class="mp-dash-kpi-val"><?= $counthotspotactive; ?></div>
+          <div class="mp-dash-kpi-label"><?= $_hotspot_active ?></div>
+        </div>
+      </a>
+      <a class="mp-dash-kpi-card mp-dash-kpi-pending" href="./admin.php?id=pending-transactions&tab=tab-pending">
+        <div class="mp-dash-kpi-icon"><i class="fa fa-clock-o"></i></div>
+        <div class="mp-dash-kpi-body">
+          <div class="mp-dash-kpi-val"><?= $pendingCount; ?></div>
+          <div class="mp-dash-kpi-label"><?= $_pending_queue ?></div>
+        </div>
+      </a>
+      <a class="mp-dash-kpi-card mp-dash-kpi-users" onclick="cancelPage()" href="./?hotspot=users&profile=all&session=<?= $session; ?>">
+        <div class="mp-dash-kpi-icon"><i class="fa fa-users"></i></div>
+        <div class="mp-dash-kpi-body">
+          <div class="mp-dash-kpi-val"><?= $countallusers; ?></div>
+          <div class="mp-dash-kpi-label"><?= $_all_users ?></div>
+        </div>
+      </a>
+    </div>
+
+    <!-- ═══ Aksi cepat (r_2 — dimuat ulang live dari dashboard/aload.php) ═══ -->
+    <div id="r_2" class="mp-card">
+      <div class="mp-card-header">
+        <h3><i class="fa fa-bolt"></i> <?= $_quick_actions ?></h3>
+      </div>
+      <div class="mp-card-body">
+        <div class="mp-dash-actions">
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot-user=generate&session=<?= $session; ?>">
+            <i class="fa fa-ticket"></i><span><?= $_generate ?></span>
           </a>
-        </div>
-      </div>
-      <!-- Antrean Tertunda (Billing) -->
-      <div class="col-3 col-box-6">
-        <div class="box bg-red-modern">
-          <a onclick="cancelPage()" href="./admin.php?id=pending-transactions&tab=tab-pending">
-            <div class="action-card-icon"><i class="fa fa-clock-o"></i></div>
-            <div class="action-card-val"><?= $pendingCount; ?></div>
-            <div class="action-card-label"><?= $_pending_queue ?></div>
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot-user=add&session=<?= $session; ?>">
+            <i class="fa fa-user-plus"></i><span><?= $_add_user ?></span>
+          </a>
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=quick-print&session=<?= $session; ?>">
+            <i class="fa fa-print"></i><span><?= $_quick_print ?></span>
+          </a>
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=active&session=<?= $session; ?>">
+            <i class="fa fa-laptop"></i><span><?= $_hotspot_active ?></span><small><?= $counthotspotactive; ?></small>
+          </a>
+          <a class="mp-dash-action" onclick="cancelPage()" href="./?hotspot=users&profile=all&session=<?= $session; ?>">
+            <i class="fa fa-users"></i><span><?= $_all_users ?></span><small><?= $countallusers; ?></small>
+          </a>
+          <a class="mp-dash-action" href="./admin.php?id=pending-transactions&tab=tab-pending">
+            <i class="fa fa-credit-card"></i><span><?= $_billing ?></span>
           </a>
         </div>
       </div>
     </div>
 
-    <!-- ═══ Status Router (r_1 — Fase 4: dua kartu lama digabung jadi satu) ═══ -->
-    <div id="r_1">
-      <div class="mp-card" id="mpRouterStatus">
-        <div class="mp-card-header">
-          <h3><i class="fa fa-microchip"></i> <?= $_system_resources ?></h3>
-        </div>
+    <!-- ═══ Grafik traffic + detail router (r_1) ═══ -->
+    <div class="mp-dash-row-main">
+      <div class="mp-card" id="trafficCard">
+        <div class="mp-card-header"><h3><i class="fa fa-area-chart"></i> <?= $_traffic ?></h3></div>
         <div class="mp-card-body">
-          <div class="sys-metric">
-            <div class="metric-info">
-              <span>CPU <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong></span>
-              <canvas id="cpuSparkline" width="60" height="14"></canvas>
-            </div>
-            <div class="metric-bar"><div class="metric-bar-fill" style="width: <?= is_numeric($cpu_load) ? $cpu_load : 0 ?>%;"></div></div>
-          </div>
-          <div class="sys-metric" style="margin-top: 10px;">
-            <div class="metric-info">
-              <span>RAM <strong id="memVal" data-val="<?= $mem_pct ?>"><?= $mem_pct ?><?= is_numeric($mem_pct) ? '%' : '' ?></strong></span>
-              <canvas id="memorySparkline" width="60" height="14"></canvas>
-            </div>
-            <div class="metric-bar"><div class="metric-bar-fill bg-emerald" style="width: <?= is_numeric($mem_pct) ? $mem_pct : 0 ?>%;"></div></div>
-          </div>
-          <div class="sys-metric" style="margin-top: 14px;">
-            <div class="stat-title" style="margin-bottom: 6px;"><?= $_storage_memory ?></div>
-            <div class="stat-main-val"><?= $free_mem_bytes ?> <span style="font-size:13px;color:var(--text-muted);font-weight:600;"><?= $_free_memory ?></span></div>
-            <div class="metric-info" style="margin-top: 8px;">
-              <span>HDD <?= $hdd_pct ?><?= is_numeric($hdd_pct) ? '%' : '' ?></span>
-              <span style="color:var(--text-muted);"><?= $free_hdd_bytes ?> <?= $_free_hdd ?></span>
-            </div>
-            <div class="metric-bar"><div class="metric-bar-fill bg-amber" style="width: <?= is_numeric($hdd_pct) ? $hdd_pct : 0 ?>%;"></div></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ═══ Main Content Row ═══ -->
-    <div class="row">
-      <div class="col-12">
-        <!-- Hotspot Overview (r_2) -->
-        <div id="r_2" class="mp-card card-hotspot-panel">
-          <div class="mp-card-header">
-            <h3><i class="fa fa-wifi"></i> <?= $_hotspot_overview ?></h3>
-          </div>
-          <div class="mp-card-body">
-            <div class="row">
-              <div class="col-3 col-box-6">
-                <div class="box bg-blue-modern">
-                  <a onclick="cancelPage()" href="./?hotspot=active&session=<?= $session; ?>">
-                    <div class="action-card-icon"><i class="fa fa-laptop"></i></div>
-                    <div class="action-card-val"><?= $counthotspotactive; ?></div>
-                    <div class="action-card-label"><?= $_hotspot_active ?></div>
-                  </a>
-                </div>
-              </div>
-              <div class="col-3 col-box-6">
-                <div class="box bg-green-modern">
-                  <a onclick="cancelPage()" href="./?hotspot=users&profile=all&session=<?= $session; ?>">
-                    <div class="action-card-icon"><i class="fa fa-users"></i></div>
-                    <div class="action-card-val"><?= $countallusers; ?></div>
-                    <div class="action-card-label"><?= $_hotspot_users ?></div>
-                  </a>
-                </div>
-              </div>
-              <div class="col-3 col-box-6">
-                <div class="box bg-yellow-modern">
-                  <a onclick="cancelPage()" href="./?hotspot-user=add&session=<?= $session; ?>">
-                    <div class="action-card-icon"><i class="fa fa-user-plus"></i></div>
-                    <div class="action-card-val"><i class="fa fa-plus"></i></div>
-                    <div class="action-card-label"><?= $_add_user ?></div>
-                  </a>
-                </div>
-              </div>
-              <div class="col-3 col-box-6">
-                <div class="box bg-red-modern">
-                  <a onclick="cancelPage()" href="./?hotspot-user=generate&session=<?= $session; ?>">
-                    <div class="action-card-icon"><i class="fa fa-ticket"></i></div>
-                    <div class="action-card-val"><i class="fa fa-magic"></i></div>
-                    <div class="action-card-label"><?= $_generate ?></div>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Traffic Monitor -->
-        <div class="mp-card" id="trafficCard">
-          <div class="mp-card-header"><h3><i class="fa fa-area-chart"></i> <?= $_traffic ?></h3></div>
-          <div class="mp-card-body">
-              <?php $getinterface = $API->comm("/interface/print");
-              $interface = $getinterface[$iface - 1]['name']; ?>
-              
-              <script type="text/javascript"> 
+            <?php $getinterface = $API->comm("/interface/print");
+            $interface = $getinterface[$iface - 1]['name']; ?>
+            <script type="text/javascript"> 
                 var chart;
                 var sessiondata = "<?= $session ?>";
                 var interface = "<?= $interface ?>";
@@ -417,25 +487,64 @@ if (!isset($_SESSION["mikhmon"])) {
                   });
                 });
               </script>
-              <div id="trafficMonitor"></div>
-          </div> 
+            <div id="trafficMonitor"></div>
         </div>
+      </div>
 
-        <!-- Monthly Sales Performance Chart -->
-        <div class="mp-card" id="salesCard">
+      <div id="r_1">
+        <div class="mp-card" id="mpRouterStatus">
           <div class="mp-card-header">
-            <h3><i class="fa fa-line-chart"></i> <?= $_monthly_sales ?></h3>
+            <h3><i class="fa fa-microchip"></i> <?= $_system_resources ?></h3>
           </div>
           <div class="mp-card-body">
-            <div id="incomeChartLoader" class="text-center" style="padding: 40px 0; color: var(--text-muted);">
-              <i class="fa fa-circle-o-notch fa-spin" style="font-size: 24px;"></i><br/>
-              <span style="font-size: 12px; margin-top: 8px; display: inline-block;"><?= $_loading_chart ?></span>
+            <div class="mp-dash-router-badges">
+              <span class="welcome-badge"><i class="fa fa-server"></i> <?= htmlspecialchars($board_name) ?></span>
+              <span class="welcome-badge"><i class="fa fa-microchip"></i> <?= htmlspecialchars($model) ?></span>
+              <span class="welcome-badge"><i class="fa fa-code-fork"></i> v<?= htmlspecialchars($version) ?></span>
+              <span class="welcome-badge"><i class="fa fa-clock-o"></i> <?= $uptime ?></span>
             </div>
-            <div id="incomeChartContainer" style="display: none;"></div>
+            <div class="sys-metric">
+              <div class="metric-info">
+                <span>CPU <strong id="cpuVal" data-val="<?= $cpu_load ?>"><?= $cpu_load ?><?= is_numeric($cpu_load) ? '%' : '' ?></strong></span>
+                <canvas id="cpuSparkline" width="60" height="14"></canvas>
+              </div>
+              <div class="metric-bar"><div class="metric-bar-fill" style="width: <?= is_numeric($cpu_load) ? $cpu_load : 0 ?>%;"></div></div>
+            </div>
+            <div class="sys-metric" style="margin-top: 10px;">
+              <div class="metric-info">
+                <span>RAM <strong id="memVal" data-val="<?= $mem_pct ?>"><?= $mem_pct ?><?= is_numeric($mem_pct) ? '%' : '' ?></strong></span>
+                <canvas id="memorySparkline" width="60" height="14"></canvas>
+              </div>
+              <div class="metric-bar"><div class="metric-bar-fill bg-emerald" style="width: <?= is_numeric($mem_pct) ? $mem_pct : 0 ?>%;"></div></div>
+            </div>
+            <div class="sys-metric" style="margin-top: 14px;">
+              <div class="stat-title" style="margin-bottom: 6px;"><?= $_storage_memory ?></div>
+              <div class="stat-main-val"><?= $free_mem_bytes ?> <span style="font-size:13px;color:var(--text-muted);font-weight:600;"><?= $_free_memory ?></span></div>
+              <div class="metric-info" style="margin-top: 8px;">
+                <span>HDD <?= $hdd_pct ?><?= is_numeric($hdd_pct) ? '%' : '' ?></span>
+                <span style="color:var(--text-muted);"><?= $free_hdd_bytes ?> <?= $_free_hdd ?></span>
+              </div>
+              <div class="metric-bar"><div class="metric-bar-fill bg-amber" style="width: <?= is_numeric($hdd_pct) ? $hdd_pct : 0 ?>%;"></div></div>
+            </div>
           </div>
         </div>
+      </div>
+    </div>
 
-        <script type="text/javascript">
+    <!-- ═══ Performa penjualan bulanan (grafik lama dipertahankan) ═══ -->
+    <div class="mp-card" id="salesCard">
+      <div class="mp-card-header">
+        <h3><i class="fa fa-line-chart"></i> <?= $_monthly_sales ?></h3>
+      </div>
+      <div class="mp-card-body">
+        <div id="incomeChartLoader" class="text-center" style="padding: 40px 0; color: var(--text-muted);">
+          <i class="fa fa-circle-o-notch fa-spin" style="font-size: 24px;"></i><br/>
+          <span style="font-size: 12px; margin-top: 8px; display: inline-block;"><?= $_loading_chart ?></span>
+        </div>
+        <div id="incomeChartContainer" style="display: none;"></div>
+      </div>
+    </div>
+    <script type="text/javascript">
           $(document).ready(function() {
             // Live clock for welcome banner
             var welcomeTime = $('.dash-welcome-time .time-big');
@@ -594,36 +703,117 @@ if (!isset($_SESSION["mikhmon"])) {
             });
           });
         </script>
-      </div>  
 
-    </div>
-
-    <!-- ═══ Hotspot Log (r_3) — lebar penuh di bawah grafik (Fase 4) ═══ -->
-    <div id="r_3" class="row">
+    <!-- ═══ Hotspot Log / Penjualan Terakhir (tab) + Paket Terlaris ═══ -->
+    <div class="mp-dash-row-log">
       <div class="mp-card">
         <div class="mp-card-header">
-          <h3><a onclick="cancelPage()" href="./?hotspot=log&session=<?= $session; ?>" title="Open Hotspot Log"><i class="fa fa-align-justify"></i> <?= $_hotspot_log ?></a></h3>
+          <div class="mp-dash-tabs" role="tablist">
+            <button type="button" class="mp-dash-tab-btn is-active" data-mp-dash-tab="log" role="tab" aria-selected="true"><i class="fa fa-align-justify"></i> <?= $_hotspot_log ?></button>
+            <button type="button" class="mp-dash-tab-btn" data-mp-dash-tab="sales" role="tab" aria-selected="false"><i class="fa fa-shopping-cart"></i> <?= $_recent_sales ?></button>
+          </div>
         </div>
         <div class="mp-card-body">
-          <div style="padding: 0; height: <?= $logh; ?>;" class="mr-t-10 overflow" style="border:none !important; box-shadow:none !important;">
-            <table class="table table-sm table-hover card-table-modern" style="font-size: 12px;">
-              <thead>
-                <tr>
-                  <th><?= $_time ?></th>
-                  <th><?= $_users ?> (IP)</th>
-                  <th><?= $_messages ?></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td colspan="3" class="text-center">
-                    <div id="loader"><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+          <div class="mp-dash-tab-panel" data-mp-dash-panel="log">
+            <div id="r_3">
+              <div class="mp-dash-table-wrap overflow" style="height: <?= $logh; ?>;">
+                <table class="mp-dash-table">
+                  <thead>
+                    <tr>
+                      <th><?= $_time ?></th>
+                      <th><?= $_users ?> (IP)</th>
+                      <th><?= $_messages ?></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td colspan="3" class="text-center">
+                        <div id="loader"><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div style="margin-top: 10px; text-align: right;">
+              <a onclick="cancelPage()" href="./?hotspot=log&session=<?= $session; ?>"><?= $_view_all ?> &rarr;</a>
+            </div>
+          </div>
+          <div class="mp-dash-tab-panel" data-mp-dash-panel="sales" hidden>
+            <?php if (!empty($mpSales)): ?>
+            <div class="mp-dash-table-wrap">
+              <table class="mp-dash-table">
+                <thead>
+                  <tr>
+                    <th><?= $_time ?></th>
+                    <th><?= $_users ?></th>
+                    <th><?= $_profile ?></th>
+                    <th style="text-align: right;"><?= $_price ?></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php foreach ($mpSales as $mpSale): ?>
+                  <tr>
+                    <td><?= htmlspecialchars($mpSale['date']) ?> <?= htmlspecialchars($mpSale['time']) ?></td>
+                    <td><?= htmlspecialchars($mpSale['user']) ?></td>
+                    <td><?= htmlspecialchars($mpSale['profile']) ?></td>
+                    <td style="text-align: right;"><?= $currency ?> <?= number_format($mpSale['price'], 0, ',', '.') ?></td>
+                  </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+            <?php else: ?>
+            <div class="mp-dash-empty"><?= $_no_sales_this_month ?></div>
+            <?php endif; ?>
           </div>
         </div>
       </div>
+
+      <div class="mp-card">
+        <div class="mp-card-header">
+          <h3><i class="fa fa-trophy"></i> <?= $_best_packages ?></h3>
+        </div>
+        <div class="mp-card-body">
+          <?php if (!empty($mpBestPackages)): ?>
+          <div class="mp-dash-best">
+            <?php foreach ($mpBestPackages as $mpBestIdx => $mpBest): ?>
+            <div class="mp-dash-best-item">
+              <span class="mp-dash-best-rank"><?= $mpBestIdx + 1 ?></span>
+              <span class="mp-dash-best-body">
+                <span class="mp-dash-best-name"><?= htmlspecialchars($mpBest['profile']) ?></span>
+                <span class="mp-dash-best-sub" style="display: block;"><?= $mpBest['count'] ?> <?= $_sold ?></span>
+              </span>
+              <span class="mp-dash-best-val"><?= $currency ?> <?= number_format($mpBest['revenue'], 0, ',', '.') ?></span>
+            </div>
+            <?php endforeach; ?>
+          </div>
+          <?php else: ?>
+          <div class="mp-dash-empty"><?= $_no_sales_this_month ?></div>
+          <?php endif; ?>
+        </div>
+      </div>
     </div>
+
+    <script type="text/javascript">
+      // Tab Log/Penjualan dashboard (v3.2.38) — delegasi klik supaya
+      // tetap bekerja sesudah fragment #r_3 dimuat ulang live.
+      document.addEventListener('click', function(e) {
+        var btn = e.target.closest ? e.target.closest('[data-mp-dash-tab]') : null;
+        if (!btn) return;
+        var card = btn.closest('.mp-card');
+        if (!card) return;
+        var target = btn.getAttribute('data-mp-dash-tab');
+        var btns = card.querySelectorAll('[data-mp-dash-tab]');
+        for (var i = 0; i < btns.length; i++) {
+          var on = btns[i] === btn;
+          btns[i].classList.toggle('is-active', on);
+          btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
+        }
+        var panels = card.querySelectorAll('[data-mp-dash-panel]');
+        for (var j = 0; j < panels.length; j++) {
+          panels[j].hidden = panels[j].getAttribute('data-mp-dash-panel') !== target;
+        }
+      });
+    </script>
 </div>
