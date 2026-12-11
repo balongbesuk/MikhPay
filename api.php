@@ -110,6 +110,9 @@ $apiKey = trim((string)$apiKey);
 
 // Validasi: Terima MIKHMON_API_KEY atau QRIS_SECRET_TOKEN
 // (perbandingan waktu-konstan via verifySecret() — anti timing attack)
+// Catatan (H6, v3.2.29): action=update_gopay_token di bawah memvalidasi ulang
+// dan HANYA menerima MIKHMON_API_KEY lewat header/body POST — token QRIS /
+// token webhook tidak berlaku untuk memutar token GoPay.
 $isValidApiKey = verifySecret($apiKey, $mikhmon_api_key)
     || verifySecret($apiKey, $qris_secret_token);
 
@@ -142,18 +145,44 @@ if ($action === 'gopay_status') {
 
 if ($action === 'update_gopay_token') {
     include_once(__DIR__ . '/include/autoload.php');
-    
-    $token = isset($_POST['token']) 
-        ? trim($_POST['token']) 
-        : (isset($inputBodyJson['token']) 
-            ? trim($inputBodyJson['token']) 
-            : (isset($_GET['token']) ? trim($_GET['token']) : ''));
-            
-    $refreshToken = isset($_POST['refresh_token']) 
-        ? trim($_POST['refresh_token']) 
-        : (isset($inputBodyJson['refresh_token']) 
-            ? trim($inputBodyJson['refresh_token']) 
-            : (isset($_GET['refresh_token']) ? trim($_GET['refresh_token']) : ''));
+
+    // H6 (v3.2.29): memutar token GoPay hanya boleh dengan API key ADMIN
+    // (MIKHMON_API_KEY) lewat header X-API-Key atau body POST/JSON — TIDAK
+    // PERNAH lewat $_GET (kunci di URL tercatat di access log server/proxy).
+    // Token QRIS / token webhook TIDAK boleh memutar token GoPay: kunci itu
+    // disebar ke HP/MacroDroid dan pernah terkirim lewat URL, jadi tidak
+    // boleh setara dengan kunci admin. Gate umum di atas sengaja TIDAK
+    // dipakai di sini karena gate itu juga menerima $_REQUEST['api_key']
+    // (termasuk query string) dan QRIS_SECRET_TOKEN.
+    $adminKey = '';
+    if (isset($headers['X-API-Key'])) {
+        $adminKey = trim((string)$headers['X-API-Key']);
+    } elseif (isset($headers['x-api-key'])) {
+        $adminKey = trim((string)$headers['x-api-key']);
+    } elseif (isset($_SERVER['HTTP_X_API_KEY'])) {
+        $adminKey = trim((string)$_SERVER['HTTP_X_API_KEY']);
+    } elseif (isset($_POST['api_key'])) {
+        $adminKey = trim((string)$_POST['api_key']);
+    } elseif (isset($inputBodyJson['api_key'])) {
+        $adminKey = trim((string)$inputBodyJson['api_key']);
+    }
+    if (!verifySecret($adminKey, $mikhmon_api_key)) {
+        http_response_code(401);
+        echo json_encode(['status' => 'error', 'message' => 'Unauthorized. update_gopay_token membutuhkan API key admin (MIKHMON_API_KEY) lewat header X-API-Key atau body POST.']);
+        exit;
+    }
+
+    // Token GoPay juga TIDAK PERNAH lewat $_GET (rahasia di URL tercatat di
+    // access log) — hanya POST form atau body JSON. Aplikasi forwarder sudah
+    // mengirim ketiganya lewat POST sejak v3.2.28 (H-01), jadi tidak ada
+    // klien yang diputus oleh perubahan ini.
+    $token = isset($_POST['token'])
+        ? trim($_POST['token'])
+        : (isset($inputBodyJson['token']) ? trim($inputBodyJson['token']) : '');
+
+    $refreshToken = isset($_POST['refresh_token'])
+        ? trim($_POST['refresh_token'])
+        : (isset($inputBodyJson['refresh_token']) ? trim($inputBodyJson['refresh_token']) : '');
 
     $phone = isset($_POST['phone']) 
         ? trim($_POST['phone']) 

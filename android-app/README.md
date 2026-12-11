@@ -148,11 +148,8 @@ Karena aplikasi ini dikompilasi secara mandiri (*self-signed*) dan di-host di lu
 ---
 
 #### Q: Saat Login GoBiz & Auto-Sync Token berhasil login tapi muncul status "Unauthorized. Invalid or missing API Key" (HTTP 401).
-* **Solusi 1 (Server VPS/Hosting Belum di-Update)**: Jika Anda baru saja memperbarui aplikasi Android ke v3.2, pastikan server MikhPay (VPS Linux / aaPanel / cPanel) Anda juga sudah diperbarui dengan menjalankan `git pull origin main`. Versi backend `api.php` terbaru diperlukan agar server mengenali endpoint `action=update_gopay_token` dan mendukung dual-key authentication.
-* **Solusi 2 (Validasi API Key)**: Pastikan nilai yang Anda masukkan pada kolom **API Key (Token)** di aplikasi Android cocok dengan salah satu kunci berikut:
-  - `MIKHMON_API_KEY` (kunci API admin Mikhmon), ATAU
-  - `QRIS_SECRET_TOKEN` (token rahasia QRIS di `.env.php`).
-  Backend v3.2 mendukung keduanya baik lewat header `X-API-Key`, form-data POST, maupun query string URL.
+* **Solusi 1 (Server VPS/Hosting Belum di-Update)**: Jika Anda baru saja memperbarui aplikasi Android ke v3.2, pastikan server MikhPay (VPS Linux / aaPanel / cPanel) Anda juga sudah diperbarui dengan menjalankan `git pull origin main`. Versi backend `api.php` terbaru diperlukan agar server mengenali endpoint `action=update_gopay_token` (sejak v3.2.29 endpoint ini hanya menerima API key admin — lihat Solusi 2).
+* **Solusi 2 (Validasi API Key)**: Sejak server v3.2.29, `update_gopay_token` HANYA menerima `MIKHMON_API_KEY` (API key admin) lewat header `X-API-Key` / form-data POST — `QRIS_SECRET_TOKEN` / token webhook DITOLAK (401). Dual-key untuk endpoint ini sudah tidak berlaku. Perhatian: kolom **API Key (Token)** yang sama juga dipakai aplikasi untuk verifikasi webhook (`qris_verify.php`), yang justru hanya menerima token webhook — aplikasi masih butuh kolom kredensial kedua (tindak lanjut Android) sebelum kedua alur bisa jalan bersamaan. Sampai aplikasi itu diperbarui, satu kolom hanya bisa berisi salah satu kunci: `MIKHMON_API_KEY` (sinkronisasi token jalan, verifikasi webhook dari aplikasi ditolak) atau token webhook (verifikasi jalan, sinkronisasi token ditolak 401); verifikasi via MacroDroid (token QRIS lama, masih diterima server) tetap jalan apa pun isi kolom ini.
 * **Solusi 3 (Periksa Webhook URL)**: Pastikan kolom **Webhook URL** di aplikasi Android mengarah ke alamat domain/IP server MikhPay yang benar (contoh: `https://domainanda.com/qris_verify.php`). Aplikasi Android akan otomatis menyesuaikan rute pengiriman token ke `api.php?action=update_gopay_token`.
 
 

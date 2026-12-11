@@ -208,14 +208,24 @@ if (!function_exists('triggerWebSocketPaidEvent')) {
 }
 
 // QRIS environment variables config overrides
+// H6 (v3.2.29) — token webhook dipisah dari API key admin:
+// - MIKHMON_API_KEY = API key admin (api.php). Satu-satunya kunci yang boleh
+//   memanggil action=update_gopay_token (putar token GoPay).
+// - QRIS_WEBHOOK_TOKEN = token KHUSUS verifikasi pembayaran (qris_verify.php).
+//   Isi di .env.php server (langkah manual terpisah; nilai JANGAN ditulis di repo).
+// - QRIS_SECRET_TOKEN = token lama. qris_verify.php masih menerimanya selama
+//   masa transisi (fallback bila QRIS_WEBHOOK_TOKEN belum diset) — pencabutan
+//   penerimaan token lama adalah LANGKAH TERPISAH, bukan di ronde ini.
 $mikhmon_api_key = mikhmonEnv('MIKHMON_API_KEY', "");
 $qris_mode = filter_var(mikhmonEnv('QRIS_MODE', false), FILTER_VALIDATE_BOOLEAN);
 $qris_static_string = mikhmonEnv('QRIS_STATIC_STRING', "");
 $qris_secret_token = mikhmonEnv('QRIS_SECRET_TOKEN', "");
+$qris_webhook_token = mikhmonEnv('QRIS_WEBHOOK_TOKEN', "");
 
-$insecure_placeholders = ['YOUR_MIKHMON_API_KEY_HERE', 'isi_dengan_api_key_rahasia_anda', 'token_rahasia', 'isi_dengan_token_rahasia_anda'];
+$insecure_placeholders = ['YOUR_MIKHMON_API_KEY_HERE', 'isi_dengan_api_key_rahasia_anda', 'token_rahasia', 'isi_dengan_token_rahasia_anda', 'isi_dengan_token_webhook_anda'];
 if (in_array($mikhmon_api_key, $insecure_placeholders, true)) $mikhmon_api_key = '';
 if (in_array($qris_secret_token, $insecure_placeholders, true)) $qris_secret_token = '';
+if (in_array($qris_webhook_token, $insecure_placeholders, true)) $qris_webhook_token = '';
 
 $ws_app_id = mikhmonEnv('WS_APP_ID', "");
 $ws_app_key = mikhmonEnv('WS_APP_KEY', "");

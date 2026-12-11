@@ -91,6 +91,10 @@ QRIS_MODE=true
 QRIS_STATIC_STRING="00020101021126670016COM.GO-JEK.WWW0118...YOUR_QRIS_STRING..."
 QRIS_SECRET_TOKEN="ganti_dengan_token_webhook_rahasia_anda"
 
+# Token KHUSUS verifikasi pembayaran (qris_verify.php), terpisah dari API key admin (v3.2.29).
+# Isi dengan token acak baru di .env.php server; selama belum diisi, QRIS_SECRET_TOKEN masih diterima.
+QRIS_WEBHOOK_TOKEN="isi_dengan_token_webhook_anda"
+
 # Kunci enkripsi password router di database lokal
 ENCRYPTION_KEY="ganti_dengan_kunci_enkripsi_unik_anda"
 
@@ -295,6 +299,7 @@ Agar notifikasi dan MacroDroid tidak dimatikan oleh sistem Android saat HP dalam
     ```text
     https://[domain-anda.com]/qris_verify.php?token=[token_rahasia_anda]&nominal={notification}
     ```
+    *Token yang dipakai di URL di atas sebaiknya `QRIS_WEBHOOK_TOKEN` (token khusus verifikasi pembayaran, v3.2.29). `QRIS_SECRET_TOKEN` lama masih diterima selama masa transisi; pencabutan token lama adalah langkah terpisah.*
     *(Gunakan `https://` jika web server Anda memaksa sambungan SSL agar request tidak diblokir/dialihkan).*
   - Klik **Simpan** (ikon disket di pojok kanan bawah).
 
