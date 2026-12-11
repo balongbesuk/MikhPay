@@ -4708,9 +4708,9 @@ body.login-page input.login-input {
      #sidenav); CSS di sini menyembunyikannya dari navbar HP — setelah
      dipindah, selektor .navbar-right tidak lagi cocok sehingga mereka
      tampil di drawer; saat layar melebar JS mengembalikannya.
-   - Tabel Users jadi kartu-per-baris (data-label di markup
-     hotspot/users.php); tabel Selling tetap tabel: scroll horizontal
-     lewat .mp-table-wrap + kolom pertama menempel (sticky).
+   - Tabel Users memanjang seperti tabel (v3.2.33): scroll horizontal
+     lewat .mp-table-wrap + kolom pertama menempel (sticky), sama
+     seperti tabel Selling. Atribut data-label di markup dibiarkan.
    - Tab Billing sudah flex-wrap: wrap sejak f08deb8a — tidak disentuh.
    - Warna/ukuran baru memakai token yang sudah ada; tidak ada
      hard-code warna aksen baru di blok ini. */
@@ -4835,76 +4835,69 @@ body.login-page input.login-input {
     .mp-selling .filter-control-modern {
         min-height: 44px !important;
     }
-    /* ── Tabel Users: kartu-per-baris ──
-       thead disembunyikan; tiap baris jadi kartu flex kolom; label
-       diambil dari atribut data-label di markup; Nama jadi judul
-       kartu, Aksi jadi baris ikon di bawahnya, Profil + Terkoneksi
-       naik tepat setelah Aksi (order), sisanya mengikuti urutan DOM. */
-    .mp-users #dataTable thead {
-        display: none !important;
+    /* ── Tabel Users: memanjang, scroll horizontal (ganti kartu-per-baris,
+       v3.2.33 — ilham: tabel jangan jadi kartu, tetap memanjang seperti
+       tabel) ──
+       Kembalikan tabel ke display:table (aturan ≤750px memaksanya
+       display:block + overflow-x:auto pada tabel itu sendiri, yang
+       mematikan sticky kolom); scroll ditangani .mp-table-wrap yang
+       sudah membungkus tabel di hotspot/users.php. Kolom tetap
+       berdampingan (nowrap, min-width max-content); kolom pertama
+       (Aksi) menempel seperti kolom № di Selling. Atribut data-label
+       di markup dibiarkan (mati setelah ::before dihapus di bawah). */
+    .mp-users #dataTable {
+        display: table !important;
+        overflow-x: visible !important;
+        min-width: max-content !important;
     }
-    .mp-users #dataTable,
+    .mp-users #dataTable thead {
+        display: table-header-group !important;
+    }
     .mp-users #dataTable tbody {
-        display: block !important;
+        display: table-row-group !important;
     }
     .mp-users #dataTable tr {
-        display: flex !important;
-        flex-direction: column !important;
-        background: var(--bg-card) !important;
-        border: 1px solid var(--border-color) !important;
-        border-radius: var(--radius) !important;
-        margin-bottom: 12px !important;
-        padding: 8px 12px !important;
+        display: table-row !important;
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
     }
     .mp-users #dataTable td {
-        display: flex !important;
-        align-items: center !important;
-        gap: 8px !important;
-        padding: 8px 4px !important;
+        display: table-cell !important;
+        padding: 12px 14px !important;
+        border-bottom: 1px solid var(--table-border) !important;
+        white-space: nowrap !important;
+        word-break: normal !important;
+        font-size: 12.5px !important;
+    }
+    .mp-users #dataTable td:last-child {
         border-bottom: 1px solid var(--table-border) !important;
         white-space: normal !important;
         word-break: break-word !important;
-        font-size: 13px !important;
-    }
-    .mp-users #dataTable td:last-child {
-        border-bottom: none !important;
     }
     .mp-users #dataTable td::before {
-        content: attr(data-label);
-        flex: 0 0 96px;
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: var(--text-muted);
-    }
-    .mp-users #dataTable td:nth-child(3) {
-        order: -4;
-        font-size: 15px !important;
-        font-weight: 700 !important;
-        padding-top: 4px !important;
-    }
-    .mp-users #dataTable td:nth-child(3)::before {
+        content: none !important;
         display: none !important;
     }
-    .mp-users #dataTable td:nth-child(3) a {
-        font-size: 15px !important;
+    /* Kolom pertama (Aksi) menempel seperti kolom № di Selling. */
+    .mp-users #dataTable thead th:first-child,
+    .mp-users #dataTable tbody td:first-child {
+        position: sticky !important;
+        left: 0 !important;
+        z-index: 2 !important;
+        box-shadow: 1px 0 0 var(--border-color) !important;
     }
-    .mp-users #dataTable td:nth-child(1) {
-        order: -3;
-        gap: 4px !important;
-        padding-top: 0 !important;
-        padding-bottom: 4px !important;
-        font-size: 0 !important;
+    .mp-users #dataTable thead th:first-child {
+        z-index: 3 !important;
+        background-color: var(--table-header-bg) !important;
     }
-    .mp-users #dataTable td:nth-child(1)::before {
-        display: none !important;
+    .mp-users #dataTable tbody td:first-child {
+        background-color: var(--bg-card) !important;
     }
-    .mp-users #dataTable td:nth-child(5) {
-        order: -2;
-    }
-    .mp-users #dataTable td:nth-child(7) {
-        order: -1;
+    .mp-users #dataTable tbody tr:hover td:first-child {
+        background-color: var(--hover-bg) !important;
     }
     /* Ikon aksi (hapus, kunci, cetak) bisa diketuk: area 44px. */
     .mp-users #dataTable td:nth-child(1) i,
@@ -4942,6 +4935,65 @@ body.login-page input.login-input {
     }
     .mp-selling #dataTable tbody tr:hover td:first-child {
         background-color: var(--hover-bg) !important;
+    }
+    /* ── Form Edit User: muat di viewport HP (v3.2.33) ──
+       Halaman hotspot/userbyname.php (?hotspot-user=...): form tabel
+       label-input terpotong di tepi kanan HP. Lingkup .mp-user-edit
+       (div.row di userbyname.php) supaya tidak mengenai form lain.
+       Kuncinya: table-layout:fixed mematikan min-content tabel (yang
+       memaksa kartu lebih lebar dari viewport), semua elemen dibatasi
+       max-width:100% + min-width:0, input/select full-width,
+       tombol membungkus rapi. Desktop (>768px) tidak tersentuh: blok
+       ini hidup di dalam @media (max-width:768px). */
+    .mp-user-edit,
+    .mp-user-edit .card,
+    .mp-user-edit .card-body,
+    .mp-user-edit form,
+    .mp-user-edit table {
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+    .mp-user-edit .card {
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    .mp-user-edit table.table {
+        width: 100% !important;
+        table-layout: fixed !important;
+    }
+    .mp-user-edit .form-control,
+    .mp-user-edit .group-item,
+    .mp-user-edit input:not([type="checkbox"]),
+    .mp-user-edit select {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+    .mp-user-edit .input-group {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        flex-wrap: wrap !important;
+    }
+    .mp-user-edit .input-group > [class*="col-box-"],
+    .mp-user-edit .input-group > [class*="input-group-"] {
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+    /* Baris tombol (Close/Save/Remove, Print/QR/Share, Print BT):
+       membungkus rapi, tidak memaksa lebar. */
+    .mp-user-edit form > div {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        max-width: 100% !important;
+    }
+    .mp-user-edit form > div .btn {
+        max-width: 100% !important;
+    }
+    .mp-user-edit table p {
+        overflow-wrap: break-word !important;
     }
     /* ── Grafik dasbor + Billing lebar penuh di HP ──
        Kartu atas + kotak Hotspot Overview jadi 2-per-baris; kartu

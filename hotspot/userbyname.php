@@ -300,7 +300,7 @@ include('./voucher/printbt.php');
       });
     });
 </script>
-<div class="row">
+<div class="row mp-user-edit">
 <div class="col-12"></div>
 <div class="card">
 <div class="card-header">

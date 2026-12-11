@@ -2,6 +2,13 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.33] - 2026-12-11
+
+### Diperbaiki (tabel Users + form Edit User di HP, dari review live ilham)
+- **Tabel Users di HP kembali memanjang, scroll horizontal ganti kartu (`css/modern-override.css`)**: aturan kartu-per-baris Fase 5 (v3.2.21) DIHAPUS untuk tabel Users — thead tidak lagi disembunyikan, baris bukan lagi kartu flex kolom, label `data-label` tidak lagi ditampilkan. Tabel kini `display: table` dengan kolom berdampingan (`nowrap`, `min-width: max-content`), scroll horizontal lewat `.mp-table-wrap` yang sudah ada, dan kolom pertama (Aksi) menempel (sticky) seperti kolom № di Selling. Aturan `display: block` ≤750px pada `#dataTable` dikalahkan oleh spesifisitas `.mp-users #dataTable` (dan aturan itu tetap berlaku untuk tabel lain). Atribut `data-label` di `hotspot/users.php` dibiarkan (mati setelah `::before` dihapus) — `users.php` tidak diubah. Area ketuk 44px pada ikon aksi dipertahankan. Desktop tidak berubah.
+- **Form Edit User muat di lebar HP (`hotspot/userbyname.php`, `css/modern-override.css`)**: form edit pengguna (`?hotspot-user=...`) terpotong di tepi kanan HP. Lingkup baru `.mp-user-edit` pada `div.row` halaman itu; di ≤768px: `table-layout: fixed` mematikan min-content tabel yang memaksa kartu lebih lebar dari viewport, semua elemen dibatasi `max-width: 100%` + `min-width: 0`, input/select full-width (kecuali checkbox tampil/sembunyi kata sandi), grup input membungkus, dan baris tombol (Close/Save/Remove, Print/QR/Share, Print BT) membungkus rapi. Logika form tidak berubah. Desktop tidak berubah.
+- **Belum teruji live**: `php -l` TIDAK dijalankan di VM pembuat (PHP tidak tersedia di VM ini — wajib dijalankan saat deploy di VPS); TIDAK ada payload uji yang dikirim ke server live. Perlu tes ilham di HP: halaman Users — kolom berdampingan, scroll horizontal jalan, kolom pertama nempel; halaman Edit User — semua input muat di viewport, tombol tidak terpotong; desktop tidak berubah.
+
 ### [MikhPay v3.2.32] - 2026-12-11
 
 ### Diperbaiki (hotfix: `include/voucher_template.php` gagal `php -l`)
