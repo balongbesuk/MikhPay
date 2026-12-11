@@ -376,6 +376,38 @@
                     android:textSize="11sp"
                     android:layout_marginBottom="16dp"/>
 
+                <!-- Email GoBiz (opsional, hanya pre-fill login; password tidak disimpan) -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_gobiz_email"
+                    android:textColor="@color/text_hint"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp"/>
+
+                <EditText
+                    android:id="@+id/input_gobiz_email"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:background="@drawable/edittext_background"
+                    android:inputType="textEmailAddress"
+                    android:autofillHints="emailAddress"
+                    android:textColor="#ffffff"
+                    android:paddingHorizontal="16dp"
+                    android:hint="@string/hint_gobiz_email"
+                    android:textColorHint="@color/text_hint"
+                    android:textSize="14sp"
+                    android:layout_marginBottom="4dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/hint_gobiz_email_help"
+                    android:textColor="@color/text_hint"
+                    android:textSize="11sp"
+                    android:layout_marginBottom="16dp"/>
+
                 <!-- Custom Regex -->
                 <TextView
                     android:layout_width="wrap_content"

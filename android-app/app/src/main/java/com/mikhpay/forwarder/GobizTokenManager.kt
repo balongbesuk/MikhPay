@@ -1,6 +1,13 @@
 package com.mikhpay.forwarder
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -8,6 +15,8 @@ import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import okhttp3.*
 import org.json.JSONObject
 import java.io.IOException
@@ -24,6 +33,9 @@ object GobizTokenManager {
     const val KEY_LAST_REFRESH_TIME = "last_gobiz_refresh_time"
     const val KEY_GOBIZ_SESSION_ACTIVE = "gobiz_session_active"
     const val KEY_LAST_REFRESH_STATUS = "last_gobiz_refresh_status"
+    const val KEY_LAST_TOKEN_DEAD_NOTIF_TIME = "last_token_dead_notif_time"
+    const val TOKEN_DEAD_NOTIFICATION_ID = 1001
+    private const val TOKEN_DEAD_CHANNEL_ID = "mikhpay_token_channel"
     const val KEY_LAST_ACCESS_TOKEN = "last_gobiz_access_token"
 
     // Interval refresh otomatis: 6 jam (sebelum token 24 jam kedaluwarsa)
@@ -179,6 +191,10 @@ object GobizTokenManager {
                             } else {
                                 Log.w(TAG, "Timeout Silent Refresh: Tidak menemukan access_token setelah 24 detik.")
                                 saveRefreshStatus(appContext, "Gagal: Sesi GoBiz kedaluwarsa atau offline.")
+                                // Sesi mati (atau offline berkepanjangan): beri tahu
+                                // pengguna lewat notifikasi agar login ulang manual.
+                                // Anti-spam di dalam notifyTokenDead (maks. 1 per 6 jam).
+                                notifyTokenDead(appContext)
                                 cleanup(false, "Timeout atau sesi kedaluwarsa", onResult)
                             }
                         }
@@ -267,11 +283,15 @@ object GobizTokenManager {
                                 putLong(KEY_LAST_REFRESH_TIME, System.currentTimeMillis())
                                 putBoolean(KEY_GOBIZ_SESSION_ACTIVE, true)
                                 putString(KEY_LAST_REFRESH_STATUS, "Sukses diperbarui")
+                                // Episode kegagalan selesai: reset anti-spam
+                                // notifikasi token mati.
+                                putLong(KEY_LAST_TOKEN_DEAD_NOTIF_TIME, 0L)
                                 apply()
                             }
                             // Token akses disimpan terenkripsi (K-01); bila enkripsi gagal,
                             // token tidak disimpan lokal — server sudah memegang token itu.
                             SecurePrefs.putLastGobizToken(context, token)
+                            cancelTokenDeadNotification(context)
                             Log.i(TAG, "Token GoBiz di server MikhPay berhasil diperbarui secara otomatis di background!")
                         } else {
                             // H-06: pesan server dipotong — jangan simpan JSON mentah ke status.
@@ -314,6 +334,84 @@ object GobizTokenManager {
             headlessWebView = null
         } catch (e: Exception) {
             Log.e(TAG, "Error saat membersihkan Headless WebView: ${e.message}")
+        }
+    }
+
+    /**
+     * Notifikasi "Token GoPay mati" saat silent refresh gagal karena sesi
+     * GoBiz kedaluwarsa (jalur timeout). Ketuk notifikasi membuka halaman
+     * login GoBiz; email terisi otomatis di sana, tetapi pengguna memilih
+     * sendiri login pakai password atau OTP dan menekan Masuk sendiri —
+     * aplikasi TIDAK menyimpan/mengisi password dan TIDAK membaca OTP.
+     *
+     * Anti-spam: maksimal satu notifikasi per 6 jam (penanda
+     * KEY_LAST_TOKEN_DEAD_NOTIF_TIME); penanda direset saat refresh/login
+     * sukses berikutnya, jadi episode kegagalan baru tetap diberitahukan.
+     * Bila izin POST_NOTIFICATIONS ditolak, tidak crash dan penanda tidak
+     * ditulis — status di layar utama tetap menjadi penanda.
+     */
+    fun notifyTokenDead(context: Context) {
+        try {
+            val sharedPref = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            val lastNotif = sharedPref.getLong(KEY_LAST_TOKEN_DEAD_NOTIF_TIME, 0L)
+            if (now - lastNotif < REFRESH_INTERVAL_MS) {
+                Log.d(TAG, "Notifikasi token mati dilewati (anti-spam, terakhir < 6 jam lalu).")
+                return
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                Log.d(TAG, "Notifikasi token mati dilewati: izin notifikasi belum diberikan.")
+                return
+            }
+
+            val notificationManager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    TOKEN_DEAD_CHANNEL_ID,
+                    context.getString(R.string.notif_token_channel_name),
+                    NotificationManager.IMPORTANCE_DEFAULT
+                )
+                notificationManager.createNotificationChannel(channel)
+            }
+
+            val loginIntent = Intent(context, GobizLoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                TOKEN_DEAD_NOTIFICATION_ID,
+                loginIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val notification = NotificationCompat.Builder(context, TOKEN_DEAD_CHANNEL_ID)
+                .setContentTitle(context.getString(R.string.notif_token_dead_title))
+                .setContentText(context.getString(R.string.notif_token_dead_text))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.notif_token_dead_text)))
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                .build()
+
+            notificationManager.notify(TOKEN_DEAD_NOTIFICATION_ID, notification)
+            sharedPref.edit().putLong(KEY_LAST_TOKEN_DEAD_NOTIF_TIME, now).apply()
+        } catch (e: Exception) {
+            // Notifikasi gagal tidak boleh mengganggu alur refresh.
+            Log.e(TAG, "Gagal menampilkan notifikasi token mati: ${e.message}")
+        }
+    }
+
+    /** Hapus notifikasi token mati (sesudah refresh/login sukses). */
+    fun cancelTokenDeadNotification(context: Context) {
+        try {
+            val notificationManager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.cancel(TOKEN_DEAD_NOTIFICATION_ID)
+        } catch (_: Exception) {
+            // Abaikan: notifikasi mungkin sudah tidak ada.
         }
     }
 

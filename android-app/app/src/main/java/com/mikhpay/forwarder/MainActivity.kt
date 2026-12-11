@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var inputWebhookUrl: EditText
     private lateinit var inputApiKey: EditText
     private lateinit var inputAdminApiKey: EditText
+    private lateinit var inputGobizEmail: EditText
     private lateinit var inputCustomRegex: EditText
     private lateinit var inputPackageWhitelist: EditText
     private lateinit var btnSave: Button
@@ -81,6 +82,7 @@ class MainActivity : AppCompatActivity() {
         inputWebhookUrl = findViewById(R.id.input_webhook_url)
         inputApiKey = findViewById(R.id.input_api_key)
         inputAdminApiKey = findViewById(R.id.input_admin_api_key)
+        inputGobizEmail = findViewById(R.id.input_gobiz_email)
         inputPackageWhitelist = findViewById(R.id.input_package_whitelist)
         btnSave = findViewById(R.id.btn_save)
         btnTest = findViewById(R.id.btn_test)
@@ -131,6 +133,9 @@ class MainActivity : AppCompatActivity() {
         // Kolom kedua mulai kosong pada instalasi lama: nilai lama tetap di
         // kolom pertama (token webhook) dan tidak disalin/ditimpa ke sini.
         val savedAdminKey = SecurePrefs.getAdminApiKey(this)
+        // Email GoBiz (opsional): hanya untuk pre-fill kolom email di
+        // halaman login GoBiz. Password tidak pernah disimpan aplikasi.
+        val savedGobizEmail = SecurePrefs.getGobizEmail(this)
         val savedRegex = sharedPref.getString("custom_regex", "")
         // Default whitelist with standard payment and banking apps for user convenience
         val defaultWhitelist = "com.gojek.gopaymerchant, com.sg.gobiz, id.dana, ovo.id, com.shopee.partner, id.co.bca.mobile, mobi.winpay.merchant, com.mikhpay.forwarder"
@@ -139,6 +144,7 @@ class MainActivity : AppCompatActivity() {
         inputWebhookUrl.setText(savedUrl)
         inputApiKey.setText(savedKey)
         inputAdminApiKey.setText(savedAdminKey)
+        inputGobizEmail.setText(savedGobizEmail)
         inputCustomRegex.setText(savedRegex)
         inputPackageWhitelist.setText(savedWhitelist)
 
@@ -147,6 +153,7 @@ class MainActivity : AppCompatActivity() {
             val url = inputWebhookUrl.text.toString().trim()
             val key = inputApiKey.text.toString().trim()
             val adminKey = inputAdminApiKey.text.toString().trim()
+            val gobizEmail = inputGobizEmail.text.toString().trim()
             val regex = inputCustomRegex.text.toString().trim()
             val whitelist = inputPackageWhitelist.text.toString().trim()
 
@@ -183,6 +190,15 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            // Email GoBiz opsional: kosong boleh, tetapi bila diisi formatnya
+            // harus masuk akal agar pre-fill login tidak mengisi alamat salah.
+            if (gobizEmail.isNotEmpty() &&
+                !android.util.Patterns.EMAIL_ADDRESS.matcher(gobizEmail).matches()
+            ) {
+                inputGobizEmail.error = getString(R.string.err_email_invalid)
+                return@setOnClickListener
+            }
+
             // H2: tolak whitelist kosong dengan pesan jelas.
             if (whitelist.isEmpty()) {
                 inputPackageWhitelist.error = getString(R.string.err_whitelist_empty)
@@ -212,7 +228,10 @@ class MainActivity : AppCompatActivity() {
             // pernah ke plaintext.
             val keySaved = SecurePrefs.putApiKey(this, key)
             val adminKeySaved = SecurePrefs.putAdminApiKey(this, adminKey)
-            if (keySaved && adminKeySaved) {
+            // Email GoBiz ikut penyimpanan terenkripsi yang sama (data
+            // pribadi); password GoBiz tidak pernah disimpan.
+            val emailSaved = SecurePrefs.putGobizEmail(this, gobizEmail)
+            if (keySaved && adminKeySaved && emailSaved) {
                 Toast.makeText(this, getString(R.string.settings_saved), Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, getString(R.string.settings_saved_key_failed), Toast.LENGTH_LONG).show()
@@ -315,6 +334,7 @@ class MainActivity : AppCompatActivity() {
             val url = inputWebhookUrl.text.toString().trim()
             val key = inputApiKey.text.toString().trim()
             val adminKey = inputAdminApiKey.text.toString().trim()
+            val gobizEmail = inputGobizEmail.text.toString().trim()
 
             if (url.isEmpty()) {
                 inputWebhookUrl.error = getString(R.string.gobiz_no_url)
@@ -353,7 +373,10 @@ class MainActivity : AppCompatActivity() {
             // belum ditekan.
             val keySaved = SecurePrefs.putApiKey(this, key)
             val adminKeySaved = SecurePrefs.putAdminApiKey(this, adminKey)
-            if (!keySaved || !adminKeySaved) {
+            // Email GoBiz yang baru diketik ikut tersimpan agar langsung
+            // terisi otomatis di halaman login yang akan dibuka.
+            val emailSaved = SecurePrefs.putGobizEmail(this, gobizEmail)
+            if (!keySaved || !adminKeySaved || !emailSaved) {
                 Toast.makeText(this, getString(R.string.gobiz_key_failed), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }

@@ -8,7 +8,9 @@ import androidx.security.crypto.MasterKey
 
 /**
  * Penyimpanan terenkripsi untuk kredensial (K-01): token webhook QRIS,
- * API key admin, dan token akses GoBiz terakhir. Kunci enkripsi dipegang
+ * API key admin, email GoBiz (bukan rahasia, tetapi data pribadi — hanya
+ * untuk mengisi otomatis kolom email di halaman login GoBiz; password
+ * GoBiz TIDAK PERNAH disimpan aplikasi), dan token akses GoBiz terakhir. Kunci enkripsi dipegang
  * Android Keystore (MasterKey
  * AES256_GCM); nilai disimpan di file "MikhPaySecure" terpisah dari
  * "MikhPaySettings" plaintext. Pengaturan non-rahasia (webhook_url, regex,
@@ -43,6 +45,7 @@ object SecurePrefs {
     private const val ENCRYPTED_PREFS_NAME = "MikhPaySecure"
     const val KEY_API_KEY = "api_key"
     const val KEY_ADMIN_API_KEY = "admin_api_key"
+    const val KEY_GOBIZ_EMAIL = "gobiz_email"
     const val KEY_LAST_GOBIZ_ACCESS_TOKEN = "last_gobiz_access_token"
     private const val KEY_MIGRATION_DONE = "secure_migration_done"
 
@@ -175,6 +178,37 @@ object SecurePrefs {
             true
         } catch (e: Exception) {
             Log.e(TAG, "Gagal menyimpan API Key Admin terenkripsi: ${e.message}")
+            false
+        }
+    }
+
+    /**
+     * Baca email GoBiz untuk pre-fill kolom email di halaman login.
+     * Kosong = pengguna belum mengisi kolom Email GoBiz di pengaturan;
+     * login tetap manual seperti sebelumnya.
+     */
+    fun getGobizEmail(context: Context): String {
+        return encryptedPrefs(context)?.getString(KEY_GOBIZ_EMAIL, "") ?: ""
+    }
+
+    /**
+     * Simpan email GoBiz hanya ke encrypted. false = enkripsi tidak
+     * tersedia, nilai TIDAK disimpan ke mana pun (termasuk plaintext).
+     * Yang disimpan HANYA email — password GoBiz tidak pernah disimpan
+     * atau diisi aplikasi; pengguna memilih login password/OTP sendiri.
+     */
+    fun putGobizEmail(context: Context, value: String): Boolean {
+        val encrypted = encryptedPrefs(context) ?: return false
+        return try {
+            with(encrypted.edit()) {
+                putString(KEY_GOBIZ_EMAIL, value)
+                apply()
+            }
+            context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().remove(KEY_GOBIZ_EMAIL).apply()
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Gagal menyimpan email GoBiz terenkripsi: ${e.message}")
             false
         }
     }

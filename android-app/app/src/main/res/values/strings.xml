@@ -31,6 +31,10 @@
     <string name="label_admin_api_key">API Key Admin (Upload Token GoPay)</string>
     <string name="hint_admin_token">Wajib untuk upload token GoPay dan cek status GoPay — isi API key admin MikhPay, berbeda dari Token Webhook QRIS di atas.</string>
     <string name="hint_admin_api_key">Masukkan API Key Admin MikhPay</string>
+    <string name="label_gobiz_email">Email GoBiz (opsional)</string>
+    <string name="hint_gobiz_email_help">Hanya untuk mengisi otomatis kolom email di halaman login GoBiz. Password TIDAK disimpan aplikasi — Anda memilih sendiri login pakai password atau OTP, lalu menekan Masuk sendiri. Kosongkan bila tidak mau.</string>
+    <string name="hint_gobiz_email">email@contoh.com</string>
+    <string name="err_email_invalid">Format email tidak valid — periksa lagi, atau kosongkan kolom Email GoBiz</string>
     <string name="label_pola">Pola baca nominal (opsional)</string>
     <string name="hint_pola">Biarkan kosong untuk memakai pola bawaan. Ketuk “Uji Pola” untuk mencoba pola Anda.</string>
     <string name="hint_regex">contoh: (?:Rp\\.?|IDR)\\s*([0-9.,]+)</string>
@@ -77,7 +81,7 @@
     <string name="warn_admin_api_key_empty">API Key Admin kosong — upload dan cek status token GoPay tidak akan jalan</string>
     <string name="warn_http_private">Peringatan: alamat memakai http:// tanpa enkripsi (hanya diizinkan untuk server lokal).</string>
     <string name="settings_saved">Pengaturan tersimpan</string>
-    <string name="settings_saved_key_failed">Pengaturan tersimpan, TETAPI Token Webhook/API Key Admin tidak tersimpan: penyimpanan terenkripsi gagal di HP ini.</string>
+    <string name="settings_saved_key_failed">Pengaturan tersimpan, TETAPI data terenkripsi (Token Webhook/API Key Admin/Email GoBiz) tidak tersimpan: penyimpanan terenkripsi gagal di HP ini.</string>
     <string name="err_url_empty_test">Isi Alamat Server dulu sebelum mengetes</string>
     <string name="err_url_blocked_test">Alamat memakai http:// ke server publik — tes dibatalkan. Pakai https:// atau IP lokal (192.168.x.x)</string>
 
@@ -136,10 +140,15 @@
     <string name="gobiz_no_url_toast">Silakan isi dan simpan Alamat Server terlebih dahulu.</string>
     <string name="gobiz_url_blocked">Alamat memakai http:// ke server publik — token GoBiz tidak boleh dikirim tanpa enkripsi. Pakai https:// atau IP lokal (192.168.x.x)</string>
     <string name="gobiz_http_private_warn">Peringatan: token dikirim lewat http:// tanpa enkripsi (server lokal).</string>
-    <string name="gobiz_key_failed">Token Webhook/API Key Admin tidak tersimpan: penyimpanan terenkripsi gagal di HP ini.</string>
+    <string name="gobiz_key_failed">Data terenkripsi (Token Webhook/API Key Admin/Email GoBiz) tidak tersimpan: penyimpanan terenkripsi gagal di HP ini.</string>
 
     <!-- H4: format waktu log ("Kemarin" untuk kemarin). -->
     <string name="log_time_yesterday">Kemarin %1$s</string>
     <string name="gobiz_current_url">Alamat: %1$s</string>
     <string name="gobiz_current_url_default">Alamat: portal.gofoodmerchant.co.id</string>
+
+    <!-- Notifikasi token GoPay mati (sesi GoBiz kedaluwarsa). -->
+    <string name="notif_token_channel_name">Token GoPay</string>
+    <string name="notif_token_dead_title">Token GoPay mati</string>
+    <string name="notif_token_dead_text">Sesi GoBiz kedaluwarsa — ketuk untuk login ulang. Email terisi otomatis; Anda memilih login pakai password atau OTP.</string>
 </resources>

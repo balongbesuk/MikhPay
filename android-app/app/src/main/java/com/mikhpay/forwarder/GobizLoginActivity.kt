@@ -41,6 +41,9 @@ class GobizLoginActivity : AppCompatActivity() {
     private val cookieHandler = Handler(Looper.getMainLooper())
     private var isSyncing = false
     private var isTokenDetected = false
+    // Pre-fill email cukup sekali per layar login; sesudah terisi (atau
+    // pengguna mengosongkannya sendiri) aplikasi tidak mengisi ulang.
+    private var isEmailPrefilled = false
 
     private val targetUrl = GobizTokenManager.GOBIZ_PORTAL_URL
 
@@ -49,6 +52,10 @@ class GobizLoginActivity : AppCompatActivity() {
         override fun run() {
             if (!isTokenDetected && !isSyncing) {
                 checkCookiesForToken()
+                // SPA GoBiz: kolom email bisa baru muncul sesudah pengguna
+                // memilih login email, jadi pre-fill dicoba berkala sampai
+                // berhasil sekali (penjagaan domain di dalam fungsinya).
+                prefillGobizEmail()
                 cookieHandler.postDelayed(this, 1500)
             }
         }
@@ -162,6 +169,7 @@ class GobizLoginActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 updateCurrentUrl(url)
                 checkCookiesForToken()
+                prefillGobizEmail()
             }
         }
     }
@@ -182,6 +190,65 @@ class GobizLoginActivity : AppCompatActivity() {
     private fun updateCurrentUrl(url: String?) {
         if (url.isNullOrEmpty()) return
         currentUrlText.text = getString(R.string.gobiz_current_url, url.take(80))
+    }
+
+    /**
+     * Isi otomatis kolom email di form login GoBiz dari pengaturan
+     * "Email GoBiz" (bila pengguna mengisinya). HANYA email: password
+     * TIDAK disimpan/diisi aplikasi, form TIDAK dikirim otomatis, dan OTP
+     * TIDAK dibaca dari mana pun — pengguna memilih sendiri login pakai
+     * password atau OTP lalu menekan Masuk sendiri.
+     *
+     * Penjagaan: injeksi JS hanya bila URL aktif adalah host GoBiz resmi
+     * (allowlist yang sama dengan ekstraksi token, H-04). Kolom yang sudah
+     * berisi tidak ditimpa. Kegagalan injeksi tidak merusak login manual.
+     */
+    private fun prefillGobizEmail() {
+        if (isEmailPrefilled || isTokenDetected || isSyncing) return
+        if (!GobizTokenManager.isGobizHost(webView.url)) return
+        val email = SecurePrefs.getGobizEmail(this).trim()
+        if (email.isEmpty()) return
+
+        // JSONObject.quote meng-escape email dengan aman sebagai literal JS.
+        val quotedEmail = JSONObject.quote(email)
+        val js = """
+            (function() {
+                try {
+                    var email = $quotedEmail;
+                    var inputs = document.querySelectorAll('input');
+                    for (var i = 0; i < inputs.length; i++) {
+                        var el = inputs[i];
+                        var type = (el.getAttribute('type') || '').toLowerCase();
+                        if (type === 'password' || type === 'hidden' || type === 'checkbox' || type === 'radio') continue;
+                        var hint = ((el.getAttribute('name') || '') + ' ' +
+                            (el.getAttribute('id') || '') + ' ' +
+                            (el.getAttribute('placeholder') || '') + ' ' +
+                            (el.getAttribute('aria-label') || '') + ' ' +
+                            (el.getAttribute('autocomplete') || '')).toLowerCase();
+                        if (type !== 'email' && hint.indexOf('email') === -1) continue;
+                        if (el.value && el.value.trim() !== '') return 'already';
+                        var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+                        if (setter && setter.set) { setter.set.call(el, email); } else { el.value = email; }
+                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                        return 'filled';
+                    }
+                    return 'notfound';
+                } catch (e) { return 'error'; }
+            })()
+        """.trimIndent()
+
+        try {
+            webView.evaluateJavascript(js) { result ->
+                // 'filled'/'already': selesai, jangan isi ulang. 'notfound'
+                // (kolom email belum muncul di SPA) dicoba lagi berkala.
+                if (result != null && (result.contains("filled") || result.contains("already"))) {
+                    isEmailPrefilled = true
+                }
+            }
+        } catch (_: Exception) {
+            // Injeksi gagal: login manual tetap berjalan seperti biasa.
+        }
     }
 
     /**
@@ -307,8 +374,12 @@ class GobizLoginActivity : AppCompatActivity() {
                                     putLong(GobizTokenManager.KEY_LAST_REFRESH_TIME, System.currentTimeMillis())
                                     putBoolean(GobizTokenManager.KEY_GOBIZ_SESSION_ACTIVE, true)
                                     putString(GobizTokenManager.KEY_LAST_REFRESH_STATUS, "Login manual sukses")
+                                    // Episode kegagalan selesai: reset anti-spam
+                                    // notifikasi token mati.
+                                    putLong(GobizTokenManager.KEY_LAST_TOKEN_DEAD_NOTIF_TIME, 0L)
                                     apply()
                                 }
+                                GobizTokenManager.cancelTokenDeadNotification(this@GobizLoginActivity)
                                 // Token akses disimpan terenkripsi (K-01). Bila enkripsi gagal,
                                 // token tidak disimpan lokal — server sudah memegang token itu.
                                 SecurePrefs.putLastGobizToken(this@GobizLoginActivity, token)
