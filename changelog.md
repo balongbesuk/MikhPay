@@ -2,6 +2,16 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.31] - 2026-12-11
+
+### Diperbaiki (S1: ganti eksekusi eval pada template voucher dengan engine placeholder)
+- **Template voucher tidak lagi dieksekusi sebagai kode PHP (`voucher/print.php`, `voucher/vpreview.php`, baru: `include/voucher_template.php`)**: `eval` atas `$custom_template` — satu-satunya 2 pemakaian `eval` di repo — DIHAPUS. Template kini dirender engine placeholder: substitusi dari allowlist (`{{username}}`, `{{password}}`, `{{profile}}`, `{{price}}`, `{{validity}}`, `{{timelimit}}`, `{{datalimit}}`, `{{comment}}`, `{{hotspotname}}`, `{{dnsname}}`, `{{logo}}`, `{{num}}`, `{{date}}`, `{{qrcode}}`) dengan escaping HTML — kecuali `{{qrcode}}` yang mentah karena dibuat server sendiri — plus kondisional `{{#if vc}}` / `{{#elif up}}` / `{{else}}` / `{{/if}}` dan `{{#if qr}}`. Sebelumnya siapa pun yang bisa menyimpan template (admin yang akunnya direbut / XSS) bisa mengeksekusi kode PHP sewenang-wenang di server lewat isi template.
+- **Baca ganda template lama (dual-read, tanpa auto-konversi)**: template tersimpan ber-PHP lama tetap bisa dicetak — pola yang dipakai template bawaan (`<?= $var; ?>`, `<?php echo $var; ?>`, `<?= date("Y-m-d h:i:sa") ?>`, `" [$num]"`, kondisional `if/elseif/else` atas `$usermode` ("vc"/"up") dan `$qr` ("yes")) dikonversi otomatis di memori saat render, TANPA mengubah template yang tersimpan di database. Template lama yang memakai konstruksi PHP di luar pola itu TIDAK dirender — tampil kartu "Template voucher perlu ditinjau manual" sebagai pengganti voucher — dan aslinya disimpan sekali ke kunci backup `<template_* >_legacy_backup` supaya tidak hilang bila admin menimpa template di editor.
+- **Validasi saat simpan (`settings/vouchereditor.php`)**: simpan template kini ditolak (database maupun file fisik) bila berisi tag PHP (`<?php`, `<?=`, `?>`), `eval`, backtick, atau variabel `$`; galat ditampilkan di atas editor dan isi yang dikirim tetap ditampilkan supaya tidak hilang. Mode editor CodeMirror diubah dari PHP ke HTML.
+- **Template bawaan + reset dikonversi ke placeholder (`voucher/template.php`, `voucher/template-small.php`, `voucher/template-thermal.php`, `voucher/default.php`, `voucher/default-thermal.php`, `voucher/default-small.php`)**: hasil konversi diverifikasi identik secara perilaku (vc/up × qr yes/no: cabang Kode Voucher vs Username/Password, QR hanya bila `qr=yes`, tanggal hanya di thermal). Fallback file fisik di `print.php`/`vpreview.php` kini dirender engine lewat `file_get_contents`, bukan `include()` — jadi file fisik berisi PHP lama pun tidak dieksekusi lagi.
+- **Panel Variable (`voucher/variable.php`)** diperbarui ke dokumentasi placeholder baru.
+- **Yang masih butuh ilham**: daftar template Quick Print aktif yang tersimpan di database belum ada — template lama di database TIDAK dikonversi otomatis; perlu daftar dari ilham untuk meninjau satu per satu (cetak uji satu voucher hasil konversi per template). Belum diuji live (tanpa PHP di VM ini: `php -l` belum terverifikasi; render diuji lewat replika konverter/renderer).
+
 ### [MikhPay v3.2.30] - 2026-12-11
 
 ### Diperbaiki (H7: bukti kepemilikan klaim tanpa MAC dari URL)

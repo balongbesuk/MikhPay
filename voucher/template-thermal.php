@@ -9,10 +9,10 @@
   <tbody>
 <!-- Logo Hotspotname -->
     <tr>
-      <td style="text-align: center; font-size: 14px; font-weight:bold;"><?= $hotspotname; ?></td>
+      <td style="text-align: center; font-size: 14px; font-weight:bold;">{{hotspotname}}</td>
     </tr>
     <tr>
-      <td style="text-align: center; font-size: 14px; font-weight:bold; border-bottom: 1px black solid;"><img src="<?= $logo; ?>" alt="logo" style="height:30px;border:0;"><br><?= date("Y-m-d h:i:sa") ?></td>
+      <td style="text-align: center; font-size: 14px; font-weight:bold; border-bottom: 1px black solid;"><img src="{{logo}}" alt="logo" style="height:30px;border:0;"><br>{{date}}</td>
     </tr>
 <!-- /  -->
     <tr>
@@ -24,47 +24,44 @@
       <td>
         <table style="width:100%;">
 <!-- Username = Password    -->
-<?php if ($usermode == "vc") { ?>
+{{#if vc}}
         <tr>
           <td font-size: 12px;>Kode Voucher</td>
         </tr>
         <tr>
-          <td style="width:100%; border: 1px solid black; font-weight:bold; font-size:16px;"><?= $username; ?></td>
+          <td style="width:100%; border: 1px solid black; font-weight:bold; font-size:16px;">{{username}}</td>
         </tr>
 <!-- /  -->
 <!-- Username & Password  -->
-<?php 
-} elseif ($usermode == "up") { ?>
+{{#elif up}}
         <tr>
           <td style="width: 50%">Username</td>
           <td >Password</td>
         </tr>
         <tr style="font-size: 14px;">
-          <td style="border: 1px solid black; font-weight:bold;"><?= $username; ?></td>
-          <td style="border: 1px solid black; font-weight:bold;"><?= $password; ?></td>
+          <td style="border: 1px solid black; font-weight:bold;">{{username}}</td>
+          <td style="border: 1px solid black; font-weight:bold;">{{password}}</td>
         </tr>
-<?php 
-} ?>
+{{/if}}
 <!-- /  -->
     </tr>
       </td>
 <!-- QR Code    -->
-<?php if ($qr == "yes") { ?>
+{{#if qr}}
       <td colspan="2">
-	<?= $qrcode ?>
+	{{qrcode}}
       </td>
       </tr>
-<?php 
-} ?>
+{{/if}}
 <!-- /  -->
     <tr>
       <!-- Price  -->
-      <td colspan="2" style="border-top: 1px solid black;font-weight:bold; font-size:16px"><?= $validity; ?> <?= $timelimit; ?> <?= $datalimit; ?> <?= $price; ?></td>
+      <td colspan="2" style="border-top: 1px solid black;font-weight:bold; font-size:16px">{{validity}} {{timelimit}} {{datalimit}} {{price}}</td>
 <!-- /  -->
     </tr>
     <tr>
       <!-- Note  -->
-      <td colspan="2" style="font-weight:bold; font-size:12px">Login: http://<?= $dnsname; ?></td>
+      <td colspan="2" style="font-weight:bold; font-size:12px">Login: http://{{dnsname}}</td>
 <!-- /  -->
     </tr>
 <!-- /  -->

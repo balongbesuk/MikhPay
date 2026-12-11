@@ -23,6 +23,7 @@ if (!isset($_SESSION["mikhmon"])) {
 	exit;
 } else {
 	$session = $_GET['session'];
+    $save_error = '';
 
     include('../include/config.php');
     include('../include/readcfg.php');
@@ -59,18 +60,27 @@ if (!isset($_SESSION["mikhmon"])) {
         }
         
         $data = ($_POST['editor']);
-        
-        // Save to Database Settings (Main Storage)
-        if (!empty($template_key)) {
-            $settingsModel->set($template_key, $data);
-        }
-        
-        // Silently try to save to physical file as a backup, without dying on failure
-        $template_file = './voucher/' . $telplatet . '.php';
-        $handle = @fopen($template_file, 'w');
-        if ($handle) {
-            @fwrite($handle, $data);
-            @fclose($handle);
+
+        // v3.2.31: template voucher kini format placeholder (tanpa eksekusi
+        // kode). Tolak template yang masih memakai tag PHP / eval / backtick
+        // / variabel $ — jangan simpan ke database MAUPUN file fisik.
+        include_once(__DIR__ . '/../include/voucher_template.php');
+        $template_errors = voucher_template_validate($data);
+        if (!empty($template_errors)) {
+            $save_error = 'Template tidak disimpan: ' . implode(' ', $template_errors);
+        } else {
+            // Save to Database Settings (Main Storage)
+            if (!empty($template_key)) {
+                $settingsModel->set($template_key, $data);
+            }
+
+            // Silently try to save to physical file as a backup, without dying on failure
+            $template_file = './voucher/' . $telplatet . '.php';
+            $handle = @fopen($template_file, 'w');
+            if ($handle) {
+                @fwrite($handle, $data);
+                @fclose($handle);
+            }
         }
     }
 }
@@ -89,6 +99,9 @@ if (!isset($_SESSION["mikhmon"])) {
             <div class="mp-card-body" style="padding: 24px !important;">
                 <form autocomplete="off" method="post" action="">
                     <?php include_once(__DIR__ . '/../include/csrf.php'); echo csrf_field(); ?>
+                    <?php if (!empty($save_error)) { ?>
+                    <div style="background:#fef2f2;border:1px solid #b91c1c;color:#7f1d1d;padding:12px 14px;margin-bottom:16px;border-radius:8px;font-size:13px;"><?= htmlspecialchars($save_error, ENT_QUOTES, 'UTF-8'); ?></div>
+                    <?php } ?>
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 16px;">
                         <div style="display: flex; gap: 8px;">
                             <button type="submit" title="Save template" class="btn-editor-action bg-primary" name="save"><i class="fa fa-save"></i> <?= $_save ?></button>
@@ -124,8 +137,12 @@ if (!isset($_SESSION["mikhmon"])) {
                         include_once('./src/Database.php');
                         include_once('./src/Models/AppSettings.php');
                         $settingsModel = new \App\Models\AppSettings();
-                        
-                        if ($telplate == "default") {
+
+                        // Bila simpan gagal validasi, tampilkan kembali isi
+                        // yang baru dikirim supaya tidak hilang.
+                        if (!empty($save_error) && isset($_POST['editor'])) {
+                            echo htmlspecialchars($_POST['editor']);
+                        } elseif ($telplate == "default") {
                             $db_val = $settingsModel->get('template_default');
                             echo !empty($db_val) ? htmlspecialchars($db_val) : htmlspecialchars(file_get_contents('./voucher/template.php'));
                         } elseif ($telplate == "thermal") {
@@ -173,7 +190,7 @@ if (!isset($_SESSION["mikhmon"])) {
   var editor = CodeMirror.fromTextArea(document.getElementById("editorMikhmon"), {
     lineNumbers: true,
     matchBrackets: true,
-    mode: "application/x-httpd-php",
+    mode: "text/html",
     indentUnit: 4,
     indentWithTabs: true,
     lineWrapping: true,

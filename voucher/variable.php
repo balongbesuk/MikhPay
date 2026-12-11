@@ -1,47 +1,61 @@
 
+Template voucher memakai placeholder (tanpa kode PHP):
+
 Logo :
-<img src="<?= $logo; ?>" style="height:30px;border:0;">
+<img src="{{logo}}" style="height:30px;border:0;">
 
 Hotspotname :
-<?= $hotspotname; ?>
+{{hotspotname}}
 
 Username :
-<?= $username; ?>
+{{username}}
 
-Password :
-<?= $password; ?>
+Password:
+{{password}}
 
 Validity :
-<?= $validity; ?>
+{{validity}}
 
 Time Limit :
-<?= $timelimit; ?>
+{{timelimit}}
 
 Data Limit :
-<?= $datalimit; ?>
+{{datalimit}}
 
 Price :
-<?= $price; ?>
+{{price}}
 
 Profile :
-<?= $profile; ?>
+{{profile}}
 
 Comment :
-<?= $comment; ?>
+{{comment}}
 
 DNS Name Hotspot :
-<?= $dnsname; ?>
+{{dnsname}}
 
 QR Code :
-<?= $qrcode ?>
+{{qrcode}}
 
 Number Voucher:
-<?= $num; ?>
-<span id="num"><?= " [$num]"; ?></span>
+ [{{num}}]
+<span id="num"> [{{num}}]</span>
 
-Conditional :
-$usermode = "vc"
-username = password
+Tanggal cetak :
+{{date}}
 
-$usermode = "up"
-username & password
+Kondisional (pilih salah satu cabang):
+{{#if vc}} ... {{#elif up}} ... {{else}} ... {{/if}}
+{{#if qr}} ... {{else}} ... {{/if}}
+
+vc = mode voucher (username = password)
+up = mode user + password
+qr = tampilkan QR code (qr=yes)
+
+Contoh:
+{{#if vc}}Kode Voucher: {{username}}{{#elif up}}Username: {{username}} / Password: {{password}}{{/if}}
+
+Yang TIDAK boleh dipakai saat simpan:
+tag PHP (<?php, <?=, ?>), eval, backtick (`), variabel $.
+Template lama ber-PHP tetap bisa dicetak (dikonversi otomatis),
+tapi tidak bisa disimpan lagi sebelum diubah ke format di atas.

@@ -160,6 +160,7 @@ table.voucher {
 <?php
 include_once('../src/Database.php');
 include_once('../src/Models/AppSettings.php');
+require_once('../include/voucher_template.php');
 $settingsModel = new \App\Models\AppSettings();
 $template_type = ($userp != "") ? 'template_thermal' : (($small == "yes") ? 'template_small' : 'template_default');
 $custom_template = $settingsModel->get($template_type);
@@ -197,16 +198,34 @@ for ($i = 0; $i < $TotalReg; $i++) {
  
   $num = $i + 1;
 
+  // v3.2.31: template dirender engine placeholder (include/voucher_template.php),
+  // TANPA pemakaian eval. Template lama (PHP) tetap dibaca: dikonversi otomatis di
+  // memori saat render; yang tak terkonversi tampil pemberitahuan review
+  // manual + dibackup ke <template_type>_legacy_backup (tanpa mengubah
+  // template tersimpan). Fallback file fisik juga dirender engine, bukan
+  // include() — file fisik kini berisi placeholder, bukan PHP.
+  $voucher_data = array(
+    'username' => $username, 'password' => $password, 'profile' => $profile,
+    'price' => $price, 'validity' => $validity, 'timelimit' => $timelimit,
+    'datalimit' => $datalimit, 'comment' => $comment,
+    'hotspotname' => $hotspotname, 'dnsname' => $dnsname,
+    'logo' => $logo, 'num' => $num, 'qrcode' => $qrcode,
+    'usermode' => isset($usermode) ? $usermode : '', 'qr' => isset($qr) ? $qr : '',
+  );
   if (!empty($custom_template)) {
-    eval("?>" . $custom_template);
+    $rendered = voucher_template_render_stored($custom_template, $voucher_data, $template_type, $settingsModel);
+    echo $rendered['html'];
   } else {
     if ($template_type === 'template_thermal') {
-      include('./template-thermal.php');
+      $fallback_file = './template-thermal.php';
     } elseif ($template_type === 'template_small') {
-      include('./template-small.php');
+      $fallback_file = './template-small.php';
     } else {
-      include('./template.php');
+      $fallback_file = './template.php';
     }
+    $fallback_template = is_file($fallback_file) ? file_get_contents($fallback_file) : '';
+    $rendered = voucher_template_render_stored($fallback_template, $voucher_data);
+    echo $rendered['html'];
   }
 } ?>
 
