@@ -281,6 +281,8 @@ if (getID !== "login" && idto !== "disable") {
 //   >768px: kedua tombol memakai mekanisme lama (inline style width
 //     210px/0 di #sidenav + margin-left #main — dipetakan CSS di
 //     modern-override.css) sehingga sidebar desktop tetap bisa dilipat.
+//     Lipatan desktop juga ditandai class mp-nav-collapsed di <body>
+//     (dipakai CSS untuk menyembunyikan #brand — tanpa :has(), N6).
 // Tidak ada signature yang diubah: postpage/notify/sortTable/mpConfirm
 // tetap seperti sebelumnya.
 (function() {
@@ -340,6 +342,8 @@ if (getID !== "login" && idto !== "disable") {
       document.body.classList.add("mp-nav-open");
     } else {
       sidenav.style.width = "210px";
+      // Penanda class untuk CSS (ganti body:has(...) — N6): brand tampil lagi.
+      document.body.classList.remove("mp-nav-collapsed");
       if (main) {
         main.style.marginLeft = "210px";
       }
@@ -353,6 +357,8 @@ if (getID !== "login" && idto !== "disable") {
       document.body.classList.remove("mp-nav-open");
     } else {
       sidenav.style.width = "0";
+      // Penanda class untuk CSS (ganti body:has(...) — N6): brand disembunyikan.
+      document.body.classList.add("mp-nav-collapsed");
       if (main) {
         main.style.marginLeft = "0";
       }
@@ -399,6 +405,10 @@ if (getID !== "login" && idto !== "disable") {
   function mpOnBreakpoint() {
     if (mpIsMobile()) {
       document.body.classList.remove("mp-nav-open");
+      // Inline width desktop dibersihkan di bawah, jadi penanda lipatan
+      // desktop ikut dibersihkan (kalau tidak, di rentang 750-768px aturan
+      // sembunyi-brand desktop masih cocok dengan class ini).
+      document.body.classList.remove("mp-nav-collapsed");
       sidenav.style.width = "";
       if (main) {
         main.style.marginLeft = "";

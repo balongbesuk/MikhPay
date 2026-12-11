@@ -99,6 +99,35 @@ function mikhpay_post_login_url() {
   return './admin.php?id=sessions';
 }
 
+// Tulis data/login_rate_limit.json di bawah LOCK_EX (B-N1, v3.2.28).
+// Pola api.php: fopen 'c+' + flock() yang hasilnya dicek; tanpa lock, dua
+// gagal login bersamaan bisa saling menimpa hitungan. $mutate menerima
+// (&$data, $ip) dan mengubahnya di tempat; pengembalian = catatan IP itu
+// sesudah tulis, atau null bila berkas tidak bisa dibuka/dikunci (pemanggil
+// memakai fallback best-effort; login sendiri tidak dimatikan).
+function mikhpay_login_limit_update($file, $ip, $mutate) {
+  $fp = @fopen($file, 'c+');
+  if (!$fp) {
+    return null;
+  }
+  if (!flock($fp, LOCK_EX)) {
+    fclose($fp);
+    return null;
+  }
+  $size = @filesize($file);
+  $data = ($size > 0) ? json_decode(fread($fp, $size), true) : array();
+  if (!is_array($data)) $data = array();
+  $mutate($data, $ip);
+  ftruncate($fp, 0);
+  rewind($fp);
+  fwrite($fp, json_encode($data));
+  fflush($fp);
+  $record = isset($data[$ip]) ? $data[$ip] : null;
+  flock($fp, LOCK_UN);
+  fclose($fp);
+  return $record;
+}
+
 // PRG: Intercept save_settings POST before any HTML output
 // so accent color changes take effect immediately on redirect
 if ($id == 'pending-transactions' && isset($_POST['action']) && $_POST['action'] === 'save_settings' && isset($_SESSION['mikhmon'])) {
@@ -230,8 +259,11 @@ if ($id == "login" || substr($url, -1) == "p") {
           if (substr($passadm, 0, 4) === '$2y$' || substr($passadm, 0, 4) === '$2a$') {
             $password_valid = password_verify($pass, $passadm);
           } else {
-            // Legacy: password disimpan sebagai base64-encoded XOR ciphertext
-            $password_valid = ($pass == decrypt($passadm));
+            // Legacy: password disimpan sebagai base64-encoded XOR ciphertext.
+            // Perbandingan waktu-konstan (B-N1): hash_equals() bila kedua sisi
+            // string; decrypt() yang mengembalikan non-string tidak valid.
+            $legacy_pass = decrypt($passadm);
+            $password_valid = is_string($legacy_pass) && is_string($pass) && hash_equals($legacy_pass, $pass);
             
             // Auto-upgrade ke bcrypt jika login berhasil
             if ($password_valid) {
@@ -243,44 +275,39 @@ if ($id == "login" || substr($url, -1) == "p") {
         }
         
         if ($password_valid) {
-          // Clear login attempts on success
-          if (file_exists($loginLimitFile)) {
-              $loginData = json_decode(@file_get_contents($loginLimitFile), true);
-              if (is_array($loginData) && isset($loginData[$ipAddress])) {
-                  unset($loginData[$ipAddress]);
-                  @file_put_contents($loginLimitFile, json_encode($loginData));
-              }
-          }
+          // Clear login attempts on success (tulis terkunci, B-N1)
+          mikhpay_login_limit_update($loginLimitFile, $ipAddress, function (&$data, $ip) {
+              unset($data[$ip]);
+          });
           session_regenerate_id(true);
           $_SESSION["mikhmon"] = $user;
           $_SESSION['last_activity'] = time();
           echo "<script>window.location='" . mikhpay_post_login_url() . "'</script>";
         } else {
-          // Record/Increment login attempt on failure
-          $loginData = [];
-          if (file_exists($loginLimitFile)) {
-              $loginData = json_decode(@file_get_contents($loginLimitFile), true);
-          }
-          if (!is_array($loginData)) $loginData = [];
-          
-          if (isset($loginData[$ipAddress])) {
-              if ($loginData[$ipAddress]['reset_time'] > $now) {
-                  $loginData[$ipAddress]['count']++;
+          // Record/Increment login attempt on failure (tulis terkunci, B-N1).
+          // Hitungan diambil dari catatan sesudah tulis agar "sisa percobaan"
+          // cocok dengan berkas; bila berkas tidak bisa ditulis, pakai 1
+          // (upaya pertama) sebagai fallback best-effort.
+          $loginRecord = mikhpay_login_limit_update($loginLimitFile, $ipAddress, function (&$data, $ip) use ($now, $loginCooldownPeriod) {
+              if (isset($data[$ip])) {
+                  if (isset($data[$ip]['reset_time']) && $data[$ip]['reset_time'] > $now) {
+                      $data[$ip]['count'] = (isset($data[$ip]['count']) ? (int)$data[$ip]['count'] : 0) + 1;
+                  } else {
+                      $data[$ip] = [
+                          'count' => 1,
+                          'reset_time' => $now + $loginCooldownPeriod
+                      ];
+                  }
               } else {
-                  $loginData[$ipAddress] = [
+                  $data[$ip] = [
                       'count' => 1,
                       'reset_time' => $now + $loginCooldownPeriod
                   ];
               }
-          } else {
-              $loginData[$ipAddress] = [
-                  'count' => 1,
-                  'reset_time' => $now + $loginCooldownPeriod
-              ];
-          }
-          @file_put_contents($loginLimitFile, json_encode($loginData));
-          
-          $attemptsLeft = $loginMaxAttempts - $loginData[$ipAddress]['count'];
+          });
+          $loginCount = ($loginRecord && isset($loginRecord['count'])) ? (int)$loginRecord['count'] : 1;
+
+          $attemptsLeft = $loginMaxAttempts - $loginCount;
           if ($attemptsLeft > 0) {
               $error = '<div style="width: 100%; padding:5px 0px 5px 0px; border-radius:5px;" class="bg-danger"><i class="fa fa-ban"></i> Alert!<br>Invalid username or password. Sisa percobaan: ' . $attemptsLeft . ' kali.</div>';
           } else {

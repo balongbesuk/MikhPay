@@ -68,7 +68,13 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &
         echo json_encode(['status' => 'error', 'message' => 'Token CSRF tidak valid. Silakan muat ulang halaman.']);
         exit;
     }
-    
+
+    // Rate limit form kontak (H9): maks 5 pesan per IP per 10 menit.
+    if (!mikhpay_contact_rate_allow()) {
+        echo json_encode(['status' => 'error', 'message' => 'Terlalu banyak pesan dalam waktu singkat. Silakan tunggu beberapa menit sebelum mengirim lagi.']);
+        exit;
+    }
+
     $c_name = isset($_POST['c_name']) ? trim($_POST['c_name']) : '';
     $c_email = isset($_POST['c_email']) ? trim($_POST['c_email']) : '';
     $c_msg = isset($_POST['c_msg']) ? trim($_POST['c_msg']) : '';
@@ -607,6 +613,58 @@ function mikhpay_checkout_rate_allow($basePrice) {
     return $allowed;
 }
 
+// Batas frekuensi form kontak (H9, v3.2.28).
+// submit_contact punya CSRF tapi tanpa batas frekuensi: siapa pun bisa
+// membanjiri Telegram admin dengan pesan. Pola yang sama dengan batas
+// global checkout di atas (fopen 'c+' + flock() yang hasilnya dicek,
+// fail-open + log bila berkas/kunci gagal), tapi kuncinya per IP karena
+// yang dibatasi adalah pengirim, bukan harga. Angka: maks 5 pesan per IP
+// per 10 menit — jauh di atas pemakaian wajar (satu-dua pesan per kunjungan)
+// dan cukup rendah untuk membuat spam Telegram tidak berguna. Hanya
+// frekuensi yang dibatasi; isi dan validasi pesan tidak berubah.
+define('MIKHPAY_CONTACT_RATE_LIMIT', 5);
+define('MIKHPAY_CONTACT_RATE_WINDOW', 600);
+function mikhpay_contact_rate_allow() {
+    $file = __DIR__ . '/data/contact_rate_limit.json';
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
+    $now = time();
+    $fp = @fopen($file, 'c+');
+    if (!$fp) {
+        // Berkas tidak bisa dibuka: jangan matikan form kontak karena masalah
+        // berkas (pola api.php), tapi catat supaya ketahuan.
+        writeAppLog("CONTACT_RATE_LIMIT", "Tidak bisa membuka data/contact_rate_limit.json; batas form kontak dilewati terbuka.");
+        return true;
+    }
+    if (!flock($fp, LOCK_EX)) {
+        fclose($fp);
+        writeAppLog("CONTACT_RATE_LIMIT", "Gagal mengunci data/contact_rate_limit.json; batas form kontak dilewati terbuka.");
+        return true;
+    }
+    $size = @filesize($file);
+    $data = ($size > 0) ? json_decode(fread($fp, $size), true) : [];
+    if (!is_array($data)) $data = [];
+    // Buang stempel di luar jendela + kunci yang sudah kosong.
+    foreach ($data as $k => $stamps) {
+        if (!is_array($stamps)) { unset($data[$k]); continue; }
+        $data[$k] = array_values(array_filter($stamps, function ($t) use ($now) {
+            return ($now - (int)$t) < MIKHPAY_CONTACT_RATE_WINDOW;
+        }));
+        if (empty($data[$k])) unset($data[$k]);
+    }
+    $count = isset($data[$ip]) ? count($data[$ip]) : 0;
+    $allowed = $count < MIKHPAY_CONTACT_RATE_LIMIT;
+    if ($allowed) {
+        $data[$ip][] = $now;
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode($data));
+        fflush($fp);
+    }
+    flock($fp, LOCK_UN);
+    fclose($fp);
+    return $allowed;
+}
+
 // Proses Pembuatan Transaksi QRIS Snap
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy_profile'])) {
     // CSRF verification
@@ -868,9 +926,6 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 <a href="#syarat">Syarat & Ketentuan</a>
                 <a href="#kontak">Kontak</a>
             </nav>
-            <a href="<?= isset($_SESSION['mikhmon']) ? 'admin.php?id=sessions' : 'admin.php?id=login' ?>" class="btn-admin" title="Admin Portal" aria-label="Portal Admin">
-                <i class="fa fa-user-shield"></i>
-            </a>
         </div>
     </header>
 
@@ -926,17 +981,17 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
 
         <!-- Checkout Stepper Tracker -->
         <div class="checkout-stepper">
-            <div class="step <?= ($checkout_step === 1) ? 'active' : (($checkout_step > 1) ? 'completed' : '') ?>">
+            <div class="step <?= ($checkout_step === 1) ? 'active' : (($checkout_step > 1) ? 'completed' : '') ?>"<?= ($checkout_step === 1) ? ' aria-current="step"' : '' ?>>
                 <div class="step-num"><?= ($checkout_step > 1) ? '<i class="fa fa-check"></i>' : '1' ?></div>
                 <span class="step-label">Pilih Paket</span>
             </div>
             <div class="step-line"></div>
-            <div class="step <?= ($checkout_step === 2) ? 'active' : (($checkout_step > 2) ? 'completed' : '') ?>">
+            <div class="step <?= ($checkout_step === 2) ? 'active' : (($checkout_step > 2) ? 'completed' : '') ?>"<?= ($checkout_step === 2) ? ' aria-current="step"' : '' ?>>
                 <div class="step-num"><?= ($checkout_step > 2) ? '<i class="fa fa-check"></i>' : '2' ?></div>
                 <span class="step-label">Pembayaran</span>
             </div>
             <div class="step-line"></div>
-            <div class="step <?= ($checkout_step === 3) ? 'active' : '' ?>">
+            <div class="step <?= ($checkout_step === 3) ? 'active' : '' ?>"<?= ($checkout_step === 3) ? ' aria-current="step"' : '' ?>>
                 <div class="step-num">3</div>
                 <span class="step-label">Hubungkan</span>
             </div>
@@ -1403,9 +1458,9 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             <p>Harap luangkan waktu untuk membaca informasi kebijakan layanan kami secara transparan</p>
         </div>
 
-        <div class="tabs-header">
-            <button class="tab-btn active" onclick="switchTab('syarat-ketentuan', this)">Syarat & Ketentuan</button>
-            <button class="tab-btn" onclick="switchTab('kebijakan-pengembalian', this)">Pengembalian Dana</button>
+        <div class="tabs-header" role="tablist">
+            <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="syarat-ketentuan" onclick="switchTab('syarat-ketentuan', this)">Syarat & Ketentuan</button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="kebijakan-pengembalian" onclick="switchTab('kebijakan-pengembalian', this)">Pengembalian Dana</button>
         </div>
 
         <!-- Syarat & Ketentuan Content -->
@@ -1505,7 +1560,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                     </div>
                     <div class="form-group">
                         <label for="c_email">Alamat Email</label>
-                        <input type="email" id="c_email" name="c_email" required placeholder="name@example.com">
+                        <input type="email" id="c_email" name="c_email" placeholder="name@example.com">
                     </div>
                     <div class="form-group">
                         <label for="c_msg">Pesan / Keluhan</label>
@@ -1525,7 +1580,6 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 <a href="#paket">Beli Voucher</a>
                 <a href="#syarat">Syarat & Ketentuan</a>
                 <a href="#kontak">Hubungi Kami</a>
-                <a href="<?= isset($_SESSION['mikhmon']) ? 'admin.php?id=sessions' : 'admin.php?id=login' ?>">Admin Portal</a>
             </div>
             <p>&copy; <?= date("Y") ?> <?= htmlspecialchars($portal_title) ?> Hotspot. All Rights Reserved. Seluruh transaksi diproses dalam Rupiah (IDR).</p>
             <p style="font-size: 11px; color: var(--text-muted); padding-bottom: 60px;">Diintegrasikan dengan sistem billing otomatis MikhPay.</p>

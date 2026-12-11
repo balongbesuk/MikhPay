@@ -206,8 +206,10 @@ body {
         margin-left: 0 !important;
     }
 
-    /* Dynamically hide brand when sidenav is closed for navbar symmetry */
-    body:has(.sidenav[style*="width: 0"]) #brand {
+    /* Dynamically hide brand when sidenav is closed for navbar symmetry.
+       Class mp-nav-collapsed ditandai JS drawer (js/mikhmon.js) — tanpa
+       :has() supaya jalan di WebView lama (N6, v3.2.28). */
+    body.mp-nav-collapsed #brand {
         width: 0 !important;
         min-width: 0 !important;
         padding: 0 !important;
@@ -4758,8 +4760,8 @@ body.login-page input.login-input {
         padding: 0 14px !important;
     }
     /* Brand tetap terlihat bila sidebar sempat dilipat di desktop
-       (inline width:0 + body:has(...) menyembunyikannya). */
-    body:has(.sidenav[style*="width: 0"]) #brand {
+       (class mp-nav-collapsed menyembunyikannya di atas 750px). */
+    body.mp-nav-collapsed #brand {
         width: auto !important;
         min-width: 0 !important;
         padding: 0 14px !important;

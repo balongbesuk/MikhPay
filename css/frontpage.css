@@ -94,6 +94,7 @@ header.nav-header .wrapper {
     gap: 12px;
     font-size: 22px;
     font-weight: 800;
+    color: #0f172a;
     background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -156,6 +157,7 @@ section.hero h1 {
     line-height: 1.25;
     letter-spacing: -1px;
     margin-bottom: 20px;
+    color: #0f172a;
     background: linear-gradient(135deg, #0f172a 30%, #312e81 80%, #4f46e5 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -290,6 +292,7 @@ section.products {
     font-size: 36px;
     font-weight: 800;
     margin-bottom: 12px;
+    color: #0f172a;
     background: linear-gradient(135deg, #0f172a 50%, #4338ca 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;

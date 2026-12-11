@@ -118,12 +118,17 @@ function handleCheckoutSubmit(form) {
 
 // Tab switching logic for compliance policies
 function switchTab(tabId, btnEl) {
-    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+        // Jaga aria-selected tetap benar setelah tab berpindah (N3).
+        btn.setAttribute('aria-selected', 'false');
+    });
     document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-    
+
     var activeBtn = btnEl || (typeof event !== 'undefined' && event ? (event.currentTarget || event.target) : null);
     if (activeBtn && activeBtn.classList) {
         activeBtn.classList.add('active');
+        activeBtn.setAttribute('aria-selected', 'true');
     }
     var panel = document.getElementById(tabId);
     if (panel) {

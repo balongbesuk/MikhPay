@@ -2,6 +2,19 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.28] - 2026-12-11
+
+### Diperbaiki (Item nice + rate limit form kontak)
+- **Rate limit login ditulis terkunci + password legacy waktu-konstan (B-N1, `admin.php`)**: baca-tulis `data/login_rate_limit.json` kini lewat helper baru `mikhpay_login_limit_update()` — `fopen 'c+'` + `flock()` yang hasilnya dicek (pola `api.php`); dua gagal login bersamaan tidak lagi saling menimpa hitungan, dan "sisa percobaan" diambil dari catatan sesudah tulis. Perbandingan password legacy `==` diganti `hash_equals()` bila kedua sisi string. Alur login/bcrypt tidak berubah.
+- **Tautan "Admin Portal" dihapus dari portal publik (N1, `frontpage.php`)**: ikon perisai di header dan teks di footer dihapus; admin sudah tahu URL-nya.
+- **Form kontak tidak lagi mewajibkan email (N2, `frontpage.php`)**: `required` dihapus dari `#c_email`; yang wajib hanya nama + pesan. Validasi server sudah memang hanya mewajibkan nama + pesan (email kosong terkirim sebagai "-"), jadi tidak ada perubahan server di sini.
+- **Atribut ARIA pada tab kebijakan dan stepper (N3, `frontpage.php`, `js/frontpage.js`)**: `role="tablist"`/`role="tab"`/`aria-selected`/`aria-controls` pada tab kebijakan, `aria-current="step"` pada langkah stepper yang aktif; `switchTab()` kini menjaga `aria-selected` tetap benar setelah tab berpindah. Hanya atribut; tampilan dan perilaku tidak berubah.
+- **Warna fallback teks gradien (N4, `css/frontpage.css`)**: `color: #0f172a;` ditambahkan sebelum properti gradien di `.logo`, `section.hero h1`, dan `.section-header h2`. CSS saja.
+- **Drawer HP tanpa `body:has(...)` (N6, `css/modern-override.css`, `js/mikhmon.js`)**: kedua aturan `body:has(.sidenav[style*="width: 0"]) #brand` diganti `body.mp-nav-collapsed #brand`; class `mp-nav-collapsed` ditandai JS drawer yang sama (tambah saat lipat desktop, hapus saat buka, dibersihkan saat pindah ke breakpoint HP). Perilaku drawer tidak berubah; kini jalan di WebView lama tanpa dukungan `:has()`.
+- **Rate limit form kontak (H9, `frontpage.php`)**: `submit_contact` kini dibatasi maks 5 pesan per IP per 10 menit lewat fungsi baru `mikhpay_contact_rate_allow()` di `data/contact_rate_limit.json` (pola `fopen 'c+'` + `flock()` yang hasilnya dicek seperti batas checkout v3.2.27; gagal buka/kunci → fail-open + log `CONTACT_RATE_LIMIT`). Hanya frekuensi yang dibatasi; isi dan validasi pesan tidak berubah.
+- **Ditunda: H6 token QRIS, H7 MAC, S1 eval — butuh keputusan kontrak, lihat rencana migrasi.**
+- **B-N2 ditunda (investigasi)**: `process/gopay_sync.php` dan `process/cron_qris.php` TIDAK dibatasi ke CLI — README mendokumentasikan Web Cron (`curl .../process/gopay_sync.php?api_key=...`) sebagai cara pasang yang didukung, jadi pembatasan CLI bisa mematikan cron pengguna yang memakai trigger URL.
+
 ### [MikhPay v3.2.27] - 2026-12-11
 
 ### Diperbaiki (Sisa temuan sebaiknya review keamanan + UI/UX putaran 2)
