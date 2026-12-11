@@ -57,12 +57,14 @@ android {
             // K-02: TIDAK ADA fallback ke debug signing. Bila keystore/password tidak
             // tersedia, build release HARUS GAGAL — APK release ter-sign debug key
             // (password publik "android") bisa dipalsukan sebagai update resmi.
-            def ksFile = signingConfigs.release.storeFile
-            if (ksFile == null || !ksFile.exists()) {
-                throw new GradleException("Build release gagal: keystore tidak ditemukan di '${ksFile}'. Set MIKHPAY_KEYSTORE_FILE atau letakkan keystore di ../mikhpay.jks. Build release TIDAK BOLEH memakai debug key.")
-            }
-            if (signingConfigs.release.storePassword.isEmpty() || signingConfigs.release.keyPassword.isEmpty()) {
-                throw new GradleException("Build release gagal: password keystore/key kosong. Set MIKHPAY_KEYSTORE_PASSWORD dan MIKHPAY_KEY_PASSWORD. Build release TIDAK BOLEH memakai debug key.")
+            if (gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") || it.toLowerCase() == "build" }) {
+                def ksFile = signingConfigs.release.storeFile
+                if (ksFile == null || !ksFile.exists()) {
+                    throw new GradleException("Build release gagal: keystore tidak ditemukan di '${ksFile}'. Set MIKHPAY_KEYSTORE_FILE atau letakkan keystore di ../mikhpay.jks. Build release TIDAK BOLEH memakai debug key.")
+                }
+                if (signingConfigs.release.storePassword.isEmpty() || signingConfigs.release.keyPassword.isEmpty()) {
+                    throw new GradleException("Build release gagal: password keystore/key kosong. Set MIKHPAY_KEYSTORE_PASSWORD dan MIKHPAY_KEY_PASSWORD. Build release TIDAK BOLEH memakai debug key.")
+                }
             }
             signingConfig = signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

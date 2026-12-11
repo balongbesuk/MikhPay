@@ -133,7 +133,7 @@ class MikhPayListenerService : NotificationListenerService() {
             saveLog("DITOLAK", packageName, "-", "Ditolak: notifikasi masih berjalan (ongoing) — bukan pembayaran selesai.")
             return
         }
-        if (sbn.notification.isGroupSummary) {
+        if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) {
             Log.i(TAG, "Notifikasi dari $packageName ditolak: ringkasan grup.")
             saveLog("DITOLAK", packageName, "-", "Ditolak: ringkasan grup — bukan notifikasi pembayaran tunggal.")
             return

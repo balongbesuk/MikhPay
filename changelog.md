@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.34] - 2026-12-11
+
+### Diperbaiki (build APK Android `assembleDebug`)
+- **Filter ringkasan grup notifikasi (`android-app/app/src/main/java/com/mikhpay/forwarder/MikhPayListenerService.kt`)**: mengganti `sbn.notification.isGroupSummary` (yang gagal kompilasi `Unresolved reference` di Android SDK 34) menjadi pengecekan bitmask standar `sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0`.
+- **Guard keystore release di Gradle (`android-app/app/build.gradle`)**: membatasi validasi keystore/password signing agar hanya dieksekusi saat task `release` atau `build` dijalankan, sehingga `assembleDebug` dapat dikompilasi tanpa memicu error konfigurasi release.
+
 ### [MikhPay v3.2.33] - 2026-12-11
 
 ### Diperbaiki (tabel Users + form Edit User di HP, dari review live ilham)
