@@ -6374,3 +6374,121 @@ td.mp-empty { padding: 28px 16px !important; }
     /* Quick Print kartu HP */
     .quick.mp-quick-card { margin: 0 0 10px 0 !important; }
 }
+
+/* ─── v3.2.42: form HP tidak keluar layar + tombol di bawah judul ───
+   Sebab form Add/Generate User masih keluar layar sesudah v3.2.41:
+   kedua halaman itu membawa blok <style> sendiri di badan halaman
+   (.gen-col-left{min-width:400px !important} dst.) yang dimuat
+   SESUDAH css/modern-override.css (di <head>). Spesifisitasnya sama
+   (satu kelas) dan sama-sama !important, jadi aturan inline halaman
+   menang cascade atas override mobile v3.2.41 — kolom form tetap
+   400px di viewport 390px, kartu + input terpotong di tepi kanan.
+   Perbaikan akarnya dua lapis:
+   1. min-width kolom inline dibatasi min(400px,100%)/min(250px,100%)
+      di hotspot/adduser.php + hotspot/generateuser.php.
+   2. Aturan mobile di bawah memakai awalan #main (spesifisitas ID)
+      sehingga selalu menang atas <style> inline satu kelas halaman
+      mana pun, dan mengunci SEMUA kontrol form admin di dalam
+      kartunya: kontainer min-width:0, grid form satu kolom
+      minmax(0,1fr), input/select/textarea max-width:100% +
+      box-sizing:border-box, wrapper gabungan (password/data-limit/
+      input-group) anaknya boleh menyusut (min-width:0). Berlaku
+      untuk semua halaman form di dalam #main: Add/Generate/Edit
+      User, Add/Edit Profile, Settings, Sessions, Template Editor,
+      form Billing, Quick Print, filter daftar. Desktop (>768px)
+      tidak tersentuh. Tabel daftar TIDAK diubah: tetap memanjang
+      scroll horizontal di .mp-table-wrap. */
+@media (max-width: 768px) {
+    /* Kolom layout form: selebar layar, tidak pernah lebih */
+    #main .gen-row-flex, #main .editor-row-flex,
+    #main .settings-row-flex, #main .about-row-flex {
+        flex-wrap: wrap !important; width: 100% !important;
+        max-width: 100% !important; min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+    #main .gen-col-left, #main .gen-col-right,
+    #main .editor-col-left, #main .editor-col-right,
+    #main .settings-col-flex, #main .about-col-flex {
+        flex: 1 1 100% !important; width: 100% !important;
+        min-width: 0 !important; max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Kartu + form + badan kartu tidak melebihi kontainer */
+    #main .card, #main .mp-card, #main form,
+    #main .card-body, #main .mp-card-body {
+        max-width: 100% !important; min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Grid form satu kolom yang boleh menyusut (minmax(0,1fr)
+       mematikan min-content yang memaksa grid lebih lebar) */
+    #main .form-row-grid, #main .mp-form-row {
+        grid-template-columns: minmax(0, 1fr) !important;
+        width: 100% !important; max-width: 100% !important;
+        min-width: 0 !important; box-sizing: border-box !important;
+    }
+    #main .form-row-grid > *, #main .mp-form-row > *,
+    #main .form-field-group {
+        min-width: 0 !important; max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Semua kontrol form muat di dalam kartunya */
+    #main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    #main select, #main textarea,
+    #main .form-control, #main .mp-input, #main .filter-control-modern {
+        max-width: 100% !important; min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+    #main .form-field-group input:not([type="checkbox"]):not([type="radio"]),
+    #main .form-field-group select, #main .form-field-group textarea {
+        width: 100% !important;
+    }
+
+    /* Wrapper gabungan: anak boleh menyusut, tidak mendorong keluar */
+    #main .modern-password-wrapper, #main .modern-data-limit-wrapper,
+    #main .modern-input-group, #main .modern-input-group-wrapper,
+    #main .input-group {
+        width: 100% !important; max-width: 100% !important;
+        min-width: 0 !important; box-sizing: border-box !important;
+    }
+    #main .modern-password-wrapper input,
+    #main .modern-data-limit-wrapper input,
+    #main .modern-input-group input, #main .modern-input-group select,
+    #main .modern-input-group-wrapper input,
+    #main .modern-input-group-wrapper select,
+    #main .input-group > * {
+        min-width: 0 !important; max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    #main .modern-data-limit-wrapper input { flex: 1 1 auto !important; }
+    #main .modern-data-limit-wrapper select.data-unit-select {
+        flex: 0 0 80px !important; width: 80px !important;
+    }
+
+    /* Kepala halaman daftar: judul satu baris sendiri, tombol aksi
+       di BAWAH judul (permintaan ilham untuk Users; pola sama untuk
+       .header-actions-wrapper di mana pun). Aturan grid 2 kolom
+       v3.2.41 pada wrapper kepala Users dibatalkan di sini karena
+       wrapper itu berisi judul + tombol, bukan tombol saja. */
+    #main .header-actions-wrapper {
+        display: flex !important; flex-direction: column !important;
+        align-items: stretch !important; gap: 12px !important;
+        width: 100% !important; min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+    #main .header-actions-wrapper > h3 {
+        width: 100% !important; margin: 0 !important;
+    }
+    #main .header-actions-wrapper .gen-actions-wrapper {
+        display: grid !important; grid-template-columns: 1fr 1fr !important;
+        gap: 8px !important; width: 100% !important; min-width: 0 !important;
+    }
+    #main .header-actions-wrapper .gen-actions-wrapper > a,
+    #main .header-actions-wrapper .gen-actions-wrapper > button {
+        width: 100% !important; margin: 0 !important; min-height: 44px !important;
+        display: inline-flex !important; align-items: center !important;
+        justify-content: center !important; box-sizing: border-box !important;
+    }
+}

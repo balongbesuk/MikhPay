@@ -277,12 +277,12 @@ if (!isset($_SESSION["mikhmon"])) {
 }
 .gen-col-left {
     flex: 1 1 calc(66.666% - 12px) !important;
-    min-width: 400px !important;
+    min-width: min(400px, 100%) !important;
     box-sizing: border-box !important;
 }
 .gen-col-right {
     flex: 1 1 calc(33.333% - 12px) !important;
-    min-width: 250px !important;
+    min-width: min(250px, 100%) !important;
     box-sizing: border-box !important;
 }
 

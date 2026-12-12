@@ -2,6 +2,15 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.42] - 2026-12-12
+
+### Diperbaiki (form HP tidak keluar layar + tombol aksi di bawah judul halaman)
+- **Sebab form Add/Generate User masih keluar layar sesudah v3.2.41**: kedua halaman membawa blok `<style>` sendiri di badan halaman (`.gen-col-left{min-width:400px !important}`) yang dimuat SESUDAH `css/modern-override.css` di `<head>`. Spesifisitasnya sama (satu kelas) dan sama-sama `!important`, jadi aturan inline halaman menang cascade atas override mobile v3.2.41 — kolom form tetap 400px di viewport HP ~390px sehingga kartu dan input/select terpotong di tepi kanan (panah dropdown tidak terlihat).
+- **Perbaikan akar dua lapis**: (1) `min-width` kolom inline di `hotspot/adduser.php` + `hotspot/generateuser.php` dibatasi `min(400px,100%)`/`min(250px,100%)` sehingga kolom tidak pernah lebih lebar dari kontainernya (desktop tidak berubah); (2) blok mobile baru di akhir `css/modern-override.css` memakai awalan `#main` (spesifisitas ID) sehingga selalu menang atas `<style>` inline satu kelas halaman mana pun, dan mengunci semua kontrol form admin di dalam kartunya di HP (≤768px): kolom layout form (gen/editor/settings/about) selebar layar `min-width:0`, kartu/form/badan kartu `max-width:100%`, grid form satu kolom `minmax(0,1fr)` (mematikan min-content grid), semua input/select/textarea `max-width:100% + min-width:0 + box-sizing:border-box` (di dalam `.form-field-group` selebar penuh), dan wrapper gabungan password/data-limit/input-group anaknya boleh menyusut. Berlaku menyeluruh untuk halaman form di dalam `#main` (Add/Generate/Edit User, Add/Edit Profile, Settings, Sessions, Template Editor, form Billing, Quick Print, filter daftar), bukan tambal per halaman. Tabel daftar tidak diubah: tetap memanjang scroll horizontal di `.mp-table-wrap`, kolom pertama tidak sticky.
+- **Tombol Users di bawah judul (HP)**: aturan grid 2 kolom v3.2.41 ternyata diterapkan ke `.header-actions-wrapper` yang berisi judul + tombol, sehingga tombol Add/Generate/Script/CSV tampil di samping judul "Users". Kini di HP judul satu baris sendiri dan tombol-tombolnya grid 2 kolom ringkas di bawah judul; pola kepala yang sama berlaku untuk `.header-actions-wrapper` di mana pun. Desktop tetap sejajar seperti sebelumnya.
+- **Fungsi tidak berubah**: rute, action, nama field, ID/onclick/kontrak JS, dan data tidak disentuh; perubahan hanya CSS bersama + dua baris `min-width` inline.
+- **Belum teruji live**: `php -l` TIDAK dijalankan di VM pembuat (PHP tidak tersedia — wajib saat deploy di VPS untuk `hotspot/adduser.php` dan `hotspot/generateuser.php`); TIDAK ada payload uji dan ronde ini TIDAK deploy. Perlu tes ilham di HP: Add User + Generate User field muat di dalam kartu (tepi kanan + panah dropdown terlihat, tidak ada geser horizontal), halaman form lain (Edit User, Add/Edit Profile, Settings, Template Editor, Billing) sama muatnya, dan Users judul di atas tombol Add/Generate/Script/CSV grid di bawahnya.
+
 ### [MikhPay v3.2.41] - 2026-12-12
 
 ### Diperbaiki (pembenahan mobile + konsistensi UI/UX seluruh halaman admin)
