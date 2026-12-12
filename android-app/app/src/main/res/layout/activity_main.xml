@@ -175,6 +175,7 @@
 
                     <!-- Kartu token GoPay + pembayaran terakhir -->
                     <LinearLayout
+                        android:id="@+id/beranda_token_card"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
@@ -870,6 +871,7 @@
                         android:text="@string/gobiz_tab_title" />
 
                     <LinearLayout
+                        android:id="@+id/gobiz_token_card"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"

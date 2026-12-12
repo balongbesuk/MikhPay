@@ -76,6 +76,36 @@ class MikhPayListenerService : NotificationListenerService() {
         // Migrasi kredensial ke penyimpanan terenkripsi (K-01); idempotent.
         SecurePrefs.migrateIfNeeded(this)
 
+        // Extract Notification Content — judul, teks pendek, dan teks
+        // expanded (BIG_TEXT/TEXT_LINES): nominal kadang hanya ada di teks
+        // expanded, jadi ketiganya dibaca sebelum menyerah.
+        val extras = sbn.notification.extras
+        val title = extras.getString(Notification.EXTRA_TITLE, "") ?: ""
+        val text = extras.getCharSequence(Notification.EXTRA_TEXT, "")?.toString() ?: ""
+        val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT, "")?.toString() ?: ""
+        val textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.joinToString(" ") { it.toString() } ?: ""
+        val body = listOf(text, bigText, textLines)
+            .filter { it.isNotBlank() }
+            .distinct()
+            .joinToString(" ")
+        val timestamp = sbn.postTime / 1000
+
+        // Notifikasi aplikasi SENDIRI (token GoPay mati/perlu di-refresh,
+        // ringkasan grupnya, dll.) BUKAN pembayaran — abaikan diam-diam
+        // tanpa catatan Riwayat. Satu-satunya pengecualian: simulasi
+        // bertanda [SIMULASI], dicatat lokal dan TIDAK diteruskan (K1).
+        if (packageName.equals(this.packageName, ignoreCase = true)) {
+            if (title.contains("[SIMULASI]") || body.contains("[SIMULASI]")) {
+                val customRegexStr = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
+                    .getString("custom_regex", "") ?: ""
+                val simAmount = extractAmountWithTimeout(title, body, customRegexStr) ?: "-"
+                Log.i(TAG, "Notifikasi simulasi diterima — tidak diteruskan ke webhook.")
+                saveLog("SIMULASI", packageName, simAmount, "Simulasi — bukan pembayaran nyata, tidak diteruskan ke server.")
+            }
+            return
+        }
+
         // Load Settings
         val sharedPref = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
         val webhookUrl = sharedPref.getString("webhook_url", "") ?: ""
@@ -101,28 +131,11 @@ class MikhPayListenerService : NotificationListenerService() {
         // Listener masih hidup: catat aktivitas (K3).
         LastActive.record(this)
 
-        // Extract Notification Content
-        val extras = sbn.notification.extras
-        val title = extras.getString(Notification.EXTRA_TITLE, "") ?: ""
-        val text = extras.getCharSequence(Notification.EXTRA_TEXT, "")?.toString() ?: ""
-        val timestamp = sbn.postTime / 1000
-
-        // K1: notifikasi simulasi dari paket sendiri yang bertanda [SIMULASI] TIDAK
-        // diteruskan ke webhook — hanya dicatat di log lokal sebagai SIMULASI.
-        if (packageName.equals(this.packageName, ignoreCase = true) &&
-            (title.contains("[SIMULASI]") || text.contains("[SIMULASI]"))
-        ) {
-            val simAmount = extractAmountWithTimeout(title, text, customRegexStr) ?: "-"
-            Log.i(TAG, "Notifikasi simulasi diterima — tidak diteruskan ke webhook.")
-            saveLog("SIMULASI", packageName, simAmount, "Simulasi — bukan pembayaran nyata, tidak diteruskan ke server.")
-            return
-        }
-
         // H-02: filter arah dana KONSERVATIF — hanya tolak bila jelas-jelas BUKAN
         // uang masuk. Notifikasi yang meragukan TIDAK PERNAH diblokir: lebih baik
         // satu pembayaran masuk diteruskan lalu server yang mencocokkan nominal
         // dengan order pending, daripada pembayaran nyata hilang karena filter.
-        val outgoingKeyword = findOutgoingKeyword(title, text)
+        val outgoingKeyword = findOutgoingKeyword(title, body)
         if (outgoingKeyword != null) {
             Log.i(TAG, "Notifikasi dari $packageName ditolak filter arah dana (kata kunci: $outgoingKeyword).")
             saveLog("DITOLAK", packageName, "-", "Ditolak: terindikasi uang keluar (kata kunci: \"$outgoingKeyword\") — bukan pembayaran masuk.")
@@ -143,10 +156,10 @@ class MikhPayListenerService : NotificationListenerService() {
         Log.d(TAG, "Memproses notifikasi dari $packageName.")
 
         // Parse Amount using Regular Expressions (H-07: di thread background + timeout)
-        val amount = extractAmountWithTimeout(title, text, customRegexStr)
+        val amount = extractAmountWithTimeout(title, body, customRegexStr)
         if (amount == null) {
             Log.w(TAG, "Gagal membaca nominal dari notifikasi $packageName.")
-            saveLog("FAILED", packageName, "-", "Gagal membaca nominal dari notifikasi.")
+            saveLog("NOMINAL_TAK_TERBACA", packageName, "-", "Gagal membaca nominal dari notifikasi.")
             return
         }
 
@@ -186,7 +199,7 @@ class MikhPayListenerService : NotificationListenerService() {
      * menggantung service — bila timeout, lewati notifikasi ini.
      */
     private fun extractAmountWithTimeout(title: String, body: String, customRegexStr: String): String? {
-        val future = parseExecutor.submit<String?> { extractAmount(title, body, customRegexStr) }
+        val future = parseExecutor.submit<String?> { AmountParser.extract(title, body, customRegexStr) }
         return try {
             future.get(2, TimeUnit.SECONDS)
         } catch (e: TimeoutException) {
@@ -196,56 +209,6 @@ class MikhPayListenerService : NotificationListenerService() {
         } catch (_: Exception) {
             null
         }
-    }
-
-    /**
-     * Extracts numerical payment amount from notification text.
-     * Supports formats like: Rp 10.045, Rp. 10.045, IDR 10,045, or raw 10.045 / 10045
-     *
-     * H-07: (1) teks dipotong maks. 500 karakter sebelum regex apa pun;
-     * (2) Regex 2 (angka tanpa prefix Rp/IDR) HANYA jalan bila teks mengandung
-     * konteks "uang masuk" (masuk/terima/credit/received) — nomor referensi,
-     * nomor HP, atau kode OTP tanpa konteks itu tidak lagi ter-parse sebagai
-     * nominal. Regex 1 (prefix Rp/IDR eksplisit) tidak butuh konteks tambahan
-     * karena prefix itu sendiri sudah konteks uang.
-     */
-    private fun extractAmount(title: String, body: String, customRegexStr: String): String? {
-        val fullText = "$title $body".take(MAX_TEXT_LENGTH)
-
-        // Regex 0: Try custom regex first if configured by user
-        if (customRegexStr.isNotEmpty()) {
-            try {
-                val customRegex = Regex(customRegexStr, RegexOption.IGNORE_CASE)
-                val match = customRegex.find(fullText)
-                if (match != null) {
-                    val matchedVal = if (match.groupValues.size > 1) match.groupValues[1] else match.value
-                    return matchedVal.replace(".", "").replace(",", "").trim()
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Invalid custom Regex: ${e.message}")
-            }
-        }
-
-        // Regex 1: Matches Rp/IDR prefix (e.g. Rp 10.045 or Rp. 10.045 or IDR 10,000)
-        val rpRegex = Regex("""(?:Rp\.?|IDR)\s*([0-9]{1,3}(?:\.[0-9]{3})+|[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)""", RegexOption.IGNORE_CASE)
-        var match = rpRegex.find(fullText)
-        if (match != null) {
-            return match.groupValues[1].replace(".", "").replace(",", "").trim()
-        }
-
-        // Regex 2: hanya bila ada konteks "uang masuk" — tanpa konteks, angka
-        // 4-8 digit (nomor referensi / HP / OTP) TIDAK dianggap nominal.
-        val lowerText = fullText.lowercase()
-        if (!INCOMING_CONTEXT_KEYWORDS.any { lowerText.contains(it) }) {
-            return null
-        }
-        val digitRegex = Regex("""\b([0-9]{1,3}(?:\.[0-9]{3})+|[0-9]{1,3}(?:,[0-9]{3})+)\b""")
-        match = digitRegex.find(fullText)
-        if (match != null) {
-            return match.groupValues[1].replace(".", "").replace(",", "").trim()
-        }
-
-        return null
     }
 
     private fun forwardWebhook(
@@ -262,7 +225,7 @@ class MikhPayListenerService : NotificationListenerService() {
         // http privat (IP lokal) dan https lolos; URL tidak valid juga ditolak.
         if (!UrlPolicy.isAllowed(url)) {
             Log.w(TAG, "Webhook ditolak: URL memakai http:// ke host publik — kredensial tidak dikirim tanpa enkripsi.")
-            saveLog("FAILED", sender, amount, "Ditolak: Webhook URL memakai http:// ke server publik. Pakai https:// atau IP lokal (192.168.x.x).", eventId)
+            saveLog("URL_DITOLAK", sender, amount, "Ditolak: Webhook URL memakai http:// ke server publik. Pakai https:// atau IP lokal (192.168.x.x).", eventId)
             return
         }
 
@@ -310,7 +273,7 @@ class MikhPayListenerService : NotificationListenerService() {
                 } else if (code in 500..599) {
                     Log.e(TAG, "Server error HTTP $code ($sender, Rp $amount) — masuk antrean.")
                     WebhookQueue.enqueue(this@MikhPayListenerService, url, amount, sender, timestamp, eventId)
-                    saveLog("FAILED", sender, amount, "Server error (HTTP $code) — masuk antrean, dikirim ulang otomatis.", eventId, respBody.take(MAX_DETAIL_LENGTH))
+                    saveLog("SERVER_ERROR", sender, amount, "Server error (HTTP $code) — masuk antrean, dikirim ulang otomatis.", eventId, respBody.take(MAX_DETAIL_LENGTH))
                     retryHandler.removeCallbacks(retryRunnable)
                     retryHandler.postDelayed(retryRunnable, 30_000L)
                 } else {
@@ -363,9 +326,6 @@ class MikhPayListenerService : NotificationListenerService() {
     }
 
     companion object {
-        /** H-07: maks. panjang teks notifikasi yang diproses regex. */
-        private const val MAX_TEXT_LENGTH = 500
-
         /** H-04/H-06: maks. panjang detail respons server yang disimpan di log lokal. */
         private const val MAX_DETAIL_LENGTH = 300
 
@@ -387,12 +347,5 @@ class MikhPayListenerService : NotificationListenerService() {
             "ditarik"
         )
 
-        /** H-07: konteks "uang masuk" yang wajib ada sebelum Regex 2 jalan. */
-        private val INCOMING_CONTEXT_KEYWORDS = listOf(
-            "masuk",
-            "terima",
-            "credit",
-            "received"
-        )
     }
 }

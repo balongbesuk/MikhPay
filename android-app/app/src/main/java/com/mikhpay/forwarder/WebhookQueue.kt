@@ -110,6 +110,9 @@ object WebhookQueue {
         if (kept.size != entries.size) {
             Log.i(TAG, "Membuang ${entries.size - kept.size} entri antrean kedaluwarsa (> 24 jam).")
             save(appContext, kept)
+            for (expired in entries.filter { now - it.enqueuedAt > MAX_AGE_MS }) {
+                appendLog(appContext, "ANTREAN_KEDALUWARSA", expired.sender, expired.amount, "Antrean kedaluwarsa (> 24 jam) — entri dibuang tanpa terkirim.", expired.eventId, null)
+            }
         }
         for (entry in kept) {
             if (entry.nextRetryAt > now) continue
@@ -121,7 +124,7 @@ object WebhookQueue {
         if (!UrlPolicy.isAllowed(entry.url)) {
             // URL tidak lagi diizinkan (mis. diubah ke http publik) — buang entri.
             remove(context, entry.eventId)
-            appendLog(context, "ERROR", entry.sender, entry.amount, "Ditolak: Webhook URL tidak lagi diizinkan — entri antrean dibuang.", entry.eventId, null)
+            appendLog(context, "URL_DITOLAK", entry.sender, entry.amount, "Ditolak: Webhook URL tidak lagi diizinkan — entri antrean dibuang.", entry.eventId, null)
             return
         }
         val json = JSONObject()
@@ -170,7 +173,7 @@ object WebhookQueue {
         if (now - entry.enqueuedAt > MAX_AGE_MS) {
             entries.removeAt(idx)
             save(context, entries)
-            appendLog(context, "FAILED", entry.sender, entry.amount, "Gagal terkirim setelah 24 jam percobaan ulang — entri dibuang.", entry.eventId, null)
+            appendLog(context, "ANTREAN_KEDALUWARSA", entry.sender, entry.amount, "Gagal terkirim setelah 24 jam percobaan ulang — entri dibuang.", entry.eventId, null)
             return
         }
         val attempts = entry.attempts + 1

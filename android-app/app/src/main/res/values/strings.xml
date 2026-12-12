@@ -63,6 +63,10 @@
     <string name="log_status_rejected">Ditolak server</string>
     <string name="log_status_sim">Simulasi</string>
     <string name="log_status_blocked">Ditolak</string>
+    <string name="log_status_amount_unread">Nominal tak terbaca</string>
+    <string name="log_status_url_blocked">URL ditolak</string>
+    <string name="log_status_server_error">Server error</string>
+    <string name="log_status_queue_expired">Antrean kedaluwarsa</string>
     <string name="log_retry">Kirim Ulang</string>
     <string name="log_copy">Salin</string>
     <string name="log_show_detail">Lihat detail</string>

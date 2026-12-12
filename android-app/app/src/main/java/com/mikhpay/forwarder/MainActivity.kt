@@ -69,6 +69,10 @@ class MainActivity : AppCompatActivity() {
     // Rombak tampilan empat tab + wizard: keadaan ringkasan Beranda.
     private var gopayActive = false
     private var gopayChecked = false
+
+    /** Keadaan token untuk border kartu: aktif / kedaluwarsa-mati / belum terhubung. */
+    private enum class TokenCardState { ACTIVE, EXPIRED, NOT_CONNECTED }
+    private var tokenCardState = TokenCardState.NOT_CONNECTED
     private var wizardStep = 1
     private var currentTabId = R.id.tab_beranda
 
@@ -648,39 +652,35 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** H2: uji pola regex pada contoh teks — tampilkan nominal yang terbaca (atau alasannya). */
+    /**
+     * H2: uji pola pada contoh teks memakai AmountParser yang SAMA dengan
+     * listener — pola kosong berarti pola bawaan yang diuji, pola kustom
+     * diuji sebagai langkah pertama persis seperti notifikasi nyata.
+     */
     private fun testRegex() {
         val pattern = inputCustomRegex.text.toString().trim()
         val sample = "Uang masuk Rp 25.045 dari Pelanggan Sukses"
-        if (pattern.isEmpty()) {
-            Toast.makeText(this, getString(R.string.regex_test_empty), Toast.LENGTH_SHORT).show()
-            return
-        }
-        try {
-            val regex = Regex(pattern, RegexOption.IGNORE_CASE)
-            val match = regex.find(sample.take(500))
-            if (match != null) {
-                val value = if (match.groupValues.size > 1) match.groupValues[1] else match.value
-                val nominal = value.replace(".", "").replace(",", "").trim()
+        if (pattern.isNotEmpty()) {
+            try {
+                Regex(pattern, RegexOption.IGNORE_CASE)
+            } catch (e: Exception) {
                 AlertDialog.Builder(this)
                     .setTitle(getString(R.string.regex_test_title))
-                    .setMessage(getString(R.string.regex_test_match, sample, nominal))
+                    .setMessage(getString(R.string.regex_test_invalid, e.message ?: ""))
                     .setPositiveButton("OK", null)
                     .show()
-            } else {
-                AlertDialog.Builder(this)
-                    .setTitle(getString(R.string.regex_test_title))
-                    .setMessage(getString(R.string.regex_test_no_match, sample))
-                    .setPositiveButton("OK", null)
-                    .show()
+                return
             }
-        } catch (e: Exception) {
-            AlertDialog.Builder(this)
-                .setTitle(getString(R.string.regex_test_title))
-                .setMessage(getString(R.string.regex_test_invalid, e.message ?: ""))
-                .setPositiveButton("OK", null)
-                .show()
         }
+        val nominal = AmountParser.extract("", sample, pattern)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.regex_test_title))
+            .setMessage(
+                if (nominal != null) getString(R.string.regex_test_match, sample, nominal)
+                else getString(R.string.regex_test_no_match, sample)
+            )
+            .setPositiveButton("OK", null)
+            .show()
     }
 
     private fun populateLogs() {
@@ -852,7 +852,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                val canRetry = (status == "FAILED" || status == "ERROR") && eventId.isNotEmpty()
+                val canRetry = (status == "FAILED" || status == "ERROR" || status == "SERVER_ERROR") && eventId.isNotEmpty()
                 if (canRetry) {
                     actions.addView(actionView(getString(R.string.log_retry)) {
                         // H4 + H-03: kirim ulang memakai antrean (event_id sama → tidak dobel voucher).
@@ -915,7 +915,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** H4: status mentah (SUCCESS/FAILED/ERROR/SIMULASI/DITOLAK) → bahasa Indonesia. */
+    /** H4: status mentah → label Indonesia sesuai SEBABNYA, bukan satu label untuk semua gagal. */
     private fun mapStatusLabel(status: String): String {
         return when (status) {
             "SUCCESS" -> getString(R.string.log_status_sent)
@@ -923,6 +923,10 @@ class MainActivity : AppCompatActivity() {
             "ERROR" -> getString(R.string.log_status_rejected)
             "SIMULASI" -> getString(R.string.log_status_sim)
             "DITOLAK" -> getString(R.string.log_status_blocked)
+            "NOMINAL_TAK_TERBACA" -> getString(R.string.log_status_amount_unread)
+            "URL_DITOLAK" -> getString(R.string.log_status_url_blocked)
+            "SERVER_ERROR" -> getString(R.string.log_status_server_error)
+            "ANTREAN_KEDALUWARSA" -> getString(R.string.log_status_queue_expired)
             else -> status
         }
     }
@@ -948,17 +952,37 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** H1: atur baris status GoPay (titik + teks + warna + visibilitas Sync). */
-    private fun setGopayStatus(dotRes: Int, text: String, colorHex: String, showSync: Boolean) {
+    /**
+     * H1: atur baris status GoPay (titik + teks + visibilitas Sync) dan
+     * BORDER kartu token: kedaluwarsa/mati = merah jelas, belum terhubung
+     * = kuning, aktif = seperti biasa — di kartu Beranda dan tab GoBiz,
+     * kedua mode terang/gelap (warna dari mp_danger/mp_warn per mode).
+     */
+    private fun setGopayStatus(dotRes: Int, text: String, state: TokenCardState, showSync: Boolean) {
         gopayStatusDot.setBackgroundResource(dotRes)
         gopayStatusText.text = text
-        // Teks di kartu hijau tab GoBiz selalu putih; warna status di titiknya.
+        // Teks di kartu hijau tab GoBiz selalu putih; warna status di titik + border.
         gopayStatusText.setTextColor(Color.WHITE)
         btnQuickSyncToken.visibility = View.VISIBLE
         gopayActive = !showSync
         gopayChecked = true
+        tokenCardState = state
         findViewById<TextView>(R.id.beranda_gopay_text)?.text = text
         findViewById<TextView>(R.id.gobiz_last_sync_text)?.text = refreshStatusLine()
+        findViewById<View>(R.id.beranda_token_card)?.setBackgroundResource(
+            when (state) {
+                TokenCardState.ACTIVE -> R.drawable.bg_card
+                TokenCardState.EXPIRED -> R.drawable.bg_card_danger
+                TokenCardState.NOT_CONNECTED -> R.drawable.bg_card_warn
+            }
+        )
+        findViewById<View>(R.id.gobiz_token_card)?.setBackgroundResource(
+            when (state) {
+                TokenCardState.ACTIVE -> R.drawable.bg_status_ok
+                TokenCardState.EXPIRED -> R.drawable.bg_token_card_danger
+                TokenCardState.NOT_CONNECTED -> R.drawable.bg_token_card_warn
+            }
+        )
         updateSummary()
     }
 
@@ -969,18 +993,18 @@ class MainActivity : AppCompatActivity() {
         val apiKey = SecurePrefs.getAdminApiKey(this)
 
         if (webhookUrl.isEmpty()) {
-            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_url), "#C62828", true)
+            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_url), TokenCardState.NOT_CONNECTED, true)
             return
         }
 
         if (apiKey.isEmpty()) {
-            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_admin_key), "#C62828", true)
+            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_admin_key), TokenCardState.NOT_CONNECTED, true)
             return
         }
 
         // K-03: jangan kirim API key ke http publik, bahkan untuk cek status.
         if (!UrlPolicy.isAllowed(webhookUrl)) {
-            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_url_blocked), "#C62828", true)
+            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_url_blocked), TokenCardState.NOT_CONNECTED, true)
             return
         }
 
@@ -1002,7 +1026,7 @@ class MainActivity : AppCompatActivity() {
                     setGopayStatus(
                         R.drawable.circle_red,
                         "${getString(R.string.gopay_offline)}\n${refreshStatusLine()}",
-                        "#C62828",
+                        TokenCardState.NOT_CONNECTED,
                         true
                     )
                 }
@@ -1024,14 +1048,14 @@ class MainActivity : AppCompatActivity() {
                                 setGopayStatus(
                                     R.drawable.circle_red,
                                     "${getString(R.string.gopay_not_connected)}\n${refreshStatusLine()}",
-                                    "#C62828",
+                                    TokenCardState.NOT_CONNECTED,
                                     true
                                 )
                             } else if (tokenStatus == "expired") {
                                 setGopayStatus(
                                     R.drawable.circle_red,
                                     "${getString(R.string.gopay_expired_refreshing)}\n${refreshStatusLine()}",
-                                    "#C62828",
+                                    TokenCardState.EXPIRED,
                                     true
                                 )
 
@@ -1046,7 +1070,7 @@ class MainActivity : AppCompatActivity() {
                                             setGopayStatus(
                                                 R.drawable.circle_red,
                                                 "${getString(R.string.gopay_refresh_failed, msg.take(100))}\n${refreshStatusLine()}",
-                                                "#C62828",
+                                                TokenCardState.EXPIRED,
                                                 true
                                             )
                                         }
@@ -1063,7 +1087,7 @@ class MainActivity : AppCompatActivity() {
                                 } else {
                                     getString(R.string.gopay_active, refreshNote)
                                 }
-                                setGopayStatus(R.drawable.circle_green, label, "#17966D", false)
+                                setGopayStatus(R.drawable.circle_green, label, TokenCardState.ACTIVE, false)
                             }
                         } catch (e: Exception) {
                             // ignore parse errors
@@ -1176,7 +1200,11 @@ class MainActivity : AppCompatActivity() {
             icon?.setImageResource(R.drawable.ic_check)
             icon?.setColorFilter(ContextCompat.getColor(this, R.color.mp_primary))
         } else {
-            card.setBackgroundResource(R.drawable.bg_status_warn)
+            // Token kedaluwarsa/mati: border kartu ringkasan ikut merah.
+            card.setBackgroundResource(
+                if (tokenCardState == TokenCardState.EXPIRED) R.drawable.bg_status_warn_danger
+                else R.drawable.bg_status_warn
+            )
             title?.text = getString(R.string.summary_bad_title)
             title?.setTextColor(ContextCompat.getColor(this, R.color.mp_text))
             body?.text = getString(R.string.summary_bad_body, problems.size)
