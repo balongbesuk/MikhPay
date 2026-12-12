@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema mengikuti mode terang/gelap sistem (DayNight). -->
+    <style name="Theme.MikhPayForwarder" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/mp_primary</item>
+        <item name="colorPrimaryVariant">@color/mp_primary_dark</item>
+        <item name="colorOnPrimary">@color/mp_on_primary</item>
+        <item name="colorSecondary">@color/mp_primary</item>
+        <item name="colorSecondaryVariant">@color/mp_primary_dark</item>
+        <item name="colorOnSecondary">@color/mp_on_primary</item>
+        <item name="android:windowBackground">@color/mp_bg</item>
+        <item name="android:statusBarColor">@color/mp_bg</item>
+        <item name="android:navigationBarColor">@color/mp_tab_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="MpTitle">
+        <item name="android:textColor">@color/mp_text</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="MpCardTitle">
+        <item name="android:textColor">@color/mp_text</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="MpLabel">
+        <item name="android:textColor">@color/mp_text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="MpHelp">
+        <item name="android:textColor">@color/mp_muted</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+    <style name="MpInput">
+        <item name="android:background">@drawable/bg_input</item>
+        <item name="android:paddingHorizontal">14dp</item>
+        <item name="android:paddingVertical">13dp</item>
+        <item name="android:textColor">@color/mp_text</item>
+        <item name="android:textColorHint">@color/mp_muted</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="MpBtnPrimary" parent="Widget.MaterialComponents.Button">
+        <item name="backgroundTint">@color/mp_primary</item>
+        <item name="android:textColor">@color/mp_on_primary</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:minHeight">52dp</item>
+    </style>
+    <style name="MpBtnOutline" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="strokeColor">@color/mp_primary</item>
+        <item name="android:textColor">@color/mp_primary</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:minHeight">52dp</item>
+    </style>
+    <style name="MpBtnSmall" parent="Widget.MaterialComponents.Button">
+        <item name="backgroundTint">@color/mp_primary</item>
+        <item name="android:textColor">@color/mp_on_primary</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">10dp</item>
+        <item name="android:minHeight">40dp</item>
+    </style>
+</resources>

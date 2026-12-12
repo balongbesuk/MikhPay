@@ -15,6 +15,8 @@ import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -62,9 +64,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnOpenAppSettings: Button
     private lateinit var btnRequestNotifPermission: Button
 
+    // Rombak tampilan empat tab + wizard: keadaan ringkasan Beranda.
+    private var gopayActive = false
+    private var gopayChecked = false
+    private var wizardStep = 1
+
     companion object {
         private const val REQUEST_POST_NOTIFICATIONS = 101
         private const val KEY_NOTIF_PERMISSION_ASKED = "notif_permission_asked"
+        private const val KEY_WIZARD_DISMISSED = "wizard_dismissed"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -384,6 +392,12 @@ class MainActivity : AppCompatActivity() {
             val intent = Intent(this, GobizLoginActivity::class.java)
             startActivity(intent)
         }
+
+        setupTabs()
+        setupPengaturanExtras()
+        setupHistoryMenu()
+        maybeShowWizard()
+        updateSummary()
     }
 
     /**
@@ -450,6 +464,8 @@ class MainActivity : AppCompatActivity() {
         updateLastActiveStatus()
         checkGopayTokenStatus()
         populateLogs()
+        updateSummary()
+        refreshWizardState()
 
         // H-03: coba kirim antrean tertunda setiap kali aplikasi dibuka.
         WebhookQueue.flush(this)
@@ -484,17 +500,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** H7: merah #ff5252 untuk nonaktif/bermasalah, hijau #10b981 untuk aktif — sama seperti warna titik. */
+    /** Status: merah untuk nonaktif/bermasalah, hijau MikhPay untuk aktif — sama seperti warna titik. */
     private fun updatePermissionStatus() {
         if (isNotificationServiceEnabled()) {
             statusDot.setBackgroundResource(R.drawable.circle_green)
             statusText.text = getString(R.string.status_notif_enabled)
-            statusText.setTextColor(Color.parseColor("#10b981"))
+            statusText.setTextColor(ContextCompat.getColor(this, R.color.mp_primary))
             btnGrantPermission.visibility = View.GONE
         } else {
             statusDot.setBackgroundResource(R.drawable.circle_red)
             statusText.text = getString(R.string.status_notif_disabled)
-            statusText.setTextColor(Color.parseColor("#ff5252"))
+            statusText.setTextColor(ContextCompat.getColor(this, R.color.mp_danger))
             btnGrantPermission.visibility = View.VISIBLE
         }
     }
@@ -504,12 +520,12 @@ class MainActivity : AppCompatActivity() {
         if (pm.isIgnoringBatteryOptimizations(packageName)) {
             batteryStatusDot.setBackgroundResource(R.drawable.circle_green)
             batteryStatusText.text = getString(R.string.status_battery_ignored)
-            batteryStatusText.setTextColor(Color.parseColor("#10b981"))
+            batteryStatusText.setTextColor(ContextCompat.getColor(this, R.color.mp_primary))
             btnIgnoreBattery.visibility = View.GONE
         } else {
             batteryStatusDot.setBackgroundResource(R.drawable.circle_red)
             batteryStatusText.text = getString(R.string.status_battery_optimizing)
-            batteryStatusText.setTextColor(Color.parseColor("#ff5252"))
+            batteryStatusText.setTextColor(ContextCompat.getColor(this, R.color.mp_danger))
             btnIgnoreBattery.visibility = View.VISIBLE
         }
     }
@@ -554,12 +570,14 @@ class MainActivity : AppCompatActivity() {
             .build()
 
         Toast.makeText(this, getString(R.string.test_running), Toast.LENGTH_SHORT).show()
+        findViewById<TextView>(R.id.test_result_text)?.text = getString(R.string.test_running)
 
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 runOnUiThread {
                     // H-06: hasil tes dalam bahasa sehari-hari — tanpa JSON mentah / pesan exception.
                     Toast.makeText(this@MainActivity, getString(R.string.test_conn_failed), Toast.LENGTH_LONG).show()
+                    findViewById<TextView>(R.id.test_result_text)?.text = getString(R.string.test_conn_failed)
                 }
             }
 
@@ -569,8 +587,10 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (response.isSuccessful) {
                         Toast.makeText(this@MainActivity, getString(R.string.test_success), Toast.LENGTH_LONG).show()
+                        findViewById<TextView>(R.id.test_result_text)?.text = getString(R.string.test_success)
                     } else {
                         Toast.makeText(this@MainActivity, getString(R.string.test_server_rejected, code), Toast.LENGTH_LONG).show()
+                        findViewById<TextView>(R.id.test_result_text)?.text = getString(R.string.test_server_rejected, code)
                     }
                 }
             }
@@ -647,23 +667,27 @@ class MainActivity : AppCompatActivity() {
         logsContainer.removeAllViews()
         // H-03: tampilkan jumlah antrean tertunda bila ada.
         val pending = WebhookQueue.pendingCount(this)
+        val queueHistory = findViewById<TextView>(R.id.queue_status_text_history)
         if (pending > 0) {
             queueStatusText.text = getString(R.string.queue_pending, pending)
-            queueStatusText.visibility = View.VISIBLE
+            queueHistory?.text = getString(R.string.queue_pending, pending)
+            queueHistory?.visibility = View.VISIBLE
         } else {
-            queueStatusText.visibility = View.GONE
+            queueStatusText.text = getString(R.string.beranda_queue_empty)
+            queueHistory?.visibility = View.GONE
         }
+        queueStatusText.visibility = View.VISIBLE
         val sharedPref = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
         val logsStr = sharedPref.getString("notification_logs", "[]") ?: "[]"
         try {
             val jsonArray = org.json.JSONArray(logsStr)
+            updateLastPayment(jsonArray)
             if (jsonArray.length() == 0) {
                 val emptyTv = TextView(this).apply {
                     layoutParams = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
                     text = getString(R.string.logs_empty)
-                    // H6: #666666 di atas kartu #1e1e1e hanya 2,90:1 — naik ke #9a9a9a.
-                    setTextColor(Color.parseColor("#9a9a9a"))
-                    textSize = 14f
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mp_muted))
+                    textSize = 15f
                     gravity = android.view.Gravity.CENTER
                     setPadding(0, 24, 0, 24)
                 }
@@ -691,8 +715,8 @@ class MainActivity : AppCompatActivity() {
                         setMargins(0, 0, 0, 12)
                     }
                     orientation = android.widget.LinearLayout.VERTICAL
-                    setPadding(16, 16, 16, 16)
-                    setBackgroundResource(R.drawable.edittext_background)
+                    setPadding(36, 36, 36, 36)
+                    setBackgroundResource(R.drawable.bg_card)
                 }
 
                 val header = android.widget.LinearLayout(this).apply {
@@ -703,23 +727,26 @@ class MainActivity : AppCompatActivity() {
                 val senderTv = TextView(this).apply {
                     layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                     text = "${sender.uppercase()} - Rp $amount"
-                    setTextColor(Color.WHITE)
-                    textSize = 13f
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mp_text))
+                    textSize = 15f
                     setTypeface(null, android.graphics.Typeface.BOLD)
                 }
 
                 val statusTv = TextView(this).apply {
                     layoutParams = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
                     text = statusLabel
-                    textSize = 11f
+                    textSize = 12f
                     setTypeface(null, android.graphics.Typeface.BOLD)
-                    setPadding(12, 4, 12, 4)
+                    setPadding(24, 8, 24, 8)
                     if (status == "SUCCESS") {
-                        setTextColor(Color.parseColor("#10b981"))
+                        setBackgroundResource(R.drawable.bg_chip_mint)
+                        setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mp_primary))
                     } else if (status == "SIMULASI") {
-                        setTextColor(Color.parseColor("#0ea5e9"))
+                        setBackgroundResource(R.drawable.bg_chip_mint)
+                        setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mp_muted))
                     } else {
-                        setTextColor(Color.parseColor("#ef4444"))
+                        setBackgroundResource(R.drawable.bg_chip_danger)
+                        setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mp_danger))
                     }
                 }
 
@@ -731,9 +758,8 @@ class MainActivity : AppCompatActivity() {
                         setMargins(0, 6, 0, 0)
                     }
                     text = "[$timeStr] $message"
-                    // H6: detail log #888888 hanya 3,99:1 — naik ke #9a9a9a.
-                    setTextColor(Color.parseColor("#9a9a9a"))
-                    textSize = 12f
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mp_muted))
+                    textSize = 13f
                 }
 
                 row.addView(header)
@@ -747,8 +773,8 @@ class MainActivity : AppCompatActivity() {
                             setMargins(0, 6, 0, 0)
                         }
                         text = detail
-                        setTextColor(Color.parseColor("#9a9a9a"))
-                        textSize = 11f
+                        setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mp_muted))
+                        textSize = 12f
                         visibility = View.GONE
                     }
                     row.addView(rawDetailTv)
@@ -768,8 +794,8 @@ class MainActivity : AppCompatActivity() {
                             setMargins(0, 0, 16, 0)
                         }
                         text = label
-                        setTextColor(Color.parseColor("#7dd3fc"))
-                        textSize = 12f
+                        setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mp_primary))
+                        textSize = 13f
                         setTypeface(null, android.graphics.Typeface.BOLD)
                         setPadding(8, 4, 8, 4)
                         isClickable = true
@@ -877,9 +903,14 @@ class MainActivity : AppCompatActivity() {
     private fun setGopayStatus(dotRes: Int, text: String, colorHex: String, showSync: Boolean) {
         gopayStatusDot.setBackgroundResource(dotRes)
         gopayStatusText.text = text
-        gopayStatusText.setTextColor(Color.parseColor(colorHex))
-        // H1: tombol Sync selalu terlihat saat status bukan aktif.
-        btnQuickSyncToken.visibility = if (showSync) View.VISIBLE else View.GONE
+        // Teks di kartu hijau tab GoBiz selalu putih; warna status di titiknya.
+        gopayStatusText.setTextColor(Color.WHITE)
+        btnQuickSyncToken.visibility = View.VISIBLE
+        gopayActive = !showSync
+        gopayChecked = true
+        findViewById<TextView>(R.id.beranda_gopay_text)?.text = text
+        findViewById<TextView>(R.id.gobiz_last_sync_text)?.text = refreshStatusLine()
+        updateSummary()
     }
 
     private fun checkGopayTokenStatus() {
@@ -889,18 +920,18 @@ class MainActivity : AppCompatActivity() {
         val apiKey = SecurePrefs.getAdminApiKey(this)
 
         if (webhookUrl.isEmpty()) {
-            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_url), "#ff5252", true)
+            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_url), "#C62828", true)
             return
         }
 
         if (apiKey.isEmpty()) {
-            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_admin_key), "#ff5252", true)
+            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_admin_key), "#C62828", true)
             return
         }
 
         // K-03: jangan kirim API key ke http publik, bahkan untuk cek status.
         if (!UrlPolicy.isAllowed(webhookUrl)) {
-            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_url_blocked), "#ff5252", true)
+            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_url_blocked), "#C62828", true)
             return
         }
 
@@ -922,7 +953,7 @@ class MainActivity : AppCompatActivity() {
                     setGopayStatus(
                         R.drawable.circle_red,
                         "${getString(R.string.gopay_offline)}\n${refreshStatusLine()}",
-                        "#ff5252",
+                        "#C62828",
                         true
                     )
                 }
@@ -944,14 +975,14 @@ class MainActivity : AppCompatActivity() {
                                 setGopayStatus(
                                     R.drawable.circle_red,
                                     "${getString(R.string.gopay_not_connected)}\n${refreshStatusLine()}",
-                                    "#ff5252",
+                                    "#C62828",
                                     true
                                 )
                             } else if (tokenStatus == "expired") {
                                 setGopayStatus(
                                     R.drawable.circle_red,
                                     "${getString(R.string.gopay_expired_refreshing)}\n${refreshStatusLine()}",
-                                    "#ff5252",
+                                    "#C62828",
                                     true
                                 )
 
@@ -966,7 +997,7 @@ class MainActivity : AppCompatActivity() {
                                             setGopayStatus(
                                                 R.drawable.circle_red,
                                                 "${getString(R.string.gopay_refresh_failed, msg.take(100))}\n${refreshStatusLine()}",
-                                                "#ff5252",
+                                                "#C62828",
                                                 true
                                             )
                                         }
@@ -983,7 +1014,7 @@ class MainActivity : AppCompatActivity() {
                                 } else {
                                     getString(R.string.gopay_active, refreshNote)
                                 }
-                                setGopayStatus(R.drawable.circle_green, label, "#10b981", false)
+                                setGopayStatus(R.drawable.circle_green, label, "#17966D", false)
                             }
                         } catch (e: Exception) {
                             // ignore parse errors
@@ -992,5 +1023,310 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    // ================= Rombak tampilan: tab, ringkasan, wizard =================
+    // Hanya tampilan/navigasi; logika forwarder, token, antrean, dan
+    // notifikasi tidak berubah.
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun setupTabs() {
+        val tabs = listOf(
+            Triple(R.id.tab_beranda, R.id.panel_beranda, Pair(R.id.tab_beranda_icon, R.id.tab_beranda_label)),
+            Triple(R.id.tab_riwayat, R.id.panel_riwayat, Pair(R.id.tab_riwayat_icon, R.id.tab_riwayat_label)),
+            Triple(R.id.tab_pengaturan, R.id.panel_pengaturan, Pair(R.id.tab_pengaturan_icon, R.id.tab_pengaturan_label)),
+            Triple(R.id.tab_gobiz, R.id.panel_gobiz, Pair(R.id.tab_gobiz_icon, R.id.tab_gobiz_label))
+        )
+        fun select(selected: Int) {
+            for ((tabId, panelId, iconLabel) in tabs) {
+                val active = tabId == selected
+                findViewById<View>(panelId)?.visibility = if (active) View.VISIBLE else View.GONE
+                findViewById<View>(tabId)?.setBackgroundResource(
+                    if (active) R.drawable.bg_tab_selected else 0
+                )
+                val tint = ContextCompat.getColor(
+                    this, if (active) R.color.mp_primary else R.color.mp_muted
+                )
+                findViewById<ImageView>(iconLabel.first)?.setColorFilter(tint)
+                findViewById<TextView>(iconLabel.second)?.setTextColor(tint)
+            }
+        }
+        for ((tabId, _, _) in tabs) {
+            findViewById<View>(tabId)?.setOnClickListener { select(tabId) }
+        }
+        select(R.id.tab_beranda)
+    }
+
+    private fun showTab(tabId: Int) {
+        findViewById<View>(tabId)?.performClick()
+    }
+
+    /** Kartu besar Beranda: "Semua Jalan" atau daftar masalah + Perbaiki. */
+    private fun updateSummary() {
+        val card = findViewById<View>(R.id.summary_card) ?: return
+        val problemsBox = findViewById<android.widget.LinearLayout>(R.id.summary_problems) ?: return
+        val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        val serverReady = inputWebhookUrl.text.toString().trim().isNotEmpty() &&
+            SecurePrefs.getApiKey(this).isNotEmpty() &&
+            SecurePrefs.getAdminApiKey(this).isNotEmpty()
+
+        val problems = mutableListOf<Pair<String, () -> Unit>>()
+        if (!isNotificationServiceEnabled()) {
+            problems.add(getString(R.string.problem_notif) to { btnGrantPermission.performClick() })
+        }
+        if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+            problems.add(getString(R.string.problem_battery) to { btnIgnoreBattery.performClick() })
+        }
+        if (!serverReady) {
+            problems.add(getString(R.string.problem_server) to { showTab(R.id.tab_pengaturan) })
+        } else if (gopayChecked && !gopayActive) {
+            problems.add(getString(R.string.problem_gopay) to { showTab(R.id.tab_gobiz) })
+        }
+
+        val title = findViewById<TextView>(R.id.summary_title)
+        val body = findViewById<TextView>(R.id.summary_body)
+        val icon = findViewById<ImageView>(R.id.summary_icon)
+        problemsBox.removeAllViews()
+        if (problems.isEmpty()) {
+            card.setBackgroundResource(R.drawable.bg_status_ok)
+            title?.text = getString(R.string.summary_ok_title)
+            title?.setTextColor(Color.WHITE)
+            body?.text = getString(R.string.summary_ok_body)
+            body?.setTextColor(Color.WHITE)
+            icon?.setImageResource(R.drawable.ic_check)
+            icon?.setColorFilter(ContextCompat.getColor(this, R.color.mp_primary))
+        } else {
+            card.setBackgroundResource(R.drawable.bg_status_warn)
+            title?.text = getString(R.string.summary_bad_title)
+            title?.setTextColor(ContextCompat.getColor(this, R.color.mp_text))
+            body?.text = getString(R.string.summary_bad_body, problems.size)
+            body?.setTextColor(ContextCompat.getColor(this, R.color.mp_text))
+            icon?.setImageResource(R.drawable.ic_alert)
+            icon?.setColorFilter(ContextCompat.getColor(this, R.color.mp_warn))
+            for ((label, fix) in problems) {
+                val row = android.widget.LinearLayout(this).apply {
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { setMargins(0, dp(8), 0, 0) }
+                    orientation = android.widget.LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                }
+                row.addView(TextView(this).apply {
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                    text = "•  $label"
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mp_text))
+                    textSize = 14f
+                })
+                row.addView(Button(this).apply {
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                    text = getString(R.string.summary_fix)
+                    isAllCaps = false
+                    textSize = 13f
+                    setTextColor(Color.WHITE)
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(
+                        ContextCompat.getColor(this@MainActivity, R.color.mp_primary)
+                    )
+                    setOnClickListener { fix() }
+                })
+                problemsBox.addView(row)
+            }
+        }
+    }
+
+    /** Pembayaran terakhir yang berhasil diteruskan, untuk kartu Beranda. */
+    private fun updateLastPayment(logs: org.json.JSONArray) {
+        val amountTv = findViewById<TextView>(R.id.last_payment_text) ?: return
+        val detailTv = findViewById<TextView>(R.id.last_payment_detail)
+        for (i in 0 until logs.length()) {
+            val log = logs.optJSONObject(i) ?: continue
+            if (log.optString("status", "") == "SUCCESS") {
+                amountTv.text = "Rp ${log.optString("amount", "")}"
+                amountTv.textSize = 20f
+                val sender = log.optString("sender", "").substringAfterLast(".").uppercase()
+                detailTv?.text = "${formatLogTime(log.optLong("timestamp", 0))} • $sender"
+                return
+            }
+        }
+        amountTv.text = getString(R.string.beranda_last_payment_empty)
+        amountTv.textSize = 15f
+        detailTv?.text = ""
+    }
+
+    /** Tempel dari papan klip + buka/tutup Pengaturan Lanjutan. */
+    private fun setupPengaturanExtras() {
+        fun pasteInto(target: EditText) {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val text = clipboard.primaryClip?.takeIf { it.itemCount > 0 }
+                ?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
+            if (text.isEmpty()) {
+                Toast.makeText(this, getString(R.string.paste_empty), Toast.LENGTH_LONG).show()
+            } else {
+                target.setText(text)
+                target.setSelection(text.length)
+            }
+        }
+        findViewById<View>(R.id.btn_paste_url)?.setOnClickListener { pasteInto(inputWebhookUrl) }
+        findViewById<View>(R.id.btn_paste_token)?.setOnClickListener { pasteInto(inputApiKey) }
+        findViewById<View>(R.id.btn_paste_admin)?.setOnClickListener { pasteInto(inputAdminApiKey) }
+
+        val container = findViewById<View>(R.id.advanced_container)
+        val arrow = findViewById<TextView>(R.id.advanced_arrow)
+        findViewById<View>(R.id.advanced_header)?.setOnClickListener {
+            val open = container?.visibility != View.VISIBLE
+            container?.visibility = if (open) View.VISIBLE else View.GONE
+            arrow?.text = if (open) "▾" else "▸"
+        }
+    }
+
+    /** Simulasi + Hapus Riwayat pindah ke menu titik tiga tab Riwayat. */
+    private fun setupHistoryMenu() {
+        val anchor = findViewById<View>(R.id.btn_history_menu) ?: return
+        anchor.setOnClickListener {
+            val menu = PopupMenu(this, anchor)
+            menu.menu.add(0, 1, 0, getString(R.string.btn_simulate))
+            menu.menu.add(0, 2, 1, getString(R.string.btn_clear_logs))
+            menu.setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    1 -> btnSimulateNotif.performClick()
+                    2 -> btnClearLogs.performClick()
+                }
+                true
+            }
+            menu.show()
+        }
+    }
+
+    // ---- Wizard pertama kali (4 langkah) ----
+
+    private fun wizardConfigured(): Boolean {
+        val prefs = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
+        return !prefs.getString("webhook_url", "").isNullOrEmpty() &&
+            SecurePrefs.getApiKey(this).isNotEmpty() &&
+            SecurePrefs.getAdminApiKey(this).isNotEmpty()
+    }
+
+    private fun maybeShowWizard() {
+        val prefs = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
+        // Pengguna lama yang sudah terkonfigurasi tidak pernah diganggu.
+        if (wizardConfigured() || prefs.getBoolean(KEY_WIZARD_DISMISSED, false)) return
+        findViewById<EditText>(R.id.wizard_input_url)?.setText(inputWebhookUrl.text)
+        findViewById<EditText>(R.id.wizard_input_token)?.setText(inputApiKey.text)
+        findViewById<EditText>(R.id.wizard_input_admin)?.setText(inputAdminApiKey.text)
+        findViewById<View>(R.id.wizard_overlay)?.visibility = View.VISIBLE
+        wizardStep = 1
+        renderWizard()
+
+        findViewById<View>(R.id.btn_wizard_skip)?.setOnClickListener { dismissWizard() }
+        findViewById<View>(R.id.btn_wizard_back)?.setOnClickListener {
+            if (wizardStep > 1) { wizardStep--; renderWizard() }
+        }
+        findViewById<View>(R.id.btn_wizard_primary)?.setOnClickListener { wizardPrimary() }
+    }
+
+    private fun dismissWizard() {
+        getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_WIZARD_DISMISSED, true).apply()
+        findViewById<View>(R.id.wizard_overlay)?.visibility = View.GONE
+        updateSummary()
+    }
+
+    private fun wizardPrimary() {
+        when (wizardStep) {
+            1 -> {
+                val url = findViewById<EditText>(R.id.wizard_input_url)?.text.toString().trim()
+                val token = findViewById<EditText>(R.id.wizard_input_token)?.text.toString().trim()
+                val admin = findViewById<EditText>(R.id.wizard_input_admin)?.text.toString().trim()
+                if (url.isEmpty() || token.isEmpty() || admin.isEmpty()) {
+                    Toast.makeText(this, getString(R.string.wizard_server_incomplete), Toast.LENGTH_LONG).show()
+                    return
+                }
+                if (!UrlPolicy.isAllowed(url)) {
+                    Toast.makeText(this, getString(R.string.err_url_public_http), Toast.LENGTH_LONG).show()
+                    return
+                }
+                // Simpan lewat jalur yang sama seperti tab Pengaturan.
+                inputWebhookUrl.setText(url)
+                inputApiKey.setText(token)
+                inputAdminApiKey.setText(admin)
+                btnSave.performClick()
+                wizardStep = 2
+                renderWizard()
+            }
+            2 -> if (isNotificationServiceEnabled()) {
+                wizardStep = 3; renderWizard()
+            } else {
+                btnGrantPermission.performClick()
+            }
+            3 -> {
+                val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                if (pm.isIgnoringBatteryOptimizations(packageName)) {
+                    wizardStep = 4; renderWizard()
+                } else {
+                    btnIgnoreBattery.performClick()
+                }
+            }
+            else -> {
+                // Login GoBiz memakai listener lama (validasi + simpan +
+                // buka GobizLoginActivity). Wizard ditutup agar sesudah
+                // login pengguna mendarat di Beranda.
+                dismissWizard()
+                btnGobizLogin.performClick()
+            }
+        }
+    }
+
+    /** Segarkan tanda centang langkah wizard sesudah kembali dari pengaturan sistem. */
+    private fun refreshWizardState() {
+        val overlay = findViewById<View>(R.id.wizard_overlay) ?: return
+        if (overlay.visibility != View.VISIBLE) return
+        renderWizard()
+    }
+
+    private fun renderWizard() {
+        val titles = listOf(
+            getString(R.string.wizard1_title), getString(R.string.wizard2_title),
+            getString(R.string.wizard3_title), getString(R.string.wizard4_title)
+        )
+        val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        val done = listOf(
+            wizardConfigured(),
+            isNotificationServiceEnabled(),
+            pm.isIgnoringBatteryOptimizations(packageName),
+            gopayActive
+        )
+        findViewById<TextView>(R.id.wizard_step_text)?.text =
+            getString(R.string.wizard_step_of, wizardStep)
+        findViewById<TextView>(R.id.wizard_title)?.text = titles[wizardStep - 1]
+        for (step in 1..4) {
+            findViewById<View>(
+                resources.getIdentifier("wizard_step_$step", "id", packageName)
+            )?.visibility = if (step == wizardStep) View.VISIBLE else View.GONE
+            findViewById<View>(
+                resources.getIdentifier("wizard_dot_$step", "id", packageName)
+            )?.setBackgroundResource(
+                if (done[step - 1] || step == wizardStep) R.drawable.circle_green
+                else R.drawable.circle_grey
+            )
+        }
+        findViewById<View>(R.id.wizard_step_2_done)?.visibility =
+            if (done[1]) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.wizard_step_3_done)?.visibility =
+            if (done[2]) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.btn_wizard_back)?.visibility =
+            if (wizardStep > 1) View.VISIBLE else View.GONE
+        val primary = findViewById<Button>(R.id.btn_wizard_primary)
+        primary?.text = when {
+            wizardStep == 2 && !done[1] -> getString(R.string.wizard2_btn)
+            wizardStep == 3 && !done[2] -> getString(R.string.wizard3_btn)
+            wizardStep == 4 -> getString(R.string.btn_gobiz_login)
+            else -> getString(R.string.wizard_next)
+        }
     }
 }

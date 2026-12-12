@@ -1,27 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
+    <!-- Bahasa desain web MikhPay: hijau #17966D, hijau gelap #0A3527,
+         latar abu-hijau muda, kartu putih radius 16, chip mint.
+         Mode gelap mengikuti sistem lewat values-night/colors.xml. -->
+    <color name="mp_primary">#17966D</color>
+    <color name="mp_primary_dark">#0A3527</color>
+    <color name="mp_primary_pressed">#12805C</color>
+    <color name="mp_bg">#EEF3F1</color>
+    <color name="mp_card">#FFFFFF</color>
+    <color name="mp_text">#12211B</color>
+    <color name="mp_muted">#5B6B63</color>
+    <color name="mp_border">#D8E2DC</color>
+    <color name="mp_mint">#DFF2E8</color>
+    <color name="mp_input_bg">#FFFFFF</color>
+    <color name="mp_tab_bg">#FFFFFF</color>
+    <color name="mp_danger">#C62828</color>
+    <color name="mp_danger_bg">#FDECEC</color>
+    <color name="mp_warn">#9A6A00</color>
+    <color name="mp_warn_bg">#FFF4D6</color>
+    <color name="mp_on_primary">#FFFFFF</color>
+
+    <!-- Nama lama dipertahankan agar rujukan yang ada tidak putus. -->
+    <color name="primary_color">#17966D</color>
+    <color name="primary_glow">#2017966D</color>
+    <color name="bg_dark">#EEF3F1</color>
+    <color name="card_dark">#FFFFFF</color>
+    <color name="text_muted">#5B6B63</color>
+    <color name="text_hint">#5B6B63</color>
+    <color name="button_green_dark">#12805C</color>
+    <color name="button_blue_dark">#12805C</color>
+    <color name="button_red_dark">#C62828</color>
+    <color name="status_inactive">#C62828</color>
+    <color name="status_active">#17966D</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-
-    <!-- Premium Accent (harmonious green) -->
-    <color name="primary_color">#10b981</color>
-    <color name="primary_glow">#2010b981</color>
-    <color name="bg_dark">#121212</color>
-    <color name="card_dark">#1e1e1e</color>
-    <!-- H6: #888888 di atas kartu #1e1e1e hanya 3,99:1 — naik ke #9a9a9a (≥ 4,5:1). -->
-    <color name="text_muted">#9a9a9a</color>
-    <!-- H6: warna petunjuk (hint) & teks sekunder — target kontras WCAG AA 4,5:1. -->
-    <color name="text_hint">#9a9a9a</color>
-    <!-- H6: tombol digelapkan agar teks putih memenuhi kontras (hijau #10b981 = 2,54:1, biru #0ea5e9 = 2,77:1) + teks tombol ditebalkan. -->
-    <color name="button_green_dark">#0d9469</color>
-    <color name="button_blue_dark">#0284c7</color>
-    <color name="button_red_dark">#c62828</color>
-    <!-- H7: merah nonaktif & hijau aktif — konsisten di semua baris status. -->
-    <color name="status_inactive">#ff5252</color>
-    <color name="status_active">#10b981</color>
 </resources>

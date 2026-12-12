@@ -150,9 +150,57 @@
     <!-- Notifikasi token GoPay mati (sesi GoBiz kedaluwarsa). -->
     <string name="notif_token_channel_name">Token GoPay</string>
     <string name="notif_token_dead_title">Token GoPay mati</string>
-    <string name="notif_token_dead_text">Sesi GoBiz kedaluwarsa — ketuk untuk login ulang. Email terisi otomatis; Anda memilih login pakai password atau OTP.</string>
+    <string name="notif_token_dead_text">Sesi GoBiz kedaluwarsa — ketuk untuk login ulang (tab GoBiz). Email terisi otomatis; Anda memilih login pakai password atau OTP.</string>
 
     <!-- Pengingat membuka aplikasi agar token GoPay ter-refresh. -->
     <string name="notif_refresh_reminder_title">Token GoPay perlu di-refresh</string>
-    <string name="notif_refresh_reminder_text">Token GoPay belum ter-refresh lebih dari 7 jam — kemungkinan aplikasi tertidur oleh penghemat baterai. Ketuk untuk membuka aplikasi; refresh berjalan otomatis tanpa login selama sesi GoBiz masih hidup.</string>
+    <string name="notif_refresh_reminder_text">Token GoPay belum ter-refresh lebih dari 7 jam — kemungkinan aplikasi tertidur oleh penghemat baterai. Ketuk untuk membuka aplikasi (tab Beranda); refresh berjalan otomatis tanpa login selama sesi GoBiz masih hidup.</string>
+
+    <!-- Rombak tampilan empat tab + wizard (mockup disetujui ilham). -->
+    <string name="tab_beranda">Beranda</string>
+    <string name="tab_riwayat">Riwayat</string>
+    <string name="tab_pengaturan">Pengaturan</string>
+    <string name="tab_gobiz">GoBiz</string>
+    <string name="summary_ok_title">Semua Jalan</string>
+    <string name="summary_ok_body">Sistem berjalan normal • Siap meneruskan pembayaran</string>
+    <string name="summary_bad_title">Perlu Diperbaiki</string>
+    <string name="summary_bad_body">Ada %1$d hal yang perlu diperbaiki agar pembayaran diteruskan.</string>
+    <string name="summary_fix">Perbaiki</string>
+    <string name="problem_notif">Akses notifikasi belum diizinkan</string>
+    <string name="problem_battery">Penghemat baterai masih menyala untuk aplikasi ini</string>
+    <string name="problem_server">Alamat Server / token belum lengkap</string>
+    <string name="problem_gopay">Token GoPay belum aktif</string>
+    <string name="beranda_last_payment_title">Pembayaran terakhir diteruskan</string>
+    <string name="beranda_last_payment_empty">Belum ada pembayaran yang diteruskan.</string>
+    <string name="beranda_queue_title">Antrean</string>
+    <string name="beranda_queue_empty">Antrean kosong — belum ada pembayaran yang mengantre saat ini.</string>
+    <string name="config_section">KONEKSI &amp; SERVER</string>
+    <string name="btn_paste">Tempel</string>
+    <string name="paste_empty">Papan klip kosong — salin dulu dari panel admin MikhPay.</string>
+    <string name="advanced_title">Pengaturan Lanjutan</string>
+    <string name="advanced_hint">Pola baca nominal dan daftar aplikasi yang dipantau. Hampir tidak pernah perlu diubah.</string>
+    <string name="test_result_none">Hasil tes koneksi akan tampil di sini dan menetap.</string>
+    <string name="gobiz_tab_title">GoBiz</string>
+    <string name="gobiz_status_title">Status Token GoBiz</string>
+    <string name="gobiz_desc_short">Sinkronisasi memperbarui token agar transaksi terus diteruskan. Token kedaluwarsa otomatis sesuai masa aktif GoBiz; aplikasi memperbaruinya sendiri selama sesi masih hidup.</string>
+    <string name="wizard_skip">Lewati</string>
+    <string name="wizard_back">Kembali</string>
+    <string name="wizard_next">Lanjut</string>
+    <string name="wizard_done">Selesai</string>
+    <string name="wizard_step_of">Langkah %1$d dari 4</string>
+    <string name="wizard1_title">Sambungkan Server</string>
+    <string name="wizard1_body">Salin Alamat Server, Token Webhook, dan API Key Admin dari menu Aplikasi Android di panel admin MikhPay, lalu tempel di sini.</string>
+    <string name="wizard2_title">Izinkan Notifikasi</string>
+    <string name="wizard2_body">Aplikasi membaca notifikasi pembayaran dari GoBiz/DANA/OVO lalu meneruskannya ke server. Tanpa izin ini pembayaran tidak terdeteksi.</string>
+    <string name="wizard2_btn">Izinkan Akses Notifikasi</string>
+    <string name="wizard2_done">Akses notifikasi sudah aktif ✓</string>
+    <string name="wizard3_title">Matikan Penghemat Baterai</string>
+    <string name="wizard3_body">Agar forwarder tetap berjalan di latar belakang dan token GoPay ter-refresh sendiri, matikan penghemat baterai untuk MikhPay.</string>
+    <string name="wizard3_btn">Buka Pengaturan Baterai</string>
+    <string name="wizard3_done">Penghemat baterai sudah dimatikan ✓</string>
+    <string name="wizard4_title">Login GoBiz</string>
+    <string name="wizard4_body">Terakhir, login ke portal GoBiz agar token GoPay tersinkron ke server. Email terisi otomatis bila sudah diisi di Pengaturan; Anda memilih login pakai password atau OTP.</string>
+    <string name="wizard4_done">Selesai! Semua Jalan</string>
+    <string name="wizard4_done_body">Forwarder MikhPay siap digunakan. Status lengkap ada di tab Beranda.</string>
+    <string name="wizard_server_incomplete">Isi Alamat Server, Token Webhook, dan API Key Admin dulu.</string>
 </resources>

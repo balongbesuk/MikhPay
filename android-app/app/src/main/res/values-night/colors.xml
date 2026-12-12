@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mode gelap mengikuti sistem: hijau gelap web sebagai latar. -->
+    <color name="mp_primary">#2FBF8F</color>
+    <color name="mp_primary_dark">#0A3527</color>
+    <color name="mp_primary_pressed">#17966D</color>
+    <color name="mp_bg">#0C1F18</color>
+    <color name="mp_card">#143128</color>
+    <color name="mp_text">#EDF5F0</color>
+    <color name="mp_muted">#A9BDB2</color>
+    <color name="mp_border">#24503F</color>
+    <color name="mp_mint">#173E30</color>
+    <color name="mp_input_bg">#0F2A20</color>
+    <color name="mp_tab_bg">#10281F</color>
+    <color name="mp_danger">#FF8A80</color>
+    <color name="mp_danger_bg">#3A1D1D</color>
+    <color name="mp_warn">#FFD54F</color>
+    <color name="mp_warn_bg">#38300F</color>
+    <color name="mp_on_primary">#FFFFFF</color>
+
+    <color name="primary_color">#2FBF8F</color>
+    <color name="primary_glow">#202FBF8F</color>
+    <color name="bg_dark">#0C1F18</color>
+    <color name="card_dark">#143128</color>
+    <color name="text_muted">#A9BDB2</color>
+    <color name="text_hint">#A9BDB2</color>
+    <color name="button_green_dark">#12805C</color>
+    <color name="button_blue_dark">#12805C</color>
+    <color name="button_red_dark">#C62828</color>
+    <color name="status_inactive">#FF8A80</color>
+    <color name="status_active">#2FBF8F</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
