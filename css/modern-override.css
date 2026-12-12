@@ -6492,3 +6492,158 @@ td.mp-empty { padding: 28px 16px !important; }
         justify-content: center !important; box-sizing: border-box !important;
     }
 }
+
+/* ─── v3.2.43: sisa overflow HP (toolbar editor + kartu router) ───
+   Template Editor: toolbar adalah flex inline; grup Template/Reset
+   di dalamnya flex tanpa wrap dan tanpa min-width:0, jadi lebar
+   intrinsik label + dua select memaksa barisnya lebih lebar dari
+   kartu dan select Reset terpotong di tepi kanan.
+   Router List: grid kartu memakai minmax(320px,1fr) dengan
+   spesifisitas dua kelas (.mp-settings-page .router-grid-container),
+   sedangkan override mobile v3.2.41 hanya satu kelas — sama-sama
+   !important, aturan dasar menang, kolom tetap minimal 320px di
+   dalam kartu bersarang yang ruangnya jauh lebih sempit. Isi kartu
+   (header, baris statistik, footer tombol) juga flex/grid tanpa
+   min-width:0 sehingga badge, nilai, dan tombol Delete ikut
+   terpotong. Aturan di bawah memakai awalan #main agar selalu
+   menang, mengunci grid ke minmax(0,1fr), dan membuat semua anak
+   flex/grid boleh menyusut. Pola serupa yang ikut disapu: grid
+   kartu voucher minmax(300px,1fr), grup filter min-width:300px,
+   baris label-nilai (About, statistik GoPay, meta pendapatan,
+   metrik sistem, kepala traffic/router), dan toast Billing
+   min-width:280px. Desktop (>768px) tidak tersentuh; tabel tetap
+   memanjang scroll horizontal. */
+@media (max-width: 768px) {
+    /* Template Editor: toolbar menumpuk, semua kontrol terlihat */
+    #main .mp-vouchereditor .editor-toolbar {
+        flex-direction: column !important; align-items: stretch !important;
+        width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    #main .mp-vouchereditor .editor-toolbar-actions {
+        display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 8px !important; width: 100% !important; min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+    #main .mp-vouchereditor .editor-toolbar-actions .btn-editor-action {
+        width: 100% !important; min-width: 0 !important; padding: 8px 6px !important;
+        box-sizing: border-box !important;
+    }
+    #main .mp-vouchereditor .editor-toolbar-selects {
+        display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important; width: 100% !important; min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+    #main .mp-vouchereditor .editor-select-group {
+        flex-direction: column !important; align-items: stretch !important;
+        gap: 4px !important; min-width: 0 !important; max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    #main .mp-vouchereditor .editor-select-modern {
+        width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Router List: grid + kartu + statistik + tombol muat penuh */
+    #main .mp-settings-page .router-grid-container {
+        grid-template-columns: minmax(0, 1fr) !important;
+        width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    #main .mp-settings-page .session-card-modern {
+        width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+        padding: 16px !important; box-sizing: border-box !important;
+    }
+    #main .mp-settings-page .session-card-header {
+        gap: 10px !important; min-width: 0 !important; max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    #main .mp-settings-page .session-card-meta {
+        flex: 1 1 auto !important; min-width: 0 !important;
+    }
+    #main .mp-settings-page .session-icon-avatar { flex: 0 0 auto !important; }
+    #main .mp-settings-page .session-title-details {
+        flex: 1 1 auto !important; min-width: 0 !important;
+    }
+    #main .mp-settings-page .session-title-details h4,
+    #main .mp-settings-page .session-name-tag {
+        overflow-wrap: anywhere !important;
+    }
+    #main .mp-settings-page .session-status-badge { flex: 0 0 auto !important; }
+    #main .mp-settings-page .status-indicator { white-space: nowrap !important; }
+    #main .mp-settings-page .session-card-body {
+        width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+    }
+    #main .mp-settings-page .metric-pill {
+        min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important;
+    }
+    #main .mp-settings-page .metric-pill-icon { flex: 0 0 auto !important; }
+    #main .mp-settings-page .metric-pill-info {
+        flex: 1 1 auto !important; min-width: 0 !important; gap: 10px !important;
+    }
+    #main .mp-settings-page .metric-pill-label {
+        min-width: 0 !important; overflow-wrap: anywhere !important;
+    }
+    #main .mp-settings-page .metric-pill-info strong {
+        min-width: 0 !important; text-align: right !important;
+        overflow-wrap: anywhere !important;
+    }
+    #main .mp-settings-page .session-card-footer {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important;
+    }
+    #main .mp-settings-page .session-card-footer .action-btn {
+        width: 100% !important; min-width: 0 !important; min-height: 44px !important;
+        padding: 8px 4px !important; box-sizing: border-box !important;
+    }
+
+    /* Pola serupa: grid kartu voucher + grup filter ber-min-width */
+    #main .voucher-grid-container {
+        grid-template-columns: minmax(0, 1fr) !important;
+        width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+    }
+    #main .voucher-card-premium {
+        min-width: 0 !important; max-width: 100% !important;
+    }
+    #main .voucher-actions { flex-wrap: wrap !important; min-width: 0 !important; }
+    #main .voucher-actions .action-btn {
+        flex: 1 1 0 !important; min-width: 0 !important; box-sizing: border-box !important;
+    }
+    #main .mp-users .filter-inputs-group,
+    #main .mp-userlog .filter-inputs-group,
+    #main .mp-selling .filter-inputs-group {
+        min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important;
+    }
+
+    /* Baris label-nilai: nilai boleh menyusut, tidak terpotong */
+    #main .mp-about .about-list li,
+    #main .mp-billing .gopay-stat-item,
+    #main .income-item-meta,
+    #main .metric-info,
+    #main .mp-traffic-head,
+    #main .mp-router-head {
+        gap: 10px !important; min-width: 0 !important; max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    #main .mp-about .about-list li > *,
+    #main .mp-billing .gopay-stat-item > *,
+    #main .income-item-meta > *,
+    #main .metric-info > *,
+    #main .mp-traffic-head > *,
+    #main .mp-router-head > * {
+        min-width: 0 !important; overflow-wrap: anywhere !important;
+    }
+    #main .mp-about .about-list li > :last-child,
+    #main .mp-billing .gopay-stat-item > :last-child,
+    #main .metric-info > :last-child {
+        text-align: right !important;
+    }
+    #main .mp-traffic-legend { flex-wrap: wrap !important; justify-content: flex-end !important; }
+
+    /* Toast Billing tidak melebihi viewport sempit */
+    .mp-billing .toast-notification {
+        min-width: min(280px, calc(100vw - 32px)) !important;
+        max-width: calc(100vw - 32px) !important;
+        box-sizing: border-box !important;
+    }
+}

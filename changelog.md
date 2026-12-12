@@ -2,6 +2,15 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.43] - 2026-12-12
+
+### Diperbaiki (sisa overflow HP: toolbar Template Editor dan kartu Router List muat layar)
+- **Template Editor HP (`settings/vouchereditor.php`, `css/modern-override.css`)**: baris Template/Reset terpotong di tepi kanan dan select Reset keluar layar sebagian. Sebabnya toolbar adalah flex inline dan grup Template/Reset di dalamnya flex tanpa wrap dan tanpa `min-width:0`, sehingga lebar intrinsik label + dua select memaksa barisnya lebih lebar dari kartu. Toolbar kini diberi kelas (`editor-toolbar`, `editor-toolbar-actions`, `editor-toolbar-selects`, `editor-select-group`) dan di HP (≤768px) menumpuk rapi: tombol Save/Logo/QR Code grid 3 kolom `minmax(0,1fr)`, grup Template/Reset grid 2 kolom dengan label di atas select selebar grupnya — semua kontrol terlihat penuh. Desktop tidak berubah.
+- **Admin Settings / Router List HP (`css/modern-override.css`)**: isi kartu router lebih lebar dari layar — badge ONLINE, nilai CPU Load/Active Users/Uptime, dan tombol Delete terpotong kanan. Sebabnya grid kartu memakai `minmax(320px,1fr)` dengan spesifisitas dua kelas (`.mp-settings-page .router-grid-container`), sedangkan override mobile v3.2.41 hanya satu kelas; sama-sama `!important`, aturan dasar menang sehingga kolom tetap minimal 320px di dalam kartu bersarang yang ruangnya jauh lebih sempit, dan anak flex/grid kartu (header, baris statistik, footer tombol) tidak punya `min-width:0`. Kini aturan mobile berawalan `#main` mengunci grid ke `minmax(0,1fr)`, kartu/header/statistik/footer semua `min-width:0 + max-width:100%`, judul sesi boleh membungkus, badge status tidak menyusut, nilai statistik rata kanan dan boleh membungkus, dan tombol Open/Edit/Delete grid 3 kolom `minmax(0,1fr)` min-height 44px — semuanya muat penuh di ~390px.
+- **Pola serupa disapu sekalian**: grid kartu voucher `minmax(300px,1fr)` dan tombol aksinya, grup filter Users/User Log/Selling `min-width:300px`, baris label-nilai (daftar About, statistik GoPay Billing, meta pendapatan, metrik sistem, kepala Traffic/Router dashboard) yang nilainya kini boleh menyusut/membungkus dan rata kanan, serta toast Billing `min-width:280px` yang kini dibatasi lebar viewport. Form sesi/router yang sudah benar tidak disentuh; tabel tetap memanjang scroll horizontal; desktop (>768px) tidak tersentuh.
+- **Fungsi tidak berubah**: rute, action, nama field, ID/onclick/kontrak JS, CSRF, dan aksi destruktif POST+CSRF+konfirmasi dipertahankan; perubahan hanya kelas toolbar editor + CSS mobile bersama.
+- **Belum teruji live**: `php -l` TIDAK dijalankan di VM pembuat (PHP tidak tersedia — wajib saat deploy di VPS untuk `settings/vouchereditor.php`); TIDAK ada payload uji dan ronde ini TIDAK deploy. Perlu tes ilham di HP: Template Editor baris Template/Reset terlihat penuh dan kedua select bisa dipakai, Admin Settings kartu router badge ONLINE + nilai CPU/Active/Uptime + tombol Open/Edit/Delete terlihat penuh tanpa geser horizontal.
+
 ### [MikhPay v3.2.42] - 2026-12-12
 
 ### Diperbaiki (form HP tidak keluar layar + tombol aksi di bawah judul halaman)

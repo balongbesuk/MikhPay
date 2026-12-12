@@ -102,15 +102,15 @@ if (!isset($_SESSION["mikhmon"])) {
                     <?php if (!empty($save_error)) { ?>
                     <div style="background:#fef2f2;border:1px solid #b91c1c;color:#7f1d1d;padding:12px 14px;margin-bottom:16px;border-radius:8px;font-size:13px;"><?= htmlspecialchars($save_error, ENT_QUOTES, 'UTF-8'); ?></div>
                     <?php } ?>
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 16px;">
-                        <div style="display: flex; gap: 8px;">
+                    <div class="editor-toolbar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 16px;">
+                        <div class="editor-toolbar-actions" style="display: flex; gap: 8px;">
                             <button type="submit" title="<?= $_save ?>" class="btn-editor-action bg-primary" name="save"><i class="fa fa-save"></i> <?= $_save ?></button>
                             <a class="btn-editor-action bg-success" href="<?= $popup?>" title="Logo"><i class="fa fa-image"></i> Logo</a>
                             <a class="btn-editor-action bg-success" href="<?= $popupQR?>" title="QR Code"><i class="fa fa-qrcode"></i> QR Code</a>
                         </div>
                         
-                        <div style="display: flex; gap: 14px; align-items: center;">
-                            <div style="display: flex; align-items: center; gap: 6px;">
+                        <div class="editor-toolbar-selects" style="display: flex; gap: 14px; align-items: center;">
+                            <div class="editor-select-group" style="display: flex; align-items: center; gap: 6px;">
                                 <span style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Template:</span>
                                 <select class="editor-select-modern" onchange="window.location.href=this.value+'&session=<?= $session; ?>';">
                                     <option><?= ucfirst($telplate); ?></option>
@@ -120,7 +120,7 @@ if (!isset($_SESSION["mikhmon"])) {
                                 </select>
                             </div>
                             
-                            <div style="display: flex; align-items: center; gap: 6px;">
+                            <div class="editor-select-group" style="display: flex; align-items: center; gap: 6px;">
                                 <span style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Reset:</span>
                                 <select class="editor-select-modern" onchange="window.location.href=this.value+'&session=<?= $session; ?>';">
                                     <option><?= ucfirst($telplate); ?></option>
