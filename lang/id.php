@@ -172,6 +172,7 @@ $_user_user = "Username = Password";
 $_validity = "Masa Berlaku";
 $_voucher_code ="Kode Voucher";
 $_vouchers = "Voucher";
+$_voucher_list = "Daftar Voucher";
 $_vouchers_sold = "Voucher Terjual";
 $_yes = "Ya";
 

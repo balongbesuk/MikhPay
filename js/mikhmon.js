@@ -268,51 +268,96 @@ if (getID !== "login" && idto !== "disable") {
   startTimer();
 }
 
-// ─── Drawer navigasi HP + navigasi bawah (v3.2.39) ───
-// Shell baru: tidak ada topbar desktop / tombol lipat sidebar. Di HP
-// (≤768px) sidebar jadi drawer yang dibuka tombol "Lainnya" pada
-// navigasi bawah 5 tombol (#mpBottomMore) dan ditutup lewat scrim
-// #mpNavScrim, tombol Escape, atau klik tautan menu di dalam drawer.
-// Pemilih router/bahasa + idle timer sudah tinggal di blok bawah
-// sidebar (include/menu.php), jadi tidak ada lagi pemindahan node
-// navbar<->drawer. Signature fungsi lain tidak berubah.
+// ─── Menu HP bottom sheet + navigasi bawah (v3.2.40) ───
+// Di HP (≤768px) #sidenav jadi bottom sheet yang meluncur naik dari
+// bawah (CSS), dibuka tombol "Lainnya" pada navigasi bawah 5 tombol
+// (#mpBottomMore), ditutup lewat scrim #mpNavScrim, tombol tutup
+// #mpSheetClose, tombol Escape, seret pegangan #mpSheetGrab ke bawah,
+// atau klik tautan menu di dalam sheet. Di desktop #sidenav tetap
+// sidebar permanen. Pemilih router/bahasa + idle timer tinggal di blok
+// bawah sidebar (include/menu.php), tidak ada pemindahan node.
+// Dropdown grup menu kini diikat di sini (kelas menu-open pada
+// .dropdown-container + mp-open pada tombolnya) menggantikan pengikat
+// hulu mikhmon-ui.min.js yang tidak ada di repo: handler capture di
+// #sidenav berjalan sebelum handler hulu pada tombol itu sendiri dan
+// menghentikannya, supaya tidak ada toggle ganda. Signature fungsi
+// lain tidak berubah.
 (function() {
   var mq = window.matchMedia("(max-width: 768px)");
   var sidenav = document.getElementById("sidenav");
   var scrim = document.getElementById("mpNavScrim");
   var moreBtn = document.getElementById("mpBottomMore");
+  var closeBtn = document.getElementById("mpSheetClose");
+  var grab = document.getElementById("mpSheetGrab");
 
   if (!sidenav) {
     return;
   }
 
+  function mpIsOpen() {
+    return document.body.classList.contains("mp-nav-open");
+  }
   function mpOpenNav() {
+    sidenav.style.transform = "";
     document.body.classList.add("mp-nav-open");
+    if (moreBtn) {
+      moreBtn.setAttribute("aria-expanded", "true");
+    }
   }
   function mpCloseNav() {
     document.body.classList.remove("mp-nav-open");
+    sidenav.style.transform = "";
+    if (moreBtn) {
+      moreBtn.setAttribute("aria-expanded", "false");
+    }
   }
 
   if (moreBtn) {
     moreBtn.addEventListener("click", function() {
-      if (document.body.classList.contains("mp-nav-open")) {
+      if (mpIsOpen()) {
         mpCloseNav();
       } else {
         mpOpenNav();
       }
     });
   }
+  if (closeBtn) {
+    closeBtn.addEventListener("click", mpCloseNav);
+  }
   if (scrim) {
     scrim.addEventListener("click", mpCloseNav);
   }
   document.addEventListener("keydown", function(e) {
-    if (e.key === "Escape" && document.body.classList.contains("mp-nav-open")) {
+    if (e.key === "Escape" && mpIsOpen()) {
       mpCloseNav();
     }
   });
-  // Klik tautan menu menutup drawer (hanya HP). Tombol grup dropdown
+
+  // Dropdown grup menu (desktop + sheet HP): satu handler capture.
+  sidenav.addEventListener("click", function(e) {
+    if (!e.target.closest) {
+      return;
+    }
+    var btn = e.target.closest(".dropdown-btn");
+    if (!btn || !sidenav.contains(btn)) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    var container = btn.nextElementSibling;
+    if (!container || !container.classList.contains("dropdown-container")) {
+      return;
+    }
+    var willOpen = !container.classList.contains("menu-open");
+    container.classList.toggle("menu-open", willOpen);
+    btn.classList.toggle("mp-open", willOpen);
+    // Netralkan gaya inline peninggalan pengikat hulu bila sempat jalan.
+    container.style.display = "";
+  }, true);
+
+  // Klik tautan menu menutup sheet (hanya HP). Tombol grup dropdown
   // bukan tautan sehingga submenu tetap bisa dibuka-tutup; tautan tanpa
-  // href nyata (mis. tombol tema) tidak menutup drawer.
+  // href nyata (mis. tombol tema) tidak menutup sheet.
   sidenav.addEventListener("click", function(e) {
     if (!mq.matches || !e.target.closest) {
       return;
@@ -326,7 +371,53 @@ if (getID !== "login" && idto !== "disable") {
       mpCloseNav();
     }
   });
-  // Melebar melewati breakpoint: drawer selalu tertutup (sidebar desktop
+
+  // Seret pegangan ke bawah untuk menutup sheet (Pointer Events, tanpa
+  // pustaka). Hanya area pegangan yang menangkap seretan (touch-action:
+  // none di CSS), isi sheet tetap bisa di-scroll seperti biasa. Lepas
+  // sesudah turun >90px menutup sheet; selain itu sheet kembali naik.
+  if (grab && window.PointerEvent) {
+    var dragStartY = null;
+    var dragDy = 0;
+    grab.addEventListener("pointerdown", function(e) {
+      if (!mq.matches || !mpIsOpen()) {
+        return;
+      }
+      if (e.target.closest && e.target.closest("#mpSheetClose")) {
+        return;
+      }
+      dragStartY = e.clientY;
+      dragDy = 0;
+      sidenav.classList.add("mp-sheet-dragging");
+      if (grab.setPointerCapture) {
+        try { grab.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+    grab.addEventListener("pointermove", function(e) {
+      if (dragStartY === null) {
+        return;
+      }
+      dragDy = Math.max(0, e.clientY - dragStartY);
+      sidenav.style.transform = "translateY(" + dragDy + "px)";
+    });
+    function mpDragEnd() {
+      if (dragStartY === null) {
+        return;
+      }
+      var shouldClose = dragDy > 90;
+      dragStartY = null;
+      dragDy = 0;
+      sidenav.classList.remove("mp-sheet-dragging");
+      sidenav.style.transform = "";
+      if (shouldClose) {
+        mpCloseNav();
+      }
+    }
+    grab.addEventListener("pointerup", mpDragEnd);
+    grab.addEventListener("pointercancel", mpDragEnd);
+  }
+
+  // Melebar melewati breakpoint: sheet selalu tertutup (sidebar desktop
   // tampil permanen lewat CSS).
   function mpOnBreakpoint() {
     if (!mq.matches) {

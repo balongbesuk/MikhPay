@@ -154,7 +154,14 @@ function mp_menu_render_items($items, $active_key, $is_billing, $billing_tab) {
   foreach ($items as $item) {
     if (!empty($item['children'])) {
       $open = (isset($item['key']) && $item['key'] === $active_key) || mp_menu_has_key($item['children'], $active_key);
-      $btn_cls = $open ? 'active' : '';
+      // v3.2.40: tab GoPay/Android kini hanya diwakili kartu Token GoPay
+      // (blok bawah) dan item Aplikasi Android tersendiri — grup Billing
+      // tidak ikut menyala/terbuka saat kedua tab itu aktif.
+      if (isset($item['key']) && $item['key'] === 'billing' && $is_billing
+          && ($billing_tab === 'tab-gopay' || $billing_tab === 'tab-android')) {
+        $open = false;
+      }
+      $btn_cls = $open ? 'active mp-open' : '';
       $cont_cls = $open ? 'menu-open' : '';
       echo '<div class="dropdown-btn ' . $btn_cls . '"><i class="fa ' . $item['icon'] . '"></i><span class="mp-menu-label">' . $item['label'] . '</span><i class="fa fa-caret-down"></i></div>' . "\n";
       echo '<div class="dropdown-container ' . $cont_cls . '">' . "\n";
@@ -250,14 +257,21 @@ if (!isset($_SESSION["mikhmon"])) {
   //  MENU: Dashboard; Voucher (daftar/generate/cetak cepat); Pengguna
   //  Hotspot (daftar/tambah/aktif/hosts/ip-binding/kuki/DHCP); Paket
   //  (profil); Penjualan (laporan, badge antrean).
-  //  SISTEM: Billing (7 tab), Aplikasi Android, Monitor Lalu Lintas,
-  //  Log, Sistem (jadwal/reboot/shutdown), Pengaturan (sesi/admin/logo/
+  //  SISTEM: Billing (5 tab), Aplikasi Android, Monitor Lalu Lintas,
+  //  Log, Sistem (jadwal/reboot/shutdown), Pengaturan (sesi/logo/
   //  templat/tambah router/portal/tentang).
+  //  v3.2.40 audit duplikasi: tiga entri yang tujuannya persis sama
+  //  dengan entri lain DIHAPUS dari dropdown, tujuannya tetap tercapai
+  //  lewat entri yang dipertahankan — Billing>Aplikasi Android (sama
+  //  dengan item Aplikasi Android tersendiri), Billing>GoPay Merchant
+  //  (sama dengan kartu Token GoPay di blok bawah sidebar), dan
+  //  Pengaturan>Pengaturan Admin (sama dengan Admin di blok bawah +
+  //  avatar kepala aplikasi HP). Semua tujuan unik tetap ada.
   $MP_MENU = array(
     array('section' => $_menu_label, 'items' => array(
       array('key' => 'home', 'label' => $_dashboard, 'icon' => 'fa-th-large', 'url' => './?session=' . $session, 'cls' => 'menu'),
       array('key' => 'voucher-group', 'label' => $_vouchers, 'icon' => 'fa-ticket', 'children' => array(
-        array('key' => 'vouchers', 'label' => $_vouchers, 'icon' => 'fa-ticket', 'url' => './?hotspot=users-by-profile&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'vouchers', 'label' => $_voucher_list, 'icon' => 'fa-ticket', 'url' => './?hotspot=users-by-profile&session=' . $session, 'cls' => 'bare'),
         array('key' => 'generate-user', 'label' => $_create_voucher, 'icon' => 'fa-plus-square', 'url' => './?hotspot-user=generate&session=' . $session, 'cls' => 'bare'),
         array('key' => 'quickprint', 'label' => $_quick_print, 'icon' => 'fa-print', 'url' => './?hotspot=quick-print&session=' . $session, 'cls' => 'bare'),
       )),
@@ -282,8 +296,6 @@ if (!isset($_SESSION["mikhmon"])) {
         array('key' => 'tab-analytics', 'tab' => 'tab-analytics', 'label' => $_sales_analytics, 'icon' => 'fa-line-chart', 'url' => './admin.php?id=pending-transactions&tab=tab-analytics', 'cls' => 'bare'),
         array('key' => 'tab-history', 'tab' => 'tab-history', 'label' => $_transaction_history, 'icon' => 'fa-history', 'url' => './admin.php?id=pending-transactions&tab=tab-history', 'cls' => 'bare'),
         array('key' => 'tab-logs', 'tab' => 'tab-logs', 'label' => $_activity_log, 'icon' => 'fa-terminal', 'url' => './admin.php?id=pending-transactions&tab=tab-logs', 'cls' => 'bare'),
-        array('key' => 'tab-gopay', 'tab' => 'tab-gopay', 'label' => 'GoPay Merchant', 'icon' => 'fa-qrcode', 'url' => './admin.php?id=pending-transactions&tab=tab-gopay', 'cls' => 'bare'),
-        array('key' => 'tab-android', 'tab' => 'tab-android', 'label' => $_android_app, 'icon' => 'fa-android', 'url' => './admin.php?id=pending-transactions&tab=tab-android', 'cls' => 'bare'),
         array('key' => 'tab-settings', 'tab' => 'tab-settings', 'label' => $_settings_backup, 'icon' => 'fa-sliders', 'url' => './admin.php?id=pending-transactions&tab=tab-settings', 'cls' => 'bare'),
       )),
       array('key' => 'android-app', 'label' => $_android_app, 'icon' => 'fa-mobile', 'url' => './admin.php?id=pending-transactions&tab=tab-android', 'cls' => 'menu'),
@@ -299,7 +311,6 @@ if (!isset($_SESSION["mikhmon"])) {
       )),
       array('key' => 'settings-group', 'label' => $_settings, 'icon' => 'fa-cog', 'children' => array(
         array('key' => 'session-settings', 'label' => $_session_settings, 'icon' => 'fa-gear', 'url' => './admin.php?id=settings&session=' . $session, 'cls' => 'bare'),
-        array('key' => 'admin-settings', 'label' => $_admin_settings, 'icon' => 'fa-gear', 'url' => './admin.php?id=sessions', 'cls' => 'bare'),
         array('key' => 'uplogo', 'label' => $_upload_logo, 'icon' => 'fa-upload', 'url' => './?hotspot=uplogo&session=' . $session, 'cls' => 'bare'),
         array('key' => 'template-editor', 'label' => $_template_editor, 'icon' => 'fa-edit', 'url' => './?hotspot=template-editor&template=default&session=' . $session, 'cls' => 'bare'),
         array('key' => 'add-router', 'label' => $_add_router, 'icon' => 'fa-plus', 'url' => './admin.php?id=settings&router=new-' . rand(1111, 9999), 'cls' => 'bare'),
@@ -420,7 +431,8 @@ if($idleto != "disable"){
    tema, dan logout hidup di blok bawah sidebar (tetap terjangkau di
    desktop maupun drawer HP). #navbar kini hanya kepala aplikasi HP
    (logo + nama + ikon tema + Admin), disembunyikan di desktop (CSS).
-   Kontrak JS dipertahankan: select.connect, select.slang,
+   v3.2.40: di HP #sidenav jadi bottom sheet slide-up dari bawah
+   (bukan drawer kiri). Kontrak JS dipertahankan: select.connect, select.slang,
    .theme-toggle-btn, #timer, #logout, #sidenav, #mpNavScrim. */ ?>
 <div id="navbar" class="navbar mp-appbar">
   <a class="mp-appbar-brand" href="./?session=<?= $session; ?>">
@@ -436,6 +448,13 @@ if($idleto != "disable"){
 </div>
 
 <div id="sidenav" class="sidenav">
+<?php /* v3.2.40: pegangan seret + tombol tutup bottom sheet HP.
+   Disembunyikan di desktop (CSS); di HP jadi area seret ke bawah
+   untuk menutup sheet (js/mikhmon.js). */ ?>
+  <div class="mp-sheet-grab" id="mpSheetGrab">
+    <span class="mp-sheet-handle" aria-hidden="true"></span>
+    <button type="button" id="mpSheetClose" class="mp-sheet-close" aria-label="<?= $_close ?>"><i class="fa fa-times"></i></button>
+  </div>
   <a class="mp-sidebar-brand" href="./?session=<?= $session; ?>">
     <span class="mp-logo-mark">M</span>
     <span class="mp-sidebar-brand-text"><strong>MikhPay</strong><small><?= $_hotspot_subtitle ?></small></span>
@@ -498,11 +517,11 @@ $mp_logout_url = (isset($id) && $id !== '') ? './admin.php?id=logout' : './?hots
     <i class="fa <?= ($theme === 'dark') ? 'fa-sun-o' : 'fa-moon-o' ?>"></i>
     <span class="mp-menu-label"><?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?></span>
   </a>
-  <a class="mp-sidebar-gopay" href="./admin.php?id=pending-transactions&tab=tab-gopay">
+  <a class="mp-sidebar-gopay<?= ($mp_is_billing && $mp_billing_tab === 'tab-gopay') ? ' active' : '' ?>" href="./admin.php?id=pending-transactions&tab=tab-gopay">
     <span class="mp-sidebar-gopay-label"><i class="fa fa-credit-card"></i> <?= $_gopay_token ?></span>
     <span class="mp-status-badge <?= $mp_gopay_token_state === 'active' ? 'is-ok' : ($mp_gopay_token_state === 'expired' ? 'is-bad' : 'is-off') ?>"><?= $mp_gopay_token_state === 'active' ? $_status_active : ($mp_gopay_token_state === 'expired' ? $_expired : $_not_connected) ?></span>
   </a>
-  <a class="mp-sidebar-admin" href="./admin.php?id=sessions">
+  <a class="mp-sidebar-admin<?= $mp_active_key === 'admin-settings' ? ' active' : '' ?>" href="./admin.php?id=sessions">
     <i class="fa fa-user-circle-o"></i>
     <span class="mp-menu-label"><?= $_admin ?></span>
   </a>
@@ -521,7 +540,7 @@ $mp_logout_url = (isset($id) && $id !== '') ? './admin.php?id=logout' : './?hots
   <a class="mp-bottom-item<?= in_array($mp_active_key, array('vouchers', 'generate-user', 'quickprint'), true) ? ' is-active' : '' ?>" href="./?hotspot=users-by-profile&session=<?= $session; ?>"><i class="fa fa-ticket"></i><span><?= $_vouchers ?></span></a>
   <a class="mp-bottom-item<?= in_array($mp_active_key, array('users', 'users-list', 'add-user', 'active', 'hosts', 'ipbinding', 'cookies', 'dhcp'), true) ? ' is-active' : '' ?>" href="./?hotspot=users&profile=all&session=<?= $session; ?>"><i class="fa fa-users"></i><span><?= $_users ?></span></a>
   <a class="mp-bottom-item<?= $mp_active_key === 'selling' ? ' is-active' : '' ?>" href="./?report=selling&idbl=<?= strtolower(date("M")) . date("Y") ?>&session=<?= $session; ?>"><i class="fa fa-shopping-cart"></i><span><?= $_sales ?></span><?php if ($mp_pending_count > 0) { ?><span class="mp-bottom-badge"><?= (int)$mp_pending_count ?></span><?php } ?></a>
-  <button type="button" id="mpBottomMore" class="mp-bottom-item"><i class="fa fa-ellipsis-h"></i><span><?= $_more ?></span></button>
+  <button type="button" id="mpBottomMore" class="mp-bottom-item" aria-controls="sidenav" aria-expanded="false"><i class="fa fa-ellipsis-h"></i><span><?= $_more ?></span></button>
 </nav>
 
 <script>

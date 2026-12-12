@@ -172,6 +172,7 @@ $_user_user = "Username = Password";
 $_validity = "Validity";
 $_voucher_code ="Voucher Code";
 $_vouchers = "Vouchers";
+$_voucher_list = "Voucher List";
 $_vouchers_sold = "Vouchers Sold";
 $_yes = "Yes";
 

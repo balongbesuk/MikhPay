@@ -5962,3 +5962,139 @@ a.mp-kpi:hover { border-color: var(--border-hover) !important; }
 @media (max-width: 768px) {
     #reloadHome > * { order: initial !important; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   v3.2.40 — Menu HP bottom sheet slide-up + perbaikan item hilang.
+   Bug live v3.2.39: drawer HP hanya menampilkan label MENU/SYSTEM
+   dan blok bawah, item menu kosong. Di repo ini tidak ada aturan
+   yang menyembunyikan item itu; tampilan item bergantung pada CSS
+   hulu mikhmon-ui.{theme}.min.css (tidak ada di repo) untuk
+   display .sidenav a/.dropdown-btn dan .dropdown-container, dan
+   #sidenav adalah flex column setinggi 100dvh berisi konten lebih
+   tinggi dari viewport tanpa flex-shrink:0 — anak-anaknya (termasuk
+   nav.mp-sidebar-nav) bisa menyusut/terpotong alih-alih membuat
+   panel scroll. Blok ini menegaskan sendiri semua yang dibutuhkan
+   item menu (display/visibility/flex-shrink) dengan spesifisitas
+   #sidenav, dan mengubah panel HP jadi bottom sheet.
+   Desktop: sidebar tidak berubah selain penegasan dropdown. */
+
+/* Pegangan seret + tombol tutup hanya untuk sheet HP. */
+.mp-sheet-grab { display: none !important; }
+
+/* Item menu + dropdown ditegaskan di sini, tidak lagi bergantung
+   pada CSS hulu: grup tertutup sembunyi, grup menu-open tampil. */
+#sidenav .mp-sidebar-nav {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 0 0 auto !important;
+}
+#sidenav .mp-sidebar-nav a,
+#sidenav .mp-sidebar-nav .dropdown-btn {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+}
+#sidenav .mp-sidebar-nav .dropdown-btn { cursor: pointer !important; }
+#sidenav .dropdown-container { display: none !important; }
+#sidenav .dropdown-container.menu-open { display: block !important; }
+#sidenav .dropdown-btn .fa-caret-down { transition: transform 0.2s ease !important; }
+#sidenav .dropdown-btn.mp-open .fa-caret-down { transform: rotate(180deg) !important; }
+/* Blok bawah: Admin/Token GoPay menyala saat halamannya aktif
+   (pengganti entri dropdown duplikat yang dihapus v3.2.40). */
+#sidenav .mp-sidebar-bottom > a.active {
+    background: #17966D !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+@media (max-width: 768px) {
+    /* ── Bottom sheet: meluncur naik dari bawah ── */
+    #sidenav {
+        top: auto !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        height: auto !important;
+        max-height: 90vh !important;
+        max-height: 90dvh !important;
+        margin: 0 !important;
+        padding: 6px 16px calc(16px + env(safe-area-inset-bottom)) 16px !important;
+        border-radius: 22px 22px 0 0 !important;
+        box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.4) !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior: contain !important;
+        transform: translateY(105%) !important;
+        visibility: hidden !important;
+        transition: transform 0.28s ease, visibility 0.28s !important;
+        z-index: 300 !important;
+    }
+    body.mp-nav-open #sidenav {
+        transform: translateY(0) !important;
+        visibility: visible !important;
+    }
+    #sidenav.mp-sheet-dragging { transition: none !important; }
+    /* Anak sheet tidak menyusut: konten yang lebih tinggi dari
+       90dvh membuat sheet scroll, bukan item menu terpotong. */
+    #sidenav > * { flex: 0 0 auto !important; }
+    #sidenav .mp-sidebar-bottom { margin-top: 14px !important; }
+    /* Pegangan seret + tombol tutup. */
+    .mp-sheet-grab {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        position: relative !important;
+        min-height: 34px !important;
+        margin: 0 -4px 6px -4px !important;
+        touch-action: none !important;
+        cursor: grab !important;
+    }
+    .mp-sheet-handle {
+        width: 44px !important;
+        height: 5px !important;
+        border-radius: 999px !important;
+        background: rgba(255, 255, 255, 0.35) !important;
+        display: block !important;
+    }
+    #sidenav .mp-sheet-close {
+        position: absolute !important;
+        right: 0 !important;
+        top: 0 !important;
+        width: 34px !important;
+        height: 34px !important;
+        min-height: 34px !important;
+        border: none !important;
+        border-radius: 10px !important;
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: #e6f2ec !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer !important;
+        font-size: 14px !important;
+    }
+    /* Scrim gelap di belakang sheet, memudar masuk/keluar. */
+    #mpNavScrim {
+        display: block !important;
+        position: fixed !important;
+        inset: 0 !important;
+        background: rgba(4, 24, 17, 0.55) !important;
+        z-index: 250 !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        transition: opacity 0.25s ease, visibility 0.25s !important;
+    }
+    body.mp-nav-open #mpNavScrim {
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+    }
+    /* Halaman di belakang sheet tidak ikut scroll. */
+    body.mp-nav-open { overflow: hidden !important; }
+}
