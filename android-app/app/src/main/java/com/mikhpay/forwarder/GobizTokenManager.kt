@@ -1,6 +1,7 @@
 package com.mikhpay.forwarder
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -9,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
+import android.os.SystemClock
 import android.os.Looper
 import android.util.Log
 import android.webkit.CookieManager
@@ -35,11 +37,20 @@ object GobizTokenManager {
     const val KEY_LAST_REFRESH_STATUS = "last_gobiz_refresh_status"
     const val KEY_LAST_TOKEN_DEAD_NOTIF_TIME = "last_token_dead_notif_time"
     const val TOKEN_DEAD_NOTIFICATION_ID = 1001
+    const val KEY_LAST_REFRESH_REMINDER_NOTIF_TIME = "last_refresh_reminder_notif_time"
+    const val REFRESH_REMINDER_NOTIFICATION_ID = 1002
     private const val TOKEN_DEAD_CHANNEL_ID = "mikhpay_token_channel"
     const val KEY_LAST_ACCESS_TOKEN = "last_gobiz_access_token"
 
     // Interval refresh otomatis: 6 jam (sebelum token 24 jam kedaluwarsa)
     private const val REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000L
+
+    // Pengingat membuka aplikasi: tampil bila refresh sukses terakhir sudah
+    // lebih dari 7 jam lalu (jadwal refresh 6 jam + tenggang 1 jam untuk
+    // alarm tidak eksak / refresh diam yang mungkin sedang berjalan).
+    // Token sendiri baru kedaluwarsa ~24 jam, jadi pengingat ini datang
+    // jauh sebelum verifikasi GoPay benar-benar gagal.
+    private const val REFRESH_REMINDER_THRESHOLD_MS = 7 * 60 * 60 * 1000L
     const val GOBIZ_PORTAL_URL = "https://portal.gofoodmerchant.co.id/"
     const val GOBIZ_USER_AGENT = "Mozilla/5.0 (Linux; Android 12; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36"
 
@@ -286,12 +297,14 @@ object GobizTokenManager {
                                 // Episode kegagalan selesai: reset anti-spam
                                 // notifikasi token mati.
                                 putLong(KEY_LAST_TOKEN_DEAD_NOTIF_TIME, 0L)
+                                putLong(KEY_LAST_REFRESH_REMINDER_NOTIF_TIME, 0L)
                                 apply()
                             }
                             // Token akses disimpan terenkripsi (K-01); bila enkripsi gagal,
                             // token tidak disimpan lokal — server sudah memegang token itu.
                             SecurePrefs.putLastGobizToken(context, token)
                             cancelTokenDeadNotification(context)
+                            cancelRefreshReminderNotification(context)
                             Log.i(TAG, "Token GoBiz di server MikhPay berhasil diperbarui secara otomatis di background!")
                         } else {
                             // H-06: pesan server dipotong — jangan simpan JSON mentah ke status.
@@ -410,6 +423,125 @@ object GobizTokenManager {
             val notificationManager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.cancel(TOKEN_DEAD_NOTIFICATION_ID)
+        } catch (_: Exception) {
+            // Abaikan: notifikasi mungkin sudah tidak ada.
+        }
+    }
+
+    /**
+     * Jadwalkan pemeriksaan berkala pengingat refresh token.
+     *
+     * Alarm TIDAK eksak per jam (setInexactRepeating): tidak meminta izin
+     * exact-alarm, dan sistem boleh menggesernya demi hemat baterai — cukup
+     * untuk jaring pengaman, bukan jam presisi. Dipanggil saat aplikasi
+     * dibuka (MainActivity) dan saat boot (BootReceiver); idempoten karena
+     * PendingIntent yang sama dipakai ulang.
+     *
+     * Batas jujur: aplikasi yang di-force-stop, atau penghemat baterai
+     * agresif di sebagian HP, tetap bisa menahan/menghapus alarm ini.
+     * Pengecualian baterai untuk aplikasi tetap dianjurkan.
+     */
+    fun scheduleRefreshReminderCheck(context: Context) {
+        try {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val intent = Intent(context, RefreshReminderReceiver::class.java)
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                REFRESH_REMINDER_NOTIFICATION_ID,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarmManager.setInexactRepeating(
+                AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                SystemClock.elapsedRealtime() + AlarmManager.INTERVAL_HOUR,
+                AlarmManager.INTERVAL_HOUR,
+                pendingIntent
+            )
+        } catch (e: Exception) {
+            // Penjadwalan gagal tidak boleh mengganggu alur aplikasi.
+            Log.e(TAG, "Gagal menjadwalkan pemeriksaan pengingat refresh: ${e.message}")
+        }
+    }
+
+    /**
+     * Periksa umur refresh sukses terakhir; bila sudah lewat jadwal secara
+     * berarti (> 7 jam), tampilkan notifikasi pengingat membuka aplikasi.
+     * Membuka aplikasi memicu silent refresh TANPA login selama sesi GoBiz
+     * masih hidup — pengingat ini untuk kasus aplikasi tidak hidup (mis.
+     * dimatikan penghemat baterai) sehingga refresh diam tidak berjalan.
+     *
+     * Anti-spam: maksimal satu pengingat per 6 jam; penanda direset dan
+     * notifikasi dibersihkan sesudah refresh sukses berikutnya. Belum pernah
+     * login GoBiz / belum pernah refresh sukses: tidak mengingatkan (itu
+     * wilayah notifikasi token mati + layar utama). Izin POST_NOTIFICATIONS
+     * ditolak: tidak crash, penanda tidak ditulis.
+     */
+    fun checkRefreshReminder(context: Context) {
+        try {
+            val sharedPref = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val lastRefreshTime = sharedPref.getLong(KEY_LAST_REFRESH_TIME, 0L)
+            if (lastRefreshTime == 0L) {
+                return
+            }
+            val now = System.currentTimeMillis()
+            if (now - lastRefreshTime < REFRESH_REMINDER_THRESHOLD_MS) {
+                return
+            }
+            val lastReminder = sharedPref.getLong(KEY_LAST_REFRESH_REMINDER_NOTIF_TIME, 0L)
+            if (now - lastReminder < REFRESH_INTERVAL_MS) {
+                Log.d(TAG, "Pengingat refresh dilewati (anti-spam, terakhir < 6 jam lalu).")
+                return
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                Log.d(TAG, "Pengingat refresh dilewati: izin notifikasi belum diberikan.")
+                return
+            }
+
+            val notificationManager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    TOKEN_DEAD_CHANNEL_ID,
+                    context.getString(R.string.notif_token_channel_name),
+                    NotificationManager.IMPORTANCE_DEFAULT
+                )
+                notificationManager.createNotificationChannel(channel)
+            }
+
+            val openIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                REFRESH_REMINDER_NOTIFICATION_ID,
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val notification = NotificationCompat.Builder(context, TOKEN_DEAD_CHANNEL_ID)
+                .setContentTitle(context.getString(R.string.notif_refresh_reminder_title))
+                .setContentText(context.getString(R.string.notif_refresh_reminder_text))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.notif_refresh_reminder_text)))
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                .build()
+
+            notificationManager.notify(REFRESH_REMINDER_NOTIFICATION_ID, notification)
+            sharedPref.edit().putLong(KEY_LAST_REFRESH_REMINDER_NOTIF_TIME, now).apply()
+        } catch (e: Exception) {
+            Log.e(TAG, "Gagal menampilkan pengingat refresh token: ${e.message}")
+        }
+    }
+
+    /** Hapus notifikasi pengingat refresh (sesudah refresh sukses). */
+    fun cancelRefreshReminderNotification(context: Context) {
+        try {
+            val notificationManager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.cancel(REFRESH_REMINDER_NOTIFICATION_ID)
         } catch (_: Exception) {
             // Abaikan: notifikasi mungkin sudah tidak ada.
         }

@@ -458,6 +458,10 @@ class MainActivity : AppCompatActivity() {
         // agar angka yang tampil adalah aktivitas terakhir SEBELUM dibuka kali ini.
         LastActive.record(this)
 
+        // Pastikan pemeriksaan berkala pengingat refresh token terpasang
+        // (jaring pengaman bila aplikasi dimatikan penghemat baterai).
+        GobizTokenManager.scheduleRefreshReminderCheck(this)
+
         // Pengecekan otomatis silent refresh jika token sudah > 6 jam
         GobizTokenManager.checkAndSilentRefresh(this) { success, _ ->
             // H1: bila refresh gagal, perbarui status agar alasan gagal terlihat —

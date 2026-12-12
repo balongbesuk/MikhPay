@@ -151,4 +151,8 @@
     <string name="notif_token_channel_name">Token GoPay</string>
     <string name="notif_token_dead_title">Token GoPay mati</string>
     <string name="notif_token_dead_text">Sesi GoBiz kedaluwarsa — ketuk untuk login ulang. Email terisi otomatis; Anda memilih login pakai password atau OTP.</string>
+
+    <!-- Pengingat membuka aplikasi agar token GoPay ter-refresh. -->
+    <string name="notif_refresh_reminder_title">Token GoPay perlu di-refresh</string>
+    <string name="notif_refresh_reminder_text">Token GoPay belum ter-refresh lebih dari 7 jam — kemungkinan aplikasi tertidur oleh penghemat baterai. Ketuk untuk membuka aplikasi; refresh berjalan otomatis tanpa login selama sesi GoBiz masih hidup.</string>
 </resources>

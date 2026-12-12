@@ -46,6 +46,13 @@
             </intent-filter>
         </service>
 
+        <!-- Pemeriksaan berkala pengingat refresh token GoPay.
+             exported=false: hanya alarm aplikasi sendiri yang memicunya. -->
+        <receiver
+            android:name=".RefreshReminderReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
         <receiver
             android:name=".BootReceiver"
             android:enabled="true"
