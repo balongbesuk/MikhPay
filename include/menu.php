@@ -485,7 +485,7 @@ foreach ($fileList as $filename) {
     <span class="mp-avatar-wrap">
       <a id="mpAvatarBtn" class="mp-appbar-avatar" href="./admin.php?id=sessions" title="<?= $_admin ?>" aria-haspopup="true" aria-expanded="false" aria-controls="mpAvatarMenu">A</a>
       <?php /* Popup menu avatar HP (v3.2.49): ketuk ikon A membuka panel
-         ini (js/mikhmon.js); tanpa JS tautan avatar tetap menuju
+         ini (script inline di bawah appbar); tanpa JS tautan avatar tetap menuju
          Pengaturan Admin seperti sebelumnya. Isinya kontrol yang sama
          dengan blok bawah bottom sheet — pemilih router/bahasa (kelas
          connect/slang yang sama), cermin tampilan idle timer (tanpa
@@ -529,6 +529,85 @@ foreach ($fileList as $filename) {
     </span>
   </div>
 </div>
+<script>
+/* Popup menu avatar HP (v3.2.51): pengikat klik dipasang INLINE tepat
+   sesudah markup appbar, bukan di js/mikhmon.js yang dimuat di dasar
+   halaman sesudah script hulu (highcharts/mikhmon-ui) — bukti live
+   v3.2.49: ikon A berstatus collapsed/haspopup tetapi kliknya
+   mengikuti tautan href (navigasi), artinya pengikat di dasar
+   halaman tidak pernah terpasang/berjalan live. Di sini elemen
+   #mpAvatarBtn/#mpAvatarMenu sudah ada di DOM di atas script ini,
+   jadi pengikat pasti terpasang; fase capture + stopPropagation
+   memastikan klik tidak ditelan handler lain dan preventDefault
+   menghentikan navigasi tautan. Tanpa JS tautan avatar tetap menuju
+   Pengaturan Admin. Isi popup, kontrol dipakai ulang, dan cara
+   menutupnya sama seperti v3.2.49. */
+(function() {
+  if (window.__mpAvatarBound) { return; }
+  window.__mpAvatarBound = true;
+  var mq = window.matchMedia("(max-width: 768px)");
+  var btn = document.getElementById("mpAvatarBtn");
+  var menu = document.getElementById("mpAvatarMenu");
+  if (!btn || !menu) { return; }
+  var wrap = btn.parentNode;
+  var timerValue = menu.querySelector(".mp-avatar-timer-value");
+  var timerMirror = null;
+  function mpSyncTimer() {
+    var src = document.getElementById("timer");
+    if (timerValue && src) { timerValue.textContent = src.textContent; }
+  }
+  function mpIsAvatarOpen() { return menu.classList.contains("is-open"); }
+  function mpCloseAvatar() {
+    if (!mpIsAvatarOpen()) { return; }
+    menu.classList.remove("is-open");
+    menu.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    if (timerMirror !== null) { clearInterval(timerMirror); timerMirror = null; }
+  }
+  function mpOpenAvatar() {
+    menu.hidden = false;
+    menu.classList.add("is-open");
+    btn.setAttribute("aria-expanded", "true");
+    mpSyncTimer();
+    if (timerMirror === null) { timerMirror = setInterval(mpSyncTimer, 500); }
+  }
+  btn.addEventListener("click", function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (mpIsAvatarOpen()) { mpCloseAvatar(); } else { mpOpenAvatar(); }
+  }, true);
+  document.addEventListener("click", function(e) {
+    if (!mpIsAvatarOpen()) { return; }
+    if (wrap && wrap.contains(e.target)) { return; }
+    mpCloseAvatar();
+  });
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape" && mpIsAvatarOpen()) { mpCloseAvatar(); btn.focus(); }
+  });
+  menu.addEventListener("click", function(e) {
+    if (!e.target.closest) { return; }
+    var link = e.target.closest("a[href]");
+    if (!link || !menu.contains(link)) { return; }
+    var href = link.getAttribute("href") || "";
+    if ((href !== "" && href !== "javascript:void(0)" && href.charAt(0) !== "#")
+        || link.classList.contains("theme-toggle-btn")) {
+      mpCloseAvatar();
+    }
+  });
+  menu.addEventListener("change", function(e) {
+    if (e.target && e.target.tagName === "SELECT") { mpCloseAvatar(); }
+  });
+  var moreBtn = document.getElementById("mpBottomMore");
+  if (moreBtn) { moreBtn.addEventListener("click", mpCloseAvatar); }
+  function mpAvatarOnBreakpoint() { if (!mq.matches) { mpCloseAvatar(); } }
+  if (typeof mq.addEventListener === "function") {
+    mq.addEventListener("change", mpAvatarOnBreakpoint);
+  } else if (typeof mq.addListener === "function") {
+    mq.addListener(mpAvatarOnBreakpoint);
+  }
+  mpSyncTimer();
+})();
+</script>
 
 <div id="sidenav" class="sidenav">
 <?php /* v3.2.40: pegangan seret + tombol tutup bottom sheet HP.

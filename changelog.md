@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.51] - 2026-12-12
+
+### Diperbaiki (popup menu avatar HP tidak muncul saat ikon A diklik)
+- **Bukti live + sebabnya**: sesudah v3.2.49 live, ilham mengklik ikon avatar "A" di kanan atas appbar HP (dashboard 360x800) dan popup tidak pernah tampil; elemen avatar berstatus collapsed/haspopup dan kliknya tercatat sebagai navigasi mengikuti tautan `href` — artinya pengikat klik + `preventDefault` tidak bekerja live. Markup popup, kelas penanda `is-open`, dan aturan tampil CSS v3.2.49 sendiri benar (selektor `.mp-avatar-menu.is-open` mengalahkan default tersembunyi, media query ≤768px, posisi di bawah appbar), jadi rantai klik putus di pengikatnya: pengikat itu tinggal di `js/mikhmon.js` yang dimuat di dasar halaman (`index.php`/`admin.php`) sesudah script hulu highcharts + `mikhmon-ui.{theme}.min.js`, sehingga pemasangannya bergantung pada seluruh rantai script dasar halaman berjalan tanpa hambatan.
+- **Perbaikan pastinya (`include/menu.php`, `js/mikhmon.js`, `css/modern-override.css`)**: pengikat klik dipindah INLINE tepat sesudah markup appbar di `include/menu.php` — elemen `#mpAvatarBtn`/`#mpAvatarMenu` sudah ada di DOM di atas script itu, jadi pengikat pasti terpasang tanpa bergantung script dasar halaman; handler fase capture dengan `preventDefault` + `stopPropagation` memastikan klik tidak menavigasi dan tidak ditelan handler lain. Pengikat lama di `js/mikhmon.js` dihapus (diganti komentar peringatan) supaya tidak ada toggle ganda. Panel kini `position:fixed` kanan atas (top 72px, right 12px, z-index 400) lepas dari overflow/stacking appbar dan CSS hulu, jadi tidak bisa terpotong atau tertutup navigasi bawah.
+- **Perilaku sama seperti v3.2.49**: klik ikon A membuka popup berisi pilihan router, bahasa, timer idle (cermin tampilan `#timer`), Mode Gelap/Terang, status Token GoPay, Admin, Keluar; klik A lagi / klik di luar / Escape / memilih item yang menavigasi / membuka bottom sheet "Lainnya" / melebar melewati breakpoint menutupnya; kontrol dipakai ulang (`select.connect`/`select.slang`/`.theme-toggle-btn`) tanpa ID duplikat; tanpa JS tautan avatar tetap menuju Pengaturan Admin; desktop dan bottom sheet tidak berubah; tidak ada kunci bahasa baru.
+- **Belum teruji live**: `php -l` wajib saat deploy di VPS untuk `include/menu.php`; TIDAK ada payload uji dan ronde ini TIDAK deploy. Perlu tes ilham di HP sesudah deploy: ketuk ikon A — popup langsung muncul di kanan atas tanpa berpindah halaman, berisi router, bahasa, timer berjalan, Mode Gelap/Terang, status Token GoPay, Admin, Keluar; ketuk A lagi / ketuk di luar menutupnya; ganti router/bahasa/tema dari popup berfungsi; Admin dan Keluar berfungsi; bottom sheet "Lainnya" dan desktop tetap seperti sebelumnya.
+
 ### [MikhPay v3.2.50] - 2026-12-12
 
 ### Diperbaiki (notifikasi "Membuka router terakhir" dihapus sepenuhnya)

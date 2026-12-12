@@ -7063,8 +7063,9 @@ td.mp-empty { padding: 28px 16px !important; }
    Keluar. Gaya mengikuti kartu yang ada: radius 16, bayangan lembut,
    warna dari variabel tema (--bg-card/--text-main/--border-color)
    sehingga tema gelap/terang mengikuti otomatis. Panel position
-   absolute di dalam .mp-avatar-wrap (position relative) sehingga
-   tidak menggeser tata letak; tinggi dibatasi ruang antara appbar
+   fixed di kanan atas (v3.2.51: lepas dari overflow/stacking
+   appbar dan CSS hulu, z-index di atas navigasi bawah) sehingga
+   tidak menggeser tata letak dan tidak bisa terpotong; tinggi dibatasi ruang antara appbar
    dan navigasi bawah (--mp-bottom-nav-height) dengan scroll dalam
    bila perlu, jadi tidak pernah tertutup navigasi bawah. Appbar
    hanya tampil <=768px; aturan panel juga dikunci di media query HP
@@ -7083,9 +7084,9 @@ td.mp-empty { padding: 28px 16px !important; }
         display: flex !important;
         flex-direction: column !important;
         gap: 4px !important;
-        position: absolute !important;
-        top: calc(100% + 10px) !important;
-        right: 0 !important;
+        position: fixed !important;
+        top: 72px !important;
+        right: 12px !important;
         width: min(300px, calc(100vw - 24px)) !important;
         max-height: calc(100dvh - 62px - var(--mp-bottom-nav-height, 70px) - 24px) !important;
         overflow-y: auto !important;
@@ -7095,7 +7096,7 @@ td.mp-empty { padding: 28px 16px !important; }
         border: 1px solid var(--border-color) !important;
         border-radius: 16px !important;
         box-shadow: 0 18px 44px rgba(4, 24, 17, 0.22), 0 2px 8px rgba(4, 24, 17, 0.10) !important;
-        z-index: 130 !important;
+        z-index: 400 !important;
     }
     .mp-avatar-field {
         display: flex !important;
