@@ -106,7 +106,7 @@ if (!isset($_SESSION["mikhmon"])) {
 	<div class="filter-row-flex">
 		<div class="filter-inputs-group">	   
 		  <input id="filterTable" type="text" class="filter-control-modern" style="flex: 1; min-width: 120px;" placeholder="<?= $_search ?>">
-		  <button class="btn-modern-filter-action btn-secondary" onclick="exportTableToCSV('user-log-mikhmon-<?= $filedownload; ?>.csv')" title="Download user log"><i class="fa fa-download"></i> CSV</button>
+		  <button class="btn-modern-filter-action btn-secondary" onclick="exportTableToCSV('user-log-mikhpay-<?= $filedownload; ?>.csv')" title="Download user log"><i class="fa fa-download"></i> CSV</button>
 		  <button class="btn-modern-filter-action btn-secondary" onclick="location.href='./?report=userlog&session=<?= $session; ?>';" title="<?= $_reload_data ?>"><i class="fa fa-search"></i> <?= $_all ?></button>
 		</div>
 		

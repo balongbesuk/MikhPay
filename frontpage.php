@@ -1,6 +1,6 @@
 <?php
 /**
- * Mikhmon frontpage.php
+ * MikhPay frontpage.php
  * Halaman depan pelanggan untuk pembelian voucher hotspot otomatis menggunakan QRIS Mandiri.
  */
 
@@ -914,7 +914,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
     <!-- SEO Meta Tags -->
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="description" content="Layanan internet hotspot instan berkecepatan tinggi dengan sistem voucher otomatis via QRIS dan E-Wallet. Cepat, stabil, dan tanpa kontrak bulanan.">
-    <meta name="keywords" content="hotspot, voucher hotspot, internet murah, qris hotspot, mikhmon qris">
+    <meta name="keywords" content="hotspot, voucher hotspot, internet murah, qris hotspot, mikhpay qris">
     
     <!-- Modern Typography & Icons (Local Offline-First for Captive Portal / Walled Garden) -->
     <link rel="stylesheet" href="css/font-awesome/css/font-awesome.min.css">

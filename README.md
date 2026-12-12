@@ -413,7 +413,7 @@ curl -H "X-API-Key: API_KEY_ADMIN_ANDA" \
 *   **Solusi**: Ubah kepemilikan folder runtime (`data/`, `voucher/`, `logs/`, `img/`) menjadi user PHP (`www`/`www-data`) dan pastikan `include/lang.php` juga bisa ditulis user tersebut agar ganti bahasa tersimpan.
 
 ### 3. Jangan Menimpa `config.php` dengan `config.php.example`
-*   **Penyebab**: Pengguna lama Mikhmon terbiasa mengubah nama berkas `.example` ke `.php`. Pada MikhPay, berkas `include/config.php` sudah disertakan langsung di repositori untuk menjembatani sesi router ke database.
+*   **Penyebab**: Pengguna versi lama terbiasa mengubah nama berkas `.example` ke `.php`. Pada MikhPay, berkas `include/config.php` sudah disertakan langsung di repositori untuk menjembatani sesi router ke database.
 *   **Solusi**: Biarkan `include/config.php` bawaan apa adanya. Anda hanya perlu menyalin `.env.php.example` ke `.env.php` di root folder dan mengisi semua placeholder dengan nilai milik Anda.
 
 ### 4. Transaksi QRIS Berhasil Masuk Tapi Halaman Web Tetap Bengong (Status Pending)

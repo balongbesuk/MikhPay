@@ -210,10 +210,10 @@ if (!isset($_SESSION["mikhmon"])) {
         
         <div class="settings-col-flex">
           
-          <!-- Mikhmon Data Card -->
+          <!-- MikhPay Data Card -->
           <div class="card" style="border: 1px solid var(--border-color); border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.02); margin: 0 !important; overflow: hidden;">
             <div class="card-header" style="border-bottom: 1px solid var(--border-color); background: transparent; padding: 14px 20px !important;">
-                <h3 class="card-title">Mikhmon Data</h3>
+                <h3 class="card-title">MikhPay Data</h3>
             </div>
             <div class="card-body" style="padding: 20px !important;">    
               

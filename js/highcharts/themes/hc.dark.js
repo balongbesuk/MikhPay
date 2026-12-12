@@ -1,5 +1,5 @@
 /**
- * Mikhmon Dark theme for Highcharts JS
+ * MikhPay Dark theme for Highcharts JS
  * @author Laksamadi Guko
  */
 

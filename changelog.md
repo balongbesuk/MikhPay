@@ -2,6 +2,16 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.60] - 2026-12-12
+
+### Diubah (ganti nama Mikhmon menjadi MikhPay di seluruh tampilan)
+- **Permintaan ilham**: dari screenshot tab browser "MIKHMON Voucher Hotspot", ilham meminta seluruh nama Mikhmon diganti MikhPay termasuk logo.
+- **Judul tab/halaman**: `<title>` halaman admin/router (`include/headhtml.php`) dan laporan cetak (`report/print.php`) kini "MIKHPAY ...", bukan lagi "MIKHMON ...".
+- **Logo/favicon**: favicon tab kini `img/favicon.svg` baru — ubin persegi hijau `#17966D` radius 14 dengan huruf M putih, sama seperti identitas dashboard — menggantikan rujukan `img/favicon.png` lama di `include/headhtml.php`, `voucher/print.php`, `voucher/vpreview.php`, dan `status/index.php`. Logo utama `img/logo.png` sudah logo resmi MikhPay dan tidak berubah; alt logo README sudah "MikhPay Logo".
+- **Teks terlihat lain**: kartu "Mikhmon Data" di Pengaturan menjadi "MikhPay Data"; peringatan "Mikhmon not connected!" menjadi "MikhPay not connected!"; bantuan bahasa "(Mikhmon Online)" menjadi "(MikhPay Online)" di kelima file bahasa (id/en/es/tl/tr); `server.html` menjadi "MikhPay Server Online"; kata kunci meta frontpage/docs `mikhmon qris` menjadi `mikhpay qris`; nama berkas unduhan CSV `user-log-mikhmon-`, `report-mikhmon-`, dan `export-user-hotspot-mikhmon-` menjadi `...-mikhpay-`; halaman Tentang tidak lagi menampilkan nama lama (kredit penulis asli Laksamadi Guko tetap); komentar tema Highcharts dan docblock `api.php`/`frontpage.php` menjadi MikhPay.
+- **Sengaja dipertahankan (pengenal internal, menggantinya merusak)**: nama sesi/cookie `$_SESSION["mikhmon"]`, kunci sesi router `mikhmon`, username admin bawaan `mikhmon`, variabel/fungsi (`$mikhmon_api_key`, `mikhmonEnv()`, `loadMikhmonEnv()`, `get_mikhmon_encryption_key()`), kunci env `MIKHMON_API_KEY` dan placeholder-nya, ID/kelas (`MikhmonSession`, `editorMikhmon`, `MikhmonRemoveReportSelected`), nama berkas aset hulu (`js/mikhmon.js`, `css/mikhmon-ui.*.min.css`, `js/mikhmon-ui.*.min.js`), kunci localStorage `mikhmon_vcr_layout`, komentar RouterOS `comment="mikhmon"`/`QuickPrintMikhmon` (penanda data penjualan/template di router), jaringan docker `mikhmon_network`, serta kredit sumber asli dan nama produk eksternal "Mikhmon Server" di README. Entri changelog lama adalah riwayat dan tidak ditulis ulang.
+- **Belum teruji live**: `php -l` wajib saat deploy di VPS untuk file PHP yang berubah; TIDAK ada payload uji dan ronde ini TIDAK deploy. Perlu tes ilham sesudah deploy: tab browser bertuliskan MIKHPAY dengan ikon ubin M hijau, Pengaturan menampilkan "MikhPay Data", halaman Tentang tanpa nama lama, unduhan CSV bernama mikhpay, login/frontpage/dashboard seperti biasa.
+
 ### [MikhPay v3.2.59] - 2026-12-12
 
 ### Diperbaiki (ganti bahasa dari halaman router)

@@ -22,7 +22,7 @@ error_reporting(0);
 <!DOCTYPE html>
 <html>
 	<head>
-		<title>MIKHMON <?= $hotspotname; ?></title>
+		<title>MIKHPAY <?= $hotspotname; ?></title>
 		<meta charset="utf-8">
 		<meta http-equiv="cache-control" content="private" />
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -33,10 +33,10 @@ error_reporting(0);
 		<meta name="theme-color" content="<?= $themecolor ?>" />
 		<!-- Font Awesome -->
 		<link rel="stylesheet" type="text/css" href="css/font-awesome/css/font-awesome.min.css?v=<?= @filemtime(__DIR__ . '/../css/font-awesome/css/font-awesome.min.css') ?: 1 ?>" />
-		<!-- Mikhmon UI -->
+		<!-- MikhPay UI -->
 		<link rel="stylesheet" href="css/mikhmon-ui.<?= $theme; ?>.min.css?v=<?= @filemtime(__DIR__ . '/../css/mikhmon-ui.' . $theme . '.min.css') ?: 1 ?>">
 		<!-- favicon -->
-		<link rel="icon" href="./img/favicon.png" />
+		<link rel="icon" href="./img/favicon.svg" />
 		<!-- jQuery -->
 		<script src="js/jquery.min.js?v=<?= @filemtime(__DIR__ . '/../js/jquery.min.js') ?: 1 ?>"></script>
 		<!-- Token CSRF untuk aksi POST via postpage() (js/mikhmon.js) -->

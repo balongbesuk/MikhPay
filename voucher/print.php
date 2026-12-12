@@ -112,7 +112,7 @@ if (!isset($_SESSION["mikhmon"])) {
 		<title>Voucher-<?= $hotspotname . "-" . $getuprofile . "-" . $id; ?></title>
 		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
 		<meta http-equiv="pragma" content="no-cache" />
-		<link rel="icon" href="../img/favicon.png" />
+		<link rel="icon" href="../img/favicon.svg" />
 		<script src="../js/qrious.min.js"></script>
 		<style>
 body {

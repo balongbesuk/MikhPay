@@ -76,7 +76,7 @@ if (file_exists($changelogPath)) {
       </div>
       <h2 style="font-weight: 800; color: var(--text-bright); margin: 0 0 6px 0; letter-spacing: -0.5px;">MikhPay v<?= htmlspecialchars(defined('MIKHPAY_VERSION_SHORT') ? MIKHPAY_VERSION_SHORT : '3.2', ENT_QUOTES, 'UTF-8') ?></h2>
       <p style="color: var(--text-muted); font-size: 13.5px; line-height: 1.6; margin: 0;">
-        Billing Hotspot & Router Manager dengan sistem pembayaran QRIS Dinamis Mandiri. Aplikasi ini merupakan modifikasi modern dari basis MIKHMON v3 untuk mendukung transaksi asinkron bebas biaya gateway admin.
+        Billing Hotspot & Router Manager dengan sistem pembayaran QRIS Dinamis Mandiri. Aplikasi ini merupakan modifikasi modern dari basis aplikasi hotspot v3 untuk mendukung transaksi asinkron bebas biaya gateway admin.
       </p>
 
       <!-- Widget Update In-App -->
@@ -105,7 +105,7 @@ if (file_exists($changelogPath)) {
       
       <ul class="about-list">
         <li>
-          <strong>Author Asli (Mikhmon)</strong>
+          <strong>Author Asli</strong>
           <span>Laksamadi Guko</span>
         </li>
         <li>
@@ -127,7 +127,7 @@ if (file_exists($changelogPath)) {
       </ul>
       
       <p style="font-size: 12.5px; color: var(--text-muted); line-height: 1.5; margin-top: 18px;">
-        Terima kasih yang sebesar-besarnya untuk Laksamadi Guko atas pengembangan framework dasar Mikhmon, dan seluruh komunitas yang terus mendukung perbaikan aplikasi ini.
+        Terima kasih yang sebesar-besarnya untuk Laksamadi Guko atas pengembangan framework dasar aplikasi ini, dan seluruh komunitas yang terus mendukung perbaikan aplikasi ini.
       </p>
       
       <div style="font-size: 12px; color: var(--text-muted); margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 14px; margin-top: auto;">

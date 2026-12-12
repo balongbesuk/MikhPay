@@ -1,6 +1,6 @@
 <?php
 /**
- * Mikhmon REST API
+ * MikhPay REST API
  * Untuk integrasi sistem pembelian voucher otomatis.
  */
 
