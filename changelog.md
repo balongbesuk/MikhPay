@@ -2,6 +2,15 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.47] - 2026-12-12
+
+### Diperbaiki (Template Editor desktop: kartu Variable sempit seperti HP)
+- **Bukti live + sebabnya (`css/modern-override.css`)**: sesudah v3.2.46, di viewport desktop 1590x880 rangka halaman normal (sidebar kiri ±238px, kartu editor kode membentang ±1265px) tetapi kartu Variable di bawah editor hanya ±238px lebar di kiri dengan ±1027px ruang kosong di kanannya, teks textarea membungkus seperti kolom HP. Sebabnya selektor desktop lama `.mp-vouchereditor .editor-row-flex` tidak pernah cocok karena kedua kelas berada di elemen yang sama di `settings/vouchereditor.php` (`<div class="editor-row-flex mp-vouchereditor">`), jadi baris editor tidak pernah menjadi flex berdampingan: kolom kode membentang penuh, kartu Variable jatuh ke baris berikutnya dengan lebar sisa sempit.
+- **Tata letak desktop barunya (blok CSS baru di akhir berkas, selektor gabungan `#main .editor-row-flex.mp-vouchereditor`)**: pada lebar ≥1100px editor kode dan kartu Variable berdampingan — editor mengambil sisa lebar kontainer, Variable kolom samping tetap 360px (min-width 320px) yang cukup lebar untuk dibaca, kartu setinggi barisnya; pada 769–1099px kedua kolom menumpuk masing-masing selebar penuh kontainer sehingga Variable tidak sempit di jendela menengah. Tidak ada lagi kartu ±238px dengan ruang kosong besar di kanan.
+- **HP tidak berubah**: perbaikan hanya di `@media (min-width:769px)` dan `@media (min-width:1100px)`; blok HP ≤768px termasuk spacer ruang bawah v3.2.46, tumpukan kolom selebar layar, dan scroll berantai kotak Variable tidak disentuh. Halaman desktop lain tidak berubah (selektor hanya menyasar baris/kolom Template Editor).
+- **Fungsi tidak berubah**: rute, action, nama field, ID/onclick/kontrak JS, CSRF, dan label terlokalisasi tidak disentuh (tidak ada kunci bahasa baru, tidak ada berkas PHP berubah); perubahan hanya blok CSS desktop di akhir `css/modern-override.css` + changelog ini.
+- **Belum teruji live**: tidak ada berkas PHP berubah sehingga tidak ada `php -l` wajib ronde ini; TIDAK ada payload uji dan ronde ini TIDAK deploy. Perlu tes ilham sesudah deploy: Template Editor di desktop lebar — editor kode dan kartu Variable berdampingan, Variable ±360px terbaca nyaman, tidak ada ruang kosong besar; jendela diperkecil ke ±900px — Variable menumpuk selebar penuh di bawah editor; HP tetap seperti v3.2.46 (kartu Variable bebas menu bawah).
+
 ### [MikhPay v3.2.46] - 2026-12-12
 
 ### Diperbaiki (konten bawah HP masih tertutup menu — ruang bawah kini spacer in-flow)

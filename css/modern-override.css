@@ -6906,3 +6906,62 @@ td.mp-empty { padding: 28px 16px !important; }
         -webkit-overflow-scrolling: touch !important;
     }
 }
+
+/* v3.2.47: tata letak Template Editor desktop.
+   Sebab kartu Variable sempit seperti HP di layar lebar: aturan
+   desktop lama memakai selektor keturunan
+   ".mp-vouchereditor .editor-row-flex" (dan kolom di bawahnya
+   mengandalkan flex induk itu), padahal di
+   settings/vouchereditor.php kedua kelas berada di elemen yang
+   SAMA (<div class="editor-row-flex mp-vouchereditor">), jadi
+   baris editor tidak pernah menjadi flex berdampingan. Kolom
+   kode membentang penuh, lalu kartu Variable jatuh ke baris
+   berikutnya dengan lebar sisa sempit (~238px di viewport
+   1590px) dan ruang kosong besar di kanannya.
+   Perbaikan desktop saja (>768px; blok HP ≤768px termasuk
+   spacer ruang bawah v3.2.46 tidak disentuh):
+   - 769–1099px: kolom menumpuk, masing-masing selebar penuh
+     kontainer (Variable tidak lagi sempit).
+   - ≥1100px: editor kode dan kartu Variable berdampingan,
+     editor mengambil sisa lebar, Variable kolom samping tetap
+     360px yang cukup lebar untuk dibaca. */
+@media (min-width: 769px) {
+    #main .editor-row-flex.mp-vouchereditor {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 24px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    #main .mp-vouchereditor .editor-col-left,
+    #main .mp-vouchereditor .editor-col-right {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+}
+@media (min-width: 1100px) {
+    #main .editor-row-flex.mp-vouchereditor {
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+    }
+    #main .mp-vouchereditor .editor-col-left {
+        flex: 1 1 auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+    }
+    #main .mp-vouchereditor .editor-col-right {
+        flex: 0 0 360px !important;
+        width: 360px !important;
+        min-width: 320px !important;
+        max-width: 360px !important;
+    }
+    #main .mp-vouchereditor .editor-col-right .mp-card {
+        height: 100% !important;
+        box-sizing: border-box !important;
+    }
+}
