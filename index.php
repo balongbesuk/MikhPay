@@ -111,6 +111,7 @@ if (!isset($_SESSION["mikhmon"]) || $is_portal_request) {
   date_default_timezone_set($_SESSION['timezone']);
 
 // lang
+  include('./lang/isocodelang.php');
   include('./include/lang.php');
   include('./lang/'.$langid.'.php');
 
@@ -124,6 +125,12 @@ if (!isset($_SESSION["mikhmon"]) || $is_portal_request) {
 // theme  
   include('./include/theme.php');
   include('./settings/settheme.php');
+  // v3.2.59: ganti bahasa dari halaman router — index.php sebelumnya tidak
+  // pernah memuat setlang.php (hanya admin.php), jadi &setlang= dari
+  // dashboard/users-by-profile diabaikan total. Urutan + variabel ($url,
+  // $isocodelang) sama seperti admin.php; setlang hanya menulis
+  // include/lang.php bila sesi admin ada, lalu redirect memuat ulang.
+  include('./settings/setlang.php');
   if ($_SESSION['theme'] == "") {
     $theme = $theme;
     $themecolor = $themecolor;

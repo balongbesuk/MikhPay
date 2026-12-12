@@ -2,6 +2,15 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.59] - 2026-12-12
+
+### Diperbaiki (ganti bahasa dari halaman router)
+- **Sebabnya**: `index.php` tidak pernah memuat `settings/setlang.php` — hanya `admin.php` yang memuatnya. Mengganti bahasa dari halaman router mana pun (dashboard, users-by-profile, dll.) menambahkan `&setlang=` ke URL tetapi parameter itu diabaikan total, sehingga UI tetap English. Pengikat JS `slang` dan izin file bukan sebabnya.
+- **Perbaikan (`index.php`)**: sejajar pemuatan `settings/settheme.php`, `index.php` kini memuat `lang/isocodelang.php` (di bagian lang, sebelum `include/lang.php`) dan `settings/setlang.php` (sesudah `settheme.php`), dengan urutan dan variabel yang sama seperti `admin.php` (`$url` sudah ada, `$isocodelang` dari pemanggil). `setlang.php` hanya menulis `include/lang.php` bila sesi admin ada, lalu redirect memuat ulang halaman yang sama tanpa `&setlang=` — sesi/keamanan sama seperti jalur `admin.php`, perilaku lain `index.php` tidak berubah.
+- **Umpan balik gagal tulis (`settings/setlang.php`)**: bila `include/lang.php` tidak bisa ditulis (fopen/fwrite gagal), admin kini melihat pesan "Gagal menyimpan bahasa / Failed to save language" dan redirect ditahan 4 detik supaya pesannya sempat terbaca; sebelumnya kegagalan itu disenyapkan dan bahasa diam-diam tidak berubah. Jalur sukses tidak berubah sama sekali.
+- **Catatan lanjutan (belum dikerjakan)**: `include/lang.php` masih terdaftar di git, jadi `git pull` saat deploy bisa menimpa pilihan bahasa tersimpan dengan isi repo (`en`). Mengeluarkannya dari git butuh langkah server terpisah (untrack + pastikan file live tidak terhapus) dan sengaja tidak dilakukan dalam ronde ini.
+- **Belum teruji live**: `php -l` wajib saat deploy di VPS untuk `index.php` dan `settings/setlang.php`; TIDAK ada payload uji dan ronde ini TIDAK deploy. Perlu tes ilham sesudah deploy: dari dashboard/users-by-profile ganti bahasa ke Indonesia lewat pemilih sidebar/popup avatar/bottom sheet — halaman memuat ulang dan label berubah Indonesia; ganti kembali ke English juga bekerja; tema dan navigasi router tetap seperti biasa.
+
 ### [MikhPay v3.2.58] - 2026-12-12
 
 ### Diubah (desain ulang login tanpa border kartu)
