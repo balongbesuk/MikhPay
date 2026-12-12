@@ -17,10 +17,12 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.PopupMenu
+import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import okhttp3.*
@@ -68,14 +70,31 @@ class MainActivity : AppCompatActivity() {
     private var gopayActive = false
     private var gopayChecked = false
     private var wizardStep = 1
+    private var currentTabId = R.id.tab_beranda
 
     companion object {
         private const val REQUEST_POST_NOTIFICATIONS = 101
         private const val KEY_NOTIF_PERMISSION_ASKED = "notif_permission_asked"
         private const val KEY_WIZARD_DISMISSED = "wizard_dismissed"
+        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_CURRENT_TAB = "current_tab"
+
+        /** Terapkan pilihan tema tersimpan (bawaan: ikuti sistem). */
+        fun applySavedTheme(context: Context) {
+            val mode = when (context.getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
+                .getString(KEY_THEME_MODE, "system")) {
+                "light" -> AppCompatDelegate.MODE_NIGHT_NO
+                "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+                else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
+            if (AppCompatDelegate.getDefaultNightMode() != mode) {
+                AppCompatDelegate.setDefaultNightMode(mode)
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        applySavedTheme(this)
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
@@ -393,7 +412,8 @@ class MainActivity : AppCompatActivity() {
             startActivity(intent)
         }
 
-        setupTabs()
+        setupTabs(savedInstanceState?.getInt(KEY_CURRENT_TAB, R.id.tab_beranda) ?: R.id.tab_beranda)
+        setupThemeToggle()
         setupPengaturanExtras()
         setupHistoryMenu()
         maybeShowWizard()
@@ -683,15 +703,44 @@ class MainActivity : AppCompatActivity() {
             val jsonArray = org.json.JSONArray(logsStr)
             updateLastPayment(jsonArray)
             if (jsonArray.length() == 0) {
-                val emptyTv = TextView(this).apply {
+                // Keadaan kosong punya rumah: kartu radius 16 + ikon + teks,
+                // gaya sama kartu lain di kedua mode.
+                val emptyCard = android.widget.LinearLayout(this).apply {
                     layoutParams = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
-                    text = getString(R.string.logs_empty)
-                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mp_muted))
-                    textSize = 15f
-                    gravity = android.view.Gravity.CENTER
-                    setPadding(0, 24, 0, 24)
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    gravity = android.view.Gravity.CENTER_HORIZONTAL
+                    setPadding(dp(18), dp(28), dp(18), dp(28))
+                    setBackgroundResource(R.drawable.bg_card)
                 }
-                logsContainer.addView(emptyTv)
+                val emptyIcon = ImageView(this).apply {
+                    layoutParams = android.widget.LinearLayout.LayoutParams(dp(44), dp(44))
+                    setImageResource(R.drawable.ic_history)
+                    setColorFilter(ContextCompat.getColor(this@MainActivity, R.color.mp_primary))
+                    contentDescription = null
+                }
+                val emptyTv = TextView(this).apply {
+                    layoutParams = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                        setMargins(0, dp(12), 0, 0)
+                    }
+                    text = getString(R.string.logs_empty)
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mp_text))
+                    textSize = 16f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    gravity = android.view.Gravity.CENTER
+                }
+                val emptyHint = TextView(this).apply {
+                    layoutParams = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                        setMargins(0, dp(4), 0, 0)
+                    }
+                    text = getString(R.string.logs_empty_hint)
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mp_muted))
+                    textSize = 14f
+                    gravity = android.view.Gravity.CENTER
+                }
+                emptyCard.addView(emptyIcon)
+                emptyCard.addView(emptyTv)
+                emptyCard.addView(emptyHint)
+                logsContainer.addView(emptyCard)
                 return
             }
 
@@ -1031,7 +1080,36 @@ class MainActivity : AppCompatActivity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private fun setupTabs() {
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_CURRENT_TAB, currentTabId)
+    }
+
+    /** Pilihan tema Terang/Gelap/Ikuti Sistem di tab Pengaturan. */
+    private fun setupThemeToggle() {
+        val group = findViewById<RadioGroup>(R.id.theme_group) ?: return
+        val prefs = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
+        group.check(when (prefs.getString(KEY_THEME_MODE, "system")) {
+            "light" -> R.id.theme_light
+            "dark" -> R.id.theme_dark
+            else -> R.id.theme_system
+        })
+        group.setOnCheckedChangeListener { _, checkedId ->
+            val value = when (checkedId) {
+                R.id.theme_light -> "light"
+                R.id.theme_dark -> "dark"
+                else -> "system"
+            }
+            if (prefs.getString(KEY_THEME_MODE, "system") != value) {
+                prefs.edit().putString(KEY_THEME_MODE, value).apply()
+                // Berlaku langsung: AppCompat memuat ulang layar dengan tema
+                // baru; tab aktif dipertahankan lewat onSaveInstanceState.
+                applySavedTheme(this)
+            }
+        }
+    }
+
+    private fun setupTabs(initialTabId: Int = R.id.tab_beranda) {
         val tabs = listOf(
             Triple(R.id.tab_beranda, R.id.panel_beranda, Pair(R.id.tab_beranda_icon, R.id.tab_beranda_label)),
             Triple(R.id.tab_riwayat, R.id.panel_riwayat, Pair(R.id.tab_riwayat_icon, R.id.tab_riwayat_label)),
@@ -1039,6 +1117,7 @@ class MainActivity : AppCompatActivity() {
             Triple(R.id.tab_gobiz, R.id.panel_gobiz, Pair(R.id.tab_gobiz_icon, R.id.tab_gobiz_label))
         )
         fun select(selected: Int) {
+            currentTabId = selected
             for ((tabId, panelId, iconLabel) in tabs) {
                 val active = tabId == selected
                 findViewById<View>(panelId)?.visibility = if (active) View.VISIBLE else View.GONE
@@ -1055,7 +1134,7 @@ class MainActivity : AppCompatActivity() {
         for ((tabId, _, _) in tabs) {
             findViewById<View>(tabId)?.setOnClickListener { select(tabId) }
         }
-        select(R.id.tab_beranda)
+        select(initialTabId)
     }
 
     private fun showTab(tabId: Int) {

@@ -7,6 +7,7 @@
     <color name="mp_bg">#0C1F18</color>
     <color name="mp_card">#143128</color>
     <color name="mp_text">#EDF5F0</color>
+    <color name="mp_title">#EDF5F0</color>
     <color name="mp_muted">#A9BDB2</color>
     <color name="mp_border">#24503F</color>
     <color name="mp_mint">#173E30</color>

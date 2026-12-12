@@ -62,6 +62,7 @@ class GobizLoginActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        MainActivity.applySavedTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_gobiz_login)
 

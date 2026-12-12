@@ -58,7 +58,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="MikhPay"
-                                android:textColor="@color/mp_primary_dark"
+                                android:textColor="@color/mp_title"
                                 android:textSize="22sp"
                                 android:textStyle="bold" />
 
@@ -653,7 +653,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="14dp"
-                            android:background="@drawable/bg_chip_mint"
+                            android:background="@drawable/bg_info_mint"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
                             android:padding="14dp">
@@ -675,6 +675,64 @@
                                 android:textColor="@color/mp_text"
                                 android:textSize="14sp" />
                         </LinearLayout>
+                    </LinearLayout>
+
+                                        <!-- Tampilan: pilihan tema pengguna -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <TextView
+                            style="@style/MpCardTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/theme_title" />
+
+                        <TextView
+                            style="@style/MpHelp"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/theme_hint" />
+
+                        <RadioGroup
+                            android:id="@+id/theme_group"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <RadioButton
+                                android:id="@+id/theme_system"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/theme_system"
+                                android:textColor="@color/mp_text"
+                                android:textSize="14sp" />
+
+                            <RadioButton
+                                android:id="@+id/theme_light"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/theme_light"
+                                android:textColor="@color/mp_text"
+                                android:textSize="14sp" />
+
+                            <RadioButton
+                                android:id="@+id/theme_dark"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/theme_dark"
+                                android:textColor="@color/mp_text"
+                                android:textSize="14sp" />
+                        </RadioGroup>
                     </LinearLayout>
 
                     <!-- Pengaturan Lanjutan (tertutup) -->
@@ -900,7 +958,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
-                        android:background="@drawable/bg_chip_mint"
+                        android:background="@drawable/bg_info_mint"
                         android:orientation="vertical"
                         android:padding="14dp">
 
@@ -1094,7 +1152,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
                         android:text="MikhPay"
-                        android:textColor="@color/mp_primary_dark"
+                        android:textColor="@color/mp_title"
                         android:textSize="26sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -1148,7 +1206,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:gravity="center"
-                    android:textColor="@color/mp_primary_dark"
+                    android:textColor="@color/mp_title"
                     android:textSize="26sp"
                     android:textStyle="bold" />
 

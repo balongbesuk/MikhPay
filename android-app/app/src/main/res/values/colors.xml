@@ -9,6 +9,9 @@
     <color name="mp_bg">#EEF3F1</color>
     <color name="mp_card">#FFFFFF</color>
     <color name="mp_text">#12211B</color>
+    <!-- Judul merek: hijau gelap di terang, putih kehijauan di gelap
+         (mp_primary_dark sama di kedua mode, tak terbaca di latar gelap). -->
+    <color name="mp_title">#0A3527</color>
     <color name="mp_muted">#5B6B63</color>
     <color name="mp_border">#D8E2DC</color>
     <color name="mp_mint">#DFF2E8</color>

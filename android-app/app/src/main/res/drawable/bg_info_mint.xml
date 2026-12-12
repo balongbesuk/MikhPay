@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kotak info mint besar: radius 16 seperti kartu lain.
+     bg_chip_mint (radius 999) hanya untuk chip kecil. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/mp_mint" />
+    <corners android:radius="16dp" />
+</shape>

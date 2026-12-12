@@ -202,5 +202,11 @@
     <string name="wizard4_body">Terakhir, login ke portal GoBiz agar token GoPay tersinkron ke server. Email terisi otomatis bila sudah diisi di Pengaturan; Anda memilih login pakai password atau OTP.</string>
     <string name="wizard4_done">Selesai! Semua Jalan</string>
     <string name="wizard4_done_body">Forwarder MikhPay siap digunakan. Status lengkap ada di tab Beranda.</string>
+    <string name="theme_title">Tampilan</string>
+    <string name="theme_hint">Pilih tema aplikasi. Berlaku langsung dan tersimpan.</string>
+    <string name="theme_system">Ikuti Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="logs_empty_hint">Pembayaran yang diteruskan ke server akan tampil di sini.</string>
     <string name="wizard_server_incomplete">Isi Alamat Server, Token Webhook, dan API Key Admin dulu.</string>
 </resources>
