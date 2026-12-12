@@ -215,10 +215,22 @@ var idleto;
 var idtoElem = document.getElementById("idto");
 var idto = idtoElem ? idtoElem.innerHTML : "disable";
 
+// v3.2.54: timer idle tampil netral; kelas mp-timer-soon (oranye di
+// CSS) hanya saat sisa waktu di bawah 1 menit.
+function mpTimerSoon(e) {
+  if (!e) {
+    return;
+  }
+  var parts = String(e.innerHTML).split(/[:]+/);
+  var total = (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+  e.classList.toggle("mp-timer-soon", total > 0 && total < 60);
+}
+
 function idleTimer() {
   var e = document.getElementById("timer");
   function t() {
     e.innerHTML = idleto;
+    mpTimerSoon(e);
   }
   window.onmousemove = t;
   window.onmousedown = t;
@@ -241,6 +253,7 @@ function startTimer() {
     e.click();
   }
   t.innerHTML = l + ":" + o;
+  mpTimerSoon(t);
   setTimeout(startTimer, 1000);
 }
 
@@ -258,6 +271,7 @@ idleto = (idto == "" || idto == "0" || idto == "disable") ? "10:00" : idto + ":0
 var timerElem = document.getElementById("timer");
 if (timerElem) {
   timerElem.innerHTML = idleto;
+  mpTimerSoon(timerElem);
 }
 
 var url = window.location.href,
@@ -349,11 +363,42 @@ if (getID !== "login" && idto !== "disable") {
       return;
     }
     var willOpen = !container.classList.contains("menu-open");
+    // v3.2.54 akordeon: membuka satu grup menutup semua grup lain
+    // (desktop + bottom sheet HP memakai struktur yang sama).
+    if (willOpen) {
+      var others = sidenav.querySelectorAll(".dropdown-btn.mp-open");
+      for (var i = 0; i < others.length; i++) {
+        if (others[i] === btn) {
+          continue;
+        }
+        others[i].classList.remove("mp-open");
+        others[i].setAttribute("aria-expanded", "false");
+        var otherContainer = others[i].nextElementSibling;
+        if (otherContainer && otherContainer.classList.contains("dropdown-container")) {
+          otherContainer.classList.remove("menu-open");
+          otherContainer.style.display = "";
+        }
+      }
+    }
     container.classList.toggle("menu-open", willOpen);
     btn.classList.toggle("mp-open", willOpen);
+    btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
     // Netralkan gaya inline peninggalan pengikat hulu bila sempat jalan.
     container.style.display = "";
   }, true);
+
+  // Kepala grup bisa dibuka-tutup dari keyboard (Enter/Spasi).
+  sidenav.addEventListener("keydown", function(e) {
+    if ((e.key !== "Enter" && e.key !== " ") || !e.target.closest) {
+      return;
+    }
+    var btn = e.target.closest(".dropdown-btn");
+    if (!btn || !sidenav.contains(btn)) {
+      return;
+    }
+    e.preventDefault();
+    btn.click();
+  });
 
   // Klik tautan menu menutup sheet (hanya HP). Tombol grup dropdown
   // bukan tautan sehingga submenu tetap bisa dibuka-tutup; tautan tanpa

@@ -7189,3 +7189,157 @@ td.mp-empty { padding: 28px 16px !important; }
     }
     .mp-avatar-menu .mp-avatar-logout > i { color: #d34053 !important; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   v3.2.54 — Restruktur menu sidebar (Pembayaran/Laporan/Jaringan/
+   Log/Pengaturan) + akordeon satu grup + blok bawah pinned.
+   Struktur data sama untuk sidebar desktop dan bottom sheet HP
+   "Lainnya" (satu #sidenav). Hanya daun aktif yang hijau terang;
+   kepala grup penanda halus. Blok bawah menempel di dasar: nav
+   menu scroll sendiri (flex 1 + min-height 0), brand/chip/blok
+   bawah tidak ikut scroll. Popup avatar HP tidak disentuh. */
+#sidenav {
+    overflow: hidden !important;
+}
+#sidenav .mp-sheet-grab,
+#sidenav .mp-sidebar-brand,
+#sidenav .mp-router-chip,
+#sidenav .mp-sidebar-bottom {
+    flex: 0 0 auto !important;
+}
+#sidenav .mp-sidebar-nav {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(255, 255, 255, 0.22) transparent !important;
+    padding-right: 2px !important;
+}
+#sidenav .mp-sidebar-nav::-webkit-scrollbar { width: 5px !important; }
+#sidenav .mp-sidebar-nav::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.22) !important;
+    border-radius: 999px !important;
+}
+/* Kepala grup: penanda halus, bukan hijau terang. */
+#sidenav .mp-sidebar-nav .dropdown-btn.mp-group-active {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+    box-shadow: inset 3px 0 0 #2fbf8f !important;
+}
+#sidenav .mp-sidebar-nav .dropdown-btn:focus-visible {
+    outline: 2px solid #2fbf8f !important;
+    outline-offset: 1px !important;
+}
+#sidenav .mp-sidebar-nav .dropdown-btn .mp-menu-badge {
+    flex: 0 0 auto !important;
+    margin-left: 8px !important;
+}
+#sidenav .mp-sidebar-nav .dropdown-btn .fa-caret-down {
+    margin-left: 6px !important;
+    flex: 0 0 auto !important;
+}
+/* Daun aktif: satu-satunya hijau terang. Indentasi ikon/label daun
+   sejajar kepala grup (padding wadah 5px + daun 7px = 12px). */
+#sidenav .mp-sidebar-nav a.active {
+    background: #17966D !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+#sidenav .dropdown-container a {
+    padding-left: 7px !important;
+}
+#sidenav .dropdown-container a .mp-status-badge {
+    flex: 0 0 auto !important;
+    margin-left: 8px !important;
+}
+/* Zona bahaya Reboot/Shutdown di dasar grup Pengaturan. */
+#sidenav .dropdown-container a.mp-menu-danger {
+    position: relative !important;
+    color: #ff9aa8 !important;
+    background: rgba(211, 64, 83, 0.10) !important;
+    border: 1px solid rgba(255, 154, 168, 0.22) !important;
+}
+#sidenav .dropdown-container a.mp-menu-danger:hover {
+    background: rgba(211, 64, 83, 0.20) !important;
+    color: #ffc2cb !important;
+}
+#sidenav .dropdown-container a.mp-danger-start {
+    margin-top: 16px !important;
+}
+#sidenav .dropdown-container a.mp-danger-start::before {
+    content: "" !important;
+    position: absolute !important;
+    top: -9px !important;
+    left: 10px !important;
+    right: 10px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+/* Blok bawah pinned: pemilih berlabel, timer netral, Keluar merah. */
+#sidenav .mp-sidebar-bottom {
+    margin-top: 10px !important;
+    padding-top: 12px !important;
+}
+#sidenav .mp-sidebar-tools {
+    gap: 8px !important;
+    margin-bottom: 6px !important;
+}
+#sidenav .mp-sidebar-field {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    margin: 0 !important;
+    padding: 0 2px !important;
+}
+#sidenav .mp-sidebar-field-label {
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+    color: #7fa695 !important;
+}
+#sidenav .mp-sidebar-idle {
+    display: flex !important;
+    color: #a7c4b8 !important;
+    font-variant-numeric: tabular-nums !important;
+}
+#sidenav #timer {
+    color: #c4ddd2 !important;
+    font-weight: 700 !important;
+}
+#sidenav #timer.mp-timer-soon {
+    color: #f5a623 !important;
+}
+#sidenav .mp-sidebar-bottom > a {
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+}
+#sidenav .mp-sidebar-bottom > a.mp-sidebar-logout {
+    margin-top: 10px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 0 0 10px 10px !important;
+    padding-top: 12px !important;
+    color: #ff9aa8 !important;
+    background: rgba(211, 64, 83, 0.08) !important;
+}
+#sidenav .mp-sidebar-bottom > a.mp-sidebar-logout:hover {
+    background: rgba(211, 64, 83, 0.18) !important;
+    color: #ffc2cb !important;
+}
+@media (max-width: 768px) {
+    /* Bottom sheet: nav scroll di dalam sheet, blok bawah pinned. */
+    #sidenav {
+        overflow: hidden !important;
+    }
+    #sidenav .mp-sidebar-bottom {
+        margin-top: 10px !important;
+    }
+    #sidenav .mp-sidebar-bottom > a {
+        min-height: 44px !important;
+    }
+    #sidenav .mp-sidebar-select {
+        min-height: 44px !important;
+        font-size: 16px !important;
+    }
+}

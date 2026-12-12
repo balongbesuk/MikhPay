@@ -55,7 +55,9 @@ function mp_menu_active($c) {
   } elseif ($c['hotspotuser'] == "generate") {
     return 'generate-user';
   } elseif ($c['userbyname'] != "" || $c['resethotspotuser'] != "") {
-    return 'users';
+    // v3.2.54: halaman detail pengguna menyalakan daun Daftar Pengguna
+    // (dulu kunci grup 'users', tidak ada daun yang menyala).
+    return 'users-list';
   } elseif ($c['hotspot'] == "user-profiles") {
     return 'profiles-list';
   } elseif ($c['hotspot'] == "active" || $c['removeuseractive'] != "") {
@@ -91,11 +93,12 @@ function mp_menu_active($c) {
   } elseif ($c['userprofile'] == "add") {
     return 'add-profile';
   } elseif ($c['userprofilebyname'] != "") {
-    return 'profiles';
+    // v3.2.54: detail profil menyalakan daun Daftar Profil.
+    return 'profiles-list';
   } elseif ($c['hotspot'] == "users-by-profile") {
     return 'vouchers';
   } elseif ($c['userbyname'] != "") {
-    return 'users';
+    return 'users-list';
   } elseif ($c['hotspot'] == "about") {
     return 'about';
   } elseif ($c['id'] == "sessions" || $c['id'] == "remove" || $c['router'] == "new") {
@@ -110,6 +113,10 @@ function mp_menu_active($c) {
     return 'uplogo';
   } elseif ($c['id'] == "editor") {
     return 'template-editor';
+  } elseif ($c['id'] == "reboot") {
+    return 'reboot';
+  } elseif ($c['id'] == "shutdown") {
+    return 'shutdown';
   } elseif ($c['id'] == "pending-transactions") {
     return 'billing';
   }
@@ -127,8 +134,10 @@ function mp_menu_has_key($items, $key) {
 }
 
 // --- Apakah satu item daun aktif? (tab Billing punya aturan sendiri:
-// grup aktif bila di halaman Billing, tab aktif bila $_GET['tab'] cocok;
-// tanpa tab, tab Pending yang aktif — sama seperti menu lama.)
+// tab aktif bila $_GET['tab'] cocok; tanpa tab, tab Pending yang aktif
+// — sama seperti menu lama. v3.2.54: tab-tab itu kini tersebar di grup
+// Pembayaran/Laporan/Log, dan Token GoPay/Aplikasi Android adalah daun
+// biasa di Pembayaran dengan aturan tab yang sama.)
 function mp_menu_leaf_active($item, $active_key, $is_billing, $billing_tab) {
   if (isset($item['tab'])) {
     if (!$is_billing) return false;
@@ -140,30 +149,46 @@ function mp_menu_leaf_active($item, $active_key, $is_billing, $billing_tab) {
   if (isset($item['key']) && $item['key'] === 'android-app') {
     return ($is_billing && $billing_tab === 'tab-android');
   }
+  if (isset($item['key']) && $item['key'] === 'gopay-token') {
+    return ($is_billing && $billing_tab === 'tab-gopay');
+  }
   return (isset($item['key']) && $item['key'] === $active_key);
 }
 
-// --- Apakah satu grup dropdown aktif/terbuka?
-function mp_menu_group_active($group, $active_key) {
-  if (isset($group['key']) && $group['key'] === $active_key) return true;
-  return mp_menu_has_key(isset($group['items']) ? $group['items'] : array(), $active_key);
+// --- Apakah ada daun aktif di dalam $items (termasuk anak bertingkat)?
+// Dipakai untuk membuka otomatis grup halaman aktif (akordeon) dan
+// penanda halus kepala grup — termasuk daun tab Billing.
+function mp_menu_items_have_active($items, $active_key, $is_billing, $billing_tab) {
+  if (!is_array($items)) return false;
+  foreach ($items as $item) {
+    if (!empty($item['children'])) {
+      if (mp_menu_items_have_active($item['children'], $active_key, $is_billing, $billing_tab)) return true;
+    } elseif (mp_menu_leaf_active($item, $active_key, $is_billing, $billing_tab)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// --- Apakah satu grup dropdown berisi halaman aktif?
+function mp_menu_group_active($group, $active_key, $is_billing, $billing_tab) {
+  return mp_menu_items_have_active(isset($group['items']) ? $group['items'] : array(), $active_key, $is_billing, $billing_tab);
 }
 
 // --- Render satu daftar item (dipakai untuk grup datar maupun isi dropdown).
+// v3.2.54: hanya daun aktif yang hijau terang (kelas active); kepala grup
+// cukup penanda halus mp-group-active + mp-open bila terbuka. Akordeon
+// satu grup terbuka ditegakkan js/mikhmon.js; di sini hanya grup halaman
+// aktif yang ter-render terbuka.
 function mp_menu_render_items($items, $active_key, $is_billing, $billing_tab) {
   foreach ($items as $item) {
     if (!empty($item['children'])) {
-      $open = (isset($item['key']) && $item['key'] === $active_key) || mp_menu_has_key($item['children'], $active_key);
-      // v3.2.40: tab GoPay/Android kini hanya diwakili kartu Token GoPay
-      // (blok bawah) dan item Aplikasi Android tersendiri — grup Billing
-      // tidak ikut menyala/terbuka saat kedua tab itu aktif.
-      if (isset($item['key']) && $item['key'] === 'billing' && $is_billing
-          && ($billing_tab === 'tab-gopay' || $billing_tab === 'tab-android')) {
-        $open = false;
-      }
-      $btn_cls = $open ? 'active mp-open' : '';
+      $has_active = mp_menu_items_have_active($item['children'], $active_key, $is_billing, $billing_tab);
+      $open = $has_active;
+      $btn_cls = trim(($open ? 'mp-open ' : '') . ($has_active ? 'mp-group-active' : ''));
       $cont_cls = $open ? 'menu-open' : '';
-      echo '<div class="dropdown-btn ' . $btn_cls . '"><i class="fa ' . $item['icon'] . '"></i><span class="mp-menu-label">' . $item['label'] . '</span><i class="fa fa-caret-down"></i></div>' . "\n";
+      $badge = (!empty($item['badge'])) ? '<span class="mp-menu-badge">' . (int)$item['badge'] . '</span>' : '';
+      echo '<div class="dropdown-btn ' . $btn_cls . '" role="button" tabindex="0" aria-expanded="' . ($open ? 'true' : 'false') . '"><i class="fa ' . $item['icon'] . '"></i><span class="mp-menu-label">' . $item['label'] . '</span>' . $badge . '<i class="fa fa-caret-down"></i></div>' . "\n";
       echo '<div class="dropdown-container ' . $cont_cls . '">' . "\n";
       mp_menu_render_items($item['children'], $active_key, $is_billing, $billing_tab);
       echo '</div>' . "\n";
@@ -177,7 +202,17 @@ function mp_menu_render_items($items, $active_key, $is_billing, $billing_tab) {
       } else {
         $cls = '';
       }
+      // Zona bahaya (Reboot/Shutdown): terpisah visual, perilaku sama.
+      if (!empty($item['danger'])) {
+        $cls = trim($cls . ' mp-menu-danger' . (!empty($item['danger_start']) ? ' mp-danger-start' : ''));
+      }
       $badge = (!empty($item['badge'])) ? '<span class="mp-menu-badge">' . (int)$item['badge'] . '</span>' : '';
+      // Badge status (Token GoPay): keadaan + label dari definisi menu,
+      // tanpa nilai token.
+      if (!empty($item['status_label'])) {
+        $status_cls = ($item['status_state'] === 'active') ? 'is-ok' : (($item['status_state'] === 'expired') ? 'is-bad' : 'is-off');
+        $badge .= '<span class="mp-status-badge ' . $status_cls . '">' . $item['status_label'] . '</span>';
+      }
       echo '<a href="' . $item['url'] . '"' . $target . ' class="' . $cls . '"><i class="fa ' . $item['icon'] . '"></i><span class="mp-menu-label">' . $item['label'] . '</span>' . $badge . '</a>' . "\n";
     }
   }
@@ -191,10 +226,10 @@ function mp_menu_render_sidebar($groups, $active_key, $is_billing, $billing_tab)
       echo '<div class="mp-menu-section">' . $group['section'] . '</div>' . "\n";
     }
     if (isset($group['label'])) {
-      $open = mp_menu_group_active($group, $active_key);
-      $btn_cls = $open ? 'active' : '';
+      $open = mp_menu_group_active($group, $active_key, $is_billing, $billing_tab);
+      $btn_cls = trim(($open ? 'mp-open ' : '') . ($open ? 'mp-group-active' : ''));
       $cont_cls = $open ? 'menu-open' : '';
-      echo '<div class="dropdown-btn ' . $btn_cls . '"><i class="fa ' . $group['icon'] . '"></i><span class="mp-menu-label">' . $group['label'] . '</span><i class="fa fa-caret-down"></i></div>' . "\n";
+      echo '<div class="dropdown-btn ' . $btn_cls . '" role="button" tabindex="0" aria-expanded="' . ($open ? 'true' : 'false') . '"><i class="fa ' . $group['icon'] . '"></i><span class="mp-menu-label">' . $group['label'] . '</span><i class="fa fa-caret-down"></i></div>' . "\n";
       echo '<div class="dropdown-container ' . $cont_cls . '">' . "\n";
       mp_menu_render_items($group['items'], $active_key, $is_billing, $billing_tab);
       echo '</div>' . "\n";
@@ -213,6 +248,7 @@ $mp_is_billing = false;
 $mp_billing_tab = '';
 $mp_sidebar_title = '';
 $mp_pending_count = 0;
+$mp_gopay_token_state = 'off';
 
 if (!isset($_SESSION["mikhmon"])) {
   header("Location:../admin.php?id=login");
@@ -236,7 +272,7 @@ if (!isset($_SESSION["mikhmon"])) {
   // Unggah Logo / Ubah Templat memakai rute index.php (.?hotspot=...)
   // seperti cabang router lama; rute admin.php (id=uplogo/id=editor)
   // tetap hidup dan memetakan ke item yang sama (lihat mp_menu_active).
-  // Antrean tertunda untuk badge Penjualan (sidebar + navigasi bawah HP):
+  // Antrean tertunda untuk badge Pembayaran/Antrean + navigasi bawah HP:
   // kriteria sama seperti dashboard/home.php & pending_transactions.php.
   $mp_pending_count = 0;
   $mp_trans_files = array_merge(glob(__DIR__ . '/../voucher/trans-*.json') ?: array(), glob(__DIR__ . '/../voucher/trans-*.php') ?: array());
@@ -252,70 +288,89 @@ if (!isset($_SESSION["mikhmon"])) {
     }
   }
 
-  // v3.2.39: struktur mengikuti mockup (MENU / SISTEM). SEMUA rute lama
-  // tetap ada — hanya dikelompokkan ulang:
-  //  MENU: Dashboard; Voucher (daftar/generate/cetak cepat); Pengguna
-  //  Hotspot (daftar/tambah/aktif/hosts/ip-binding/kuki/DHCP); Paket
-  //  (profil); Penjualan (laporan, badge antrean).
-  //  SISTEM: Billing (5 tab), Aplikasi Android, Monitor Lalu Lintas,
-  //  Log, Sistem (jadwal/reboot/shutdown), Pengaturan (sesi/logo/
-  //  templat/tambah router/portal/tentang).
-  //  v3.2.40 audit duplikasi: tiga entri yang tujuannya persis sama
-  //  dengan entri lain DIHAPUS dari dropdown, tujuannya tetap tercapai
-  //  lewat entri yang dipertahankan — Billing>Aplikasi Android (sama
-  //  dengan item Aplikasi Android tersendiri), Billing>GoPay Merchant
-  //  (sama dengan kartu Token GoPay di blok bawah sidebar), dan
-  //  Pengaturan>Pengaturan Admin (sama dengan Admin di blok bawah +
-  //  avatar kepala aplikasi HP). Semua tujuan unik tetap ada.
+  // v3.2.54: status Token GoPay dihitung sebelum definisi menu karena
+  // daun Token GoPay kini di grup Pembayaran (badge Aktif/Kedaluwarsa/
+  // Belum terhubung, tanpa nilai token). Blok sebelum appbar di bawah
+  // memakai ulang nilai ini untuk popup avatar (tidak menghitung ulang).
+  if (class_exists('App\\Models\\AppSettings')) {
+    $mp_settings_menu = new \App\Models\AppSettings();
+    if ((string)$mp_settings_menu->get('gopay_access_token', '') !== '') {
+      $mp_gopay_token_state = ($mp_settings_menu->get('gopay_token_status', 'active') === 'expired') ? 'expired' : 'active';
+    }
+  }
+  $mp_gopay_status_label = ($mp_gopay_token_state === 'active') ? $_status_active : (($mp_gopay_token_state === 'expired') ? $_expired : $_not_connected);
+
+  // v3.2.54: restruktur menu disetujui pemilik sesudah cek desktop.
+  // SEMUA 32 tujuan daun lama tetap ada persis (URL tidak berubah),
+  // hanya pengelompokan + beberapa label yang berubah:
+  //  MENU: Dashboard; Voucher (Voucher per Profil/Buat/Cetak Cepat);
+  //  Pengguna Hotspot (Daftar/Tambah/Pengguna Aktif); Profil
+  //  (Daftar/Tambah Profil).
+  //  SISTEM: Pembayaran (Antrean Tertunda/Aplikasi Android/Token
+  //  GoPay/Pengaturan & Cadangan); Laporan (Laporan Penjualan
+  //  Voucher/Analitik/Riwayat); Jaringan (Monitor Lalu Lintas/Host/
+  //  Ikatan IP/Kuki/Sewa DHCP); Log (Log Hotspot/Log Pengguna/Log
+  //  Aktivitas Pembayaran); Pengaturan (Pengaturan Sesi/Tambah
+  //  Router/Penjadwal/Unggah Logo/Editor Template/Portal
+  //  Pelanggan/Tentang, lalu Reboot + Shutdown zona bahaya).
+  // Token GoPay pindah dari blok bawah sidebar ke Pembayaran, jadi
+  // daun menu kini 33 (32 lama + Token GoPay yang memang sudah ada
+  // sebagai tujuan blok bawah); total tujuan sidebar tidak berubah
+  // dan tidak ada duplikat. Badge antrean tampil di kepala grup
+  // Pembayaran (terlihat saat grup tertutup) dan di daun Antrean.
+  // Ikon tiap grup berbeda (gerigi hanya Pengaturan).
   $MP_MENU = array(
     array('section' => $_menu_label, 'items' => array(
       array('key' => 'home', 'label' => $_dashboard, 'icon' => 'fa-th-large', 'url' => './?session=' . $session, 'cls' => 'menu'),
       array('key' => 'voucher-group', 'label' => $_vouchers, 'icon' => 'fa-ticket', 'children' => array(
-        array('key' => 'vouchers', 'label' => $_voucher_list, 'icon' => 'fa-ticket', 'url' => './?hotspot=users-by-profile&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'vouchers', 'label' => $_voucher_by_profile, 'icon' => 'fa-ticket', 'url' => './?hotspot=users-by-profile&session=' . $session, 'cls' => 'bare'),
         array('key' => 'generate-user', 'label' => $_create_voucher, 'icon' => 'fa-plus-square', 'url' => './?hotspot-user=generate&session=' . $session, 'cls' => 'bare'),
         array('key' => 'quickprint', 'label' => $_quick_print, 'icon' => 'fa-print', 'url' => './?hotspot=quick-print&session=' . $session, 'cls' => 'bare'),
       )),
-      array('key' => 'users', 'label' => $_hotspot_users, 'icon' => 'fa-users', 'children' => array(
+      array('key' => 'users-group', 'label' => $_hotspot_users, 'icon' => 'fa-users', 'children' => array(
         array('key' => 'users-list', 'label' => $_user_list, 'icon' => 'fa-list', 'url' => './?hotspot=users&profile=all&session=' . $session, 'cls' => 'bare'),
         array('key' => 'add-user', 'label' => $_add_user, 'icon' => 'fa-user-plus', 'url' => './?hotspot-user=add&session=' . $session, 'cls' => 'bare'),
         array('key' => 'active', 'label' => $_hotspot_active, 'icon' => 'fa-wifi', 'url' => './?hotspot=active&session=' . $session, 'cls' => 'bare'),
+      )),
+      array('key' => 'profiles-group', 'label' => $_profile, 'icon' => 'fa-cube', 'children' => array(
+        array('key' => 'profiles-list', 'label' => $_user_profile_list, 'icon' => 'fa-list', 'url' => './?hotspot=user-profiles&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'add-profile', 'label' => $_add_user_profile, 'icon' => 'fa-plus-square', 'url' => './?user-profile=add&session=' . $session, 'cls' => 'bare'),
+      )),
+    )),
+    array('section' => $_system, 'items' => array(
+      array('key' => 'payment-group', 'label' => $_menu_payment, 'icon' => 'fa-credit-card', 'badge' => $mp_pending_count, 'children' => array(
+        array('key' => 'tab-pending', 'tab' => 'tab-pending', 'label' => $_pending_queue, 'icon' => 'fa-clock-o', 'url' => './admin.php?id=pending-transactions&tab=tab-pending', 'cls' => 'bare', 'badge' => $mp_pending_count),
+        array('key' => 'android-app', 'label' => $_android_app, 'icon' => 'fa-mobile', 'url' => './admin.php?id=pending-transactions&tab=tab-android', 'cls' => 'bare'),
+        array('key' => 'gopay-token', 'label' => $_gopay_token, 'icon' => 'fa-key', 'url' => './admin.php?id=pending-transactions&tab=tab-gopay', 'cls' => 'bare', 'status_state' => $mp_gopay_token_state, 'status_label' => $mp_gopay_status_label),
+        array('key' => 'tab-settings', 'tab' => 'tab-settings', 'label' => $_settings_backup, 'icon' => 'fa-sliders', 'url' => './admin.php?id=pending-transactions&tab=tab-settings', 'cls' => 'bare'),
+      )),
+      array('key' => 'reports-group', 'label' => $_menu_reports, 'icon' => 'fa-bar-chart', 'children' => array(
+        array('key' => 'selling', 'label' => $_voucher_sales_report, 'icon' => 'fa-shopping-cart', 'url' => './?report=selling&idbl=' . strtolower(date("M")) . date("Y") . '&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'tab-analytics', 'tab' => 'tab-analytics', 'label' => $_sales_analytics, 'icon' => 'fa-line-chart', 'url' => './admin.php?id=pending-transactions&tab=tab-analytics', 'cls' => 'bare'),
+        array('key' => 'tab-history', 'tab' => 'tab-history', 'label' => $_transaction_history, 'icon' => 'fa-history', 'url' => './admin.php?id=pending-transactions&tab=tab-history', 'cls' => 'bare'),
+      )),
+      array('key' => 'network-group', 'label' => $_menu_network, 'icon' => 'fa-globe', 'children' => array(
+        array('key' => 'traffic', 'label' => $_traffic_monitor, 'icon' => 'fa-area-chart', 'url' => './?interface=traffic-monitor&session=' . $session, 'cls' => 'bare'),
         array('key' => 'hosts', 'label' => $_hosts, 'icon' => 'fa-laptop', 'url' => './?hotspot=hosts&session=' . $session, 'cls' => 'bare'),
         array('key' => 'ipbinding', 'label' => $_ip_bindings, 'icon' => 'fa-address-book', 'url' => './?hotspot=ipbinding&session=' . $session, 'cls' => 'bare'),
         array('key' => 'cookies', 'label' => $_hotspot_cookies, 'icon' => 'fa-hourglass', 'url' => './?hotspot=cookies&session=' . $session, 'cls' => 'bare'),
         array('key' => 'dhcp', 'label' => $_dhcp_leases, 'icon' => 'fa-sitemap', 'url' => './?hotspot=dhcp-leases&session=' . $session, 'cls' => 'bare'),
       )),
-      array('key' => 'profiles', 'label' => $_packages, 'icon' => 'fa-cube', 'children' => array(
-        array('key' => 'profiles-list', 'label' => $_user_profile_list, 'icon' => 'fa-list', 'url' => './?hotspot=user-profiles&session=' . $session, 'cls' => 'bare'),
-        array('key' => 'add-profile', 'label' => $_add_user_profile, 'icon' => 'fa-plus-square', 'url' => './?user-profile=add&session=' . $session, 'cls' => 'bare'),
-      )),
-      array('key' => 'selling', 'label' => $_sales, 'icon' => 'fa-shopping-cart', 'url' => './?report=selling&idbl=' . strtolower(date("M")) . date("Y") . '&session=' . $session, 'cls' => 'menu', 'badge' => $mp_pending_count),
-    )),
-    array('section' => $_system, 'items' => array(
-      array('key' => 'billing', 'label' => $_billing, 'icon' => 'fa-credit-card', 'children' => array(
-        array('key' => 'tab-pending', 'tab' => 'tab-pending', 'label' => $_pending_queue, 'icon' => 'fa-clock-o', 'url' => './admin.php?id=pending-transactions&tab=tab-pending', 'cls' => 'bare'),
-        array('key' => 'tab-analytics', 'tab' => 'tab-analytics', 'label' => $_sales_analytics, 'icon' => 'fa-line-chart', 'url' => './admin.php?id=pending-transactions&tab=tab-analytics', 'cls' => 'bare'),
-        array('key' => 'tab-history', 'tab' => 'tab-history', 'label' => $_transaction_history, 'icon' => 'fa-history', 'url' => './admin.php?id=pending-transactions&tab=tab-history', 'cls' => 'bare'),
-        array('key' => 'tab-logs', 'tab' => 'tab-logs', 'label' => $_activity_log, 'icon' => 'fa-terminal', 'url' => './admin.php?id=pending-transactions&tab=tab-logs', 'cls' => 'bare'),
-        array('key' => 'tab-settings', 'tab' => 'tab-settings', 'label' => $_settings_backup, 'icon' => 'fa-sliders', 'url' => './admin.php?id=pending-transactions&tab=tab-settings', 'cls' => 'bare'),
-      )),
-      array('key' => 'android-app', 'label' => $_android_app, 'icon' => 'fa-mobile', 'url' => './admin.php?id=pending-transactions&tab=tab-android', 'cls' => 'menu'),
-      array('key' => 'traffic', 'label' => $_traffic_monitor, 'icon' => 'fa-area-chart', 'url' => './?interface=traffic-monitor&session=' . $session, 'cls' => 'menu'),
-      array('key' => 'log-group', 'label' => $_log, 'icon' => 'fa-align-justify', 'children' => array(
+      array('key' => 'log-group', 'label' => $_log, 'icon' => 'fa-list-alt', 'children' => array(
         array('key' => 'hotspot-log', 'label' => $_hotspot_log, 'icon' => 'fa-wifi', 'url' => './?hotspot=log&session=' . $session, 'cls' => 'bare'),
         array('key' => 'user-log', 'label' => $_user_log, 'icon' => 'fa-users', 'url' => './?report=userlog&idbl=' . strtolower(date("M")) . date("Y") . '&session=' . $session, 'cls' => 'bare'),
-      )),
-      array('key' => 'system-group', 'label' => $_system, 'icon' => 'fa-gear', 'children' => array(
-        array('key' => 'scheduler', 'label' => $_system_scheduler, 'icon' => 'fa-clock-o', 'url' => './?system=scheduler&session=' . $session, 'cls' => 'bare'),
-        array('key' => 'reboot', 'label' => $_system_reboot, 'icon' => 'fa-power-off', 'url' => './admin.php?id=reboot&session=' . $session, 'cls' => ''),
-        array('key' => 'shutdown', 'label' => $_system_off, 'icon' => 'fa-power-off', 'url' => './admin.php?id=shutdown&session=' . $session, 'cls' => ''),
+        array('key' => 'tab-logs', 'tab' => 'tab-logs', 'label' => $_payment_activity_log, 'icon' => 'fa-terminal', 'url' => './admin.php?id=pending-transactions&tab=tab-logs', 'cls' => 'bare'),
       )),
       array('key' => 'settings-group', 'label' => $_settings, 'icon' => 'fa-cog', 'children' => array(
-        array('key' => 'session-settings', 'label' => $_session_settings, 'icon' => 'fa-gear', 'url' => './admin.php?id=settings&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'session-settings', 'label' => $_session_settings, 'icon' => 'fa-server', 'url' => './admin.php?id=settings&session=' . $session, 'cls' => 'bare'),
+        array('key' => 'add-router', 'label' => $_add_router, 'icon' => 'fa-plus', 'url' => './admin.php?id=settings&router=new-' . rand(1111, 9999), 'cls' => 'bare'),
+        array('key' => 'scheduler', 'label' => $_system_scheduler, 'icon' => 'fa-clock-o', 'url' => './?system=scheduler&session=' . $session, 'cls' => 'bare'),
         array('key' => 'uplogo', 'label' => $_upload_logo, 'icon' => 'fa-upload', 'url' => './?hotspot=uplogo&session=' . $session, 'cls' => 'bare'),
         array('key' => 'template-editor', 'label' => $_template_editor, 'icon' => 'fa-edit', 'url' => './?hotspot=template-editor&template=default&session=' . $session, 'cls' => 'bare'),
-        array('key' => 'add-router', 'label' => $_add_router, 'icon' => 'fa-plus', 'url' => './admin.php?id=settings&router=new-' . rand(1111, 9999), 'cls' => 'bare'),
         array('key' => 'portal', 'label' => $_customer_portal, 'icon' => 'fa-external-link', 'url' => './index.php?portal=1' . (!empty($session) ? '&session=' . urlencode($session) : ''), 'cls' => 'bare', 'target' => '_blank'),
         array('key' => 'about', 'label' => $_about, 'icon' => 'fa-info-circle', 'url' => './admin.php?id=about', 'cls' => 'bare'),
+        array('key' => 'reboot', 'label' => $_system_reboot, 'icon' => 'fa-power-off', 'url' => './admin.php?id=reboot&session=' . $session, 'cls' => '', 'danger' => true, 'danger_start' => true),
+        array('key' => 'shutdown', 'label' => $_system_off, 'icon' => 'fa-power-off', 'url' => './admin.php?id=shutdown&session=' . $session, 'cls' => '', 'danger' => true),
       )),
     )),
   );
@@ -396,6 +451,8 @@ if (!isset($_SESSION["mikhmon"])) {
     'add-router' => $_add_router,
     'session-settings' => $_session_settings,
     'billing' => $_billing,
+    'reboot' => $_system_reboot,
+    'shutdown' => $_system_off,
   );
   $mpage = isset($mp_titles[$mp_active_key]) ? $mp_titles[$mp_active_key] : '';
 
@@ -442,8 +499,10 @@ if($idleto != "disable"){
    id itu supaya tidak ada ID duplikat di DOM. Pemilih popup memakai
    kelas yang sama persis (select.connect / select.slang) sehingga
    pengikat change yang ada di bawah file ini berlaku untuk keduanya. */
-$mp_gopay_token_state = 'off';
-if (class_exists('App\\Models\\AppSettings')) {
+/* v3.2.54: $mp_gopay_token_state sudah dihitung di atas (sebelum
+   definisi menu) bila sesi ada; hitung di sini hanya sebagai cadangan
+   konteks tanpa sesi. */
+if (!isset($_SESSION["mikhmon"]) && class_exists('App\\Models\\AppSettings')) {
   $mp_settings = new \App\Models\AppSettings();
   if ((string)$mp_settings->get('gopay_access_token', '') !== '') {
     $mp_gopay_token_state = ($mp_settings->get('gopay_token_status', 'active') === 'expired') ? 'expired' : 'active';
@@ -652,29 +711,33 @@ foreach ((array)$fileList as $mp_lang_file) {
   <nav class="mp-sidebar-nav">
 <?php mp_menu_render_sidebar($MP_MENU, $mp_active_key, $mp_is_billing, $mp_billing_tab); ?>
   </nav>
-<?php /* Blok bawah sidebar: pemilih router + bahasa + idle timer (dulu di
-   topbar lama), tombol Mode gelap/terang (mekanisme tema yang sama,
-   .theme-toggle-btn -> stheme), kartu status Token GoPay dari
-   AppSettings (tanpa nilai token), Admin, dan Keluar. Status token,
-   URL logout, dan opsi pemilih dihitung sekali sebelum appbar
-   (v3.2.49, dipakai bersama popup avatar HP). */ ?>
+<?php /* Blok bawah sidebar v3.2.54 (pinned di dasar lewat CSS flex:
+   nav menu scroll sendiri, blok ini selalu terlihat): pemilih router
+   + bahasa BERLABEL, idle timer netral (oranye hanya <1 menit,
+   js/mikhmon.js), Mode Gelap/Terang (.theme-toggle-btn -> stheme),
+   Akun Admin, dan Keluar terpisah jarak + tint merah. Token GoPay
+   pindah ke grup Pembayaran (tidak lagi di sini); popup avatar HP
+   tidak berubah isinya. URL logout + opsi pemilih dihitung sekali
+   sebelum appbar (v3.2.49, dipakai bersama popup avatar). */ ?>
 <div class="mp-sidebar-bottom">
   <div class="mp-sidebar-tools">
-    <select class="connect optfa ses mp-sidebar-select" aria-label="<?= $_router ?>"><?= $mp_router_options_sidebar ?></select>
-    <select class="slang ses mp-sidebar-select" aria-label="<?= $language ?>"><?= $mp_lang_options ?></select>
+    <label class="mp-sidebar-field">
+      <span class="mp-sidebar-field-label"><?= $_router ?></span>
+      <select class="connect optfa ses mp-sidebar-select" aria-label="<?= $_router ?>"><?= $mp_router_options_sidebar ?></select>
+    </label>
+    <label class="mp-sidebar-field">
+      <span class="mp-sidebar-field-label"><?= $language ?></span>
+      <select class="slang ses mp-sidebar-select" aria-label="<?= $language ?>"><?= $mp_lang_options ?></select>
+    </label>
     <span class="mp-sidebar-idle" title="<?= $_idle_timeout ?>" style="<?= $didleto; ?>"><i class="fa fa-clock-o"></i> <span id="timer"></span></span>
   </div>
   <a href="javascript:void(0)" class="theme-toggle-btn mp-sidebar-theme" title="<?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?>">
     <i class="fa <?= ($theme === 'dark') ? 'fa-sun-o' : 'fa-moon-o' ?>"></i>
     <span class="mp-menu-label"><?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?></span>
   </a>
-  <a class="mp-sidebar-gopay<?= ($mp_is_billing && $mp_billing_tab === 'tab-gopay') ? ' active' : '' ?>" href="./admin.php?id=pending-transactions&tab=tab-gopay">
-    <span class="mp-sidebar-gopay-label"><i class="fa fa-credit-card"></i> <?= $_gopay_token ?></span>
-    <span class="mp-status-badge <?= $mp_gopay_token_state === 'active' ? 'is-ok' : ($mp_gopay_token_state === 'expired' ? 'is-bad' : 'is-off') ?>"><?= $mp_gopay_token_state === 'active' ? $_status_active : ($mp_gopay_token_state === 'expired' ? $_expired : $_not_connected) ?></span>
-  </a>
   <a class="mp-sidebar-admin<?= $mp_active_key === 'admin-settings' ? ' active' : '' ?>" href="./admin.php?id=sessions">
     <i class="fa fa-user-circle-o"></i>
-    <span class="mp-menu-label"><?= $_admin ?></span>
+    <span class="mp-menu-label"><?= $_admin_account ?></span>
   </a>
   <a id="logout" class="mp-sidebar-logout" href="<?= $mp_logout_url; ?>">
     <i class="fa fa-sign-out"></i>
@@ -689,9 +752,9 @@ foreach ((array)$fileList as $mp_lang_file) {
 <nav class="mp-bottom-nav" aria-label="<?= $_menu_label ?>">
   <a class="mp-bottom-item<?= $mp_active_key === 'home' ? ' is-active' : '' ?>" href="./?session=<?= $session; ?>"><i class="fa fa-th-large"></i><span><?= $_dashboard ?></span></a>
   <a class="mp-bottom-item<?= in_array($mp_active_key, array('vouchers', 'generate-user', 'quickprint'), true) ? ' is-active' : '' ?>" href="./?hotspot=users-by-profile&session=<?= $session; ?>"><i class="fa fa-ticket"></i><span><?= $_vouchers ?></span></a>
-  <a class="mp-bottom-item<?= in_array($mp_active_key, array('users', 'users-list', 'add-user', 'active', 'hosts', 'ipbinding', 'cookies', 'dhcp'), true) ? ' is-active' : '' ?>" href="./?hotspot=users&profile=all&session=<?= $session; ?>"><i class="fa fa-users"></i><span><?= $_users ?></span></a>
+  <a class="mp-bottom-item<?= in_array($mp_active_key, array('users-list', 'add-user', 'active'), true) ? ' is-active' : '' ?>" href="./?hotspot=users&profile=all&session=<?= $session; ?>"><i class="fa fa-users"></i><span><?= $_users ?></span></a>
   <a class="mp-bottom-item<?= $mp_active_key === 'selling' ? ' is-active' : '' ?>" href="./?report=selling&idbl=<?= strtolower(date("M")) . date("Y") ?>&session=<?= $session; ?>"><i class="fa fa-shopping-cart"></i><span><?= $_sales ?></span><?php if ($mp_pending_count > 0) { ?><span class="mp-bottom-badge"><?= (int)$mp_pending_count ?></span><?php } ?></a>
-  <button type="button" id="mpBottomMore" class="mp-bottom-item" aria-controls="sidenav" aria-expanded="false"><i class="fa fa-ellipsis-h"></i><span><?= $_more ?></span></button>
+  <button type="button" id="mpBottomMore" class="mp-bottom-item<?= (($mp_active_key !== '' && !in_array($mp_active_key, array('home', 'vouchers', 'generate-user', 'quickprint', 'users-list', 'add-user', 'active', 'selling'), true)) || $mp_is_billing) ? ' is-active' : '' ?>" aria-controls="sidenav" aria-expanded="false"><i class="fa fa-ellipsis-h"></i><span><?= $_more ?></span></button>
 </nav>
 
 <script>

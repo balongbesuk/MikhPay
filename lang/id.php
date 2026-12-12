@@ -372,4 +372,12 @@ $_no_logo_title = "Belum ada logo";
 $_no_logo_desc = "Unggah berkas logo untuk menampilkannya di sini.";
 $_no_session_title = "Belum ada sesi router";
 $_no_session_desc = "Tambahkan router untuk mulai mengelola hotspot.";
+// v3.2.54: restruktur menu sidebar
+$_menu_payment = "Pembayaran";
+$_menu_reports = "Laporan";
+$_menu_network = "Jaringan";
+$_voucher_by_profile = "Voucher per Profil";
+$_voucher_sales_report = "Laporan Penjualan Voucher";
+$_payment_activity_log = "Log Aktivitas Pembayaran";
+$_admin_account = "Akun Admin";
 $mp_month_names = array(1 => "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember");

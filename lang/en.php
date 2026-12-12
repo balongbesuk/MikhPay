@@ -373,4 +373,12 @@ $_no_logo_title = "No logos yet";
 $_no_logo_desc = "Upload a logo file to show it here.";
 $_no_session_title = "No router sessions yet";
 $_no_session_desc = "Add a router to start managing the hotspot.";
+// v3.2.54: sidebar menu restructure
+$_menu_payment = "Payments";
+$_menu_reports = "Reports";
+$_menu_network = "Network";
+$_voucher_by_profile = "Vouchers by Profile";
+$_voucher_sales_report = "Voucher Sales Report";
+$_payment_activity_log = "Payment Activity Log";
+$_admin_account = "Admin Account";
 $mp_month_names = array(1 => "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December");
