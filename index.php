@@ -78,18 +78,10 @@ if (!isset($_SESSION["mikhmon"]) || $is_portal_request) {
     $fallbackSession = '';
   }
   if ($fallbackSession !== '') {
-    // S1 (v3.2.27): ingat bahwa pendaratan ini lewat fallback "sesi
-    // terakhir", supaya halaman tujuan bisa memberi tahu admin sekali.
-    // v3.2.40: penanda lama dihapus sesudah toast tampil, tetapi fallback
-    // ini terpicu lagi pada setiap navigasi bertautan session kosong
-    // (mis. menu router dari halaman admin/Billing), sehingga toast
-    // muncul berulang. Kini penanda hanya dipasang bila toast belum
-    // pernah tampil pada sesi login ini (mikhpay_fallback_notice_shown,
-    // direset saat login berhasil di admin.php). Perilaku fallback
-    // sendiri (pilihan router + redirect) tidak berubah.
-    if (empty($_SESSION['mikhpay_fallback_notice_shown'])) {
-      $_SESSION['mikhpay_session_fallback'] = $fallbackSession;
-    }
+    // v3.2.50: toast "Membuka router terakhir" dihapus sepenuhnya —
+    // fallback ini perilaku normal (pemilih router di menu sudah
+    // menunjukkan sesi aktif), tidak perlu diumumkan. Pilihan router
+    // + redirect di bawah tidak berubah.
     $query = parse_url($url, PHP_URL_QUERY);
     $qs = array();
     if (is_string($query) && $query !== '') {
@@ -226,18 +218,6 @@ if (!isset($_SESSION["mikhmon"]) || $is_portal_request) {
   include_once('./include/headhtml.php');
 
   include_once('./include/menu.php');
-
-  // S1 (v3.2.27): bila mendarat lewat fallback "sesi terakhir", beri tahu
-  // admin sekali lewat notify() yang sudah ada (lalu hapus penanda).
-  // Pemilih sesi di navbar sudah terlihat (select.connect di menu.php),
-  // jadi tidak ada yang dikerjakan untuk bagian itu.
-  if (!empty($_SESSION['mikhpay_session_fallback'])) {
-    $fallbackNoticeSession = $_SESSION['mikhpay_session_fallback'];
-    unset($_SESSION['mikhpay_session_fallback']);
-    // v3.2.40: toast maksimal sekali per sesi login browser.
-    $_SESSION['mikhpay_fallback_notice_shown'] = 1;
-    echo '<script>$(document).ready(function(){ if (typeof notify === "function") { notify("Membuka router terakhir: " + ' . json_encode($fallbackNoticeSession, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '); } });</script>';
-  }
 
   $disable_sci = '<script>
   document.getElementById("comment").onkeypress = function(e) {

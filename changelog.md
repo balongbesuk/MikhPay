@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.50] - 2026-12-12
+
+### Diperbaiki (notifikasi "Membuka router terakhir" dihapus sepenuhnya)
+- **Toast-nya hilang (`index.php`, `admin.php`)**: v3.2.40 sudah membatasi toast fallback router terakhir menjadi maksimal sekali per sesi login, tetapi notifikasi itu tetap mengganggu pemilik. Kini toast dihapus sepenuhnya dari semua jalur: blok `notify("Membuka router terakhir: ...")` di halaman tujuan `index.php` dibuang, pemasangan penanda `mikhpay_session_fallback` pada jalur fallback (tautan `session` kosong) dibuang, dan reset penanda `mikhpay_fallback_notice_shown`/`mikhpay_session_fallback` saat login berhasil di `admin.php` dibuang. Sisa penanda lama di sesi yang sedang berjalan tidak lagi dibaca siapa pun, jadi tidak ada toast sisa sesudah deploy.
+- **Perilaku fallback tidak berubah**: tautan menu router dengan `session` kosong tetap membuka sesi terakhir yang masih terdaftar (atau satu-satunya sesi bila hanya ada satu) lalu redirect ke URL yang diminta dengan parameter lain dipertahankan; tanpa sesi yang bisa dipakai tetap ke daftar sesi. Yang hilang hanya pengumumannya — pemilih router di menu sudah menunjukkan sesi aktif.
+- **Jalur lain bersih**: teks toast itu teks keras di `index.php` (bukan kunci bahasa, jadi tidak ada kunci yatim di `lang/id.php`/`lang/en.php`), dan tidak ada `notify()` lain dengan teks serupa di seluruh repo; notify lain (Menghubungkan, memuat tema, peringatan Chrome, dsb.) tidak disentuh.
+- **Belum teruji live**: `php -l` wajib saat deploy di VPS untuk `index.php` dan `admin.php`; TIDAK ada payload uji dan ronde ini TIDAK deploy. Perlu tes ilham sesudah deploy: login lalu klik menu router dari halaman admin/Billing (tautan session kosong) — langsung masuk router terakhir tanpa toast apa pun, ulangi beberapa kali tetap tanpa toast; ganti router lewat pemilih menu tetap berfungsi; login/logout tetap normal.
+
 ### [MikhPay v3.2.49] - 2026-12-12
 
 ### Ditambahkan (popup menu avatar "A" di kanan atas tampilan HP)

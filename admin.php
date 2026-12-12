@@ -347,9 +347,6 @@ if ($id == "login" || substr($url, -1) == "p") {
               unset($data[$ip]);
           });
           session_regenerate_id(true);
-          // v3.2.40: sesi login baru — toast "Membuka router terakhir"
-          // boleh tampil sekali lagi pada fallback pertama sesi ini.
-          unset($_SESSION['mikhpay_fallback_notice_shown'], $_SESSION['mikhpay_session_fallback']);
           $_SESSION["mikhmon"] = $user;
           $_SESSION['last_activity'] = time();
           echo "<script>window.location='" . mikhpay_post_login_url() . "'</script>";
