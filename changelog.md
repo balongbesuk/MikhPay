@@ -2,6 +2,15 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.53] - 2026-12-12
+
+### Diperbaiki (menu bahasa popup avatar kosong + tombol dark mode popup dihapus)
+- **Sebab menu bahasa kosong**: popup avatar akhirnya bisa dibuka live (v3.2.52, dikonfirmasi ilham), tetapi pemilih bahasanya kosong. Penelusuran kode: opsi bahasa dibangun sekali di `include/menu.php` dari `$isocodelang[$filename]`, padahal daftar nama bahasa `lang/isocodelang.php` hanya dimuat `admin.php` — halaman dashboard/router (`index.php`) tidak memuatnya, sehingga di halaman-halaman itu opsi ter-render dengan label kosong (`error_reporting(0)` menyembunyikan peringatannya). Karena string opsinya dipakai bersama, kekosongan yang sama juga menimpa pemilih bahasa sidebar/bottom sheet di halaman dashboard.
+- **Perbaikan bahasa (`include/menu.php`)**: `include/menu.php` kini memuat `lang/isocodelang.php` sendiri bila `$isocodelang` belum ada (jalur `__DIR__`, tidak bergantung direktori kerja), daftar file bahasa dibaca dengan `glob(__DIR__ . '/../lang/*')` + `basename()`, label opsi jatuh ke kode bahasa bila nama tidak ditemukan (tidak pernah kosong lagi), dan opsi bahasa aktif (`$langid`) ditandai `selected` sehingga pemilih menunjukkan bahasa yang sedang dipakai. Perilaku mengganti bahasa tidak berubah: kelas `select.slang` yang sama, pengikat `change` yang sama (`stheme()` ke URL `&setlang=...`). Berlaku untuk popup avatar dan sidebar/bottom sheet sekaligus.
+- **Tombol dark mode popup dihapus**: atas permintaan ilham — sakelar Mode Gelap/Terang di popup avatar dibuang karena sudah ada ikon bulan/matahari di appbar/navbar. Sakelar tema di appbar, bottom sheet "Lainnya", dan sidebar desktop tetap seperti sekarang. Isi popup kini: pilihan router, bahasa (terisi), timer idle, status Token GoPay, Admin, Keluar.
+- **Tidak berubah**: panel popup tetap di luar `#navbar` (v3.2.52), kontrol dipakai ulang tanpa ID duplikat, desktop dan bottom sheet tidak berubah perilaku, tidak ada kunci bahasa baru.
+- **Belum teruji live**: `php -l` wajib saat deploy di VPS untuk `include/menu.php`; TIDAK ada payload uji dan ronde ini TIDAK deploy. Perlu tes ilham di HP sesudah deploy: ketuk ikon A — popup berisi router, bahasa terisi (Indonesia/English dst, yang aktif terpilih), timer berjalan, status Token GoPay, Admin, Keluar, TANPA tombol Mode Gelap/Terang; ganti bahasa dari popup berfungsi; ikon bulan di navbar tetap mengganti tema; bottom sheet "Lainnya" (termasuk pemilih bahasanya kini terisi) dan desktop tetap seperti sebelumnya.
+
 ### [MikhPay v3.2.52] - 2026-12-12
 
 ### Diperbaiki (popup avatar HP tetap tidak tampil — panel terpotong appbar)

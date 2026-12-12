@@ -462,13 +462,27 @@ if (isset($data) && is_array($data)) {
     $mp_router_options_sidebar .= $mp_router_option;
   }
 }
+/* v3.2.53: daftar nama bahasa WAJIB dimuat di sini. Sebab menu bahasa
+   popup kosong live: $isocodelang hanya dimuat admin.php, sedangkan
+   halaman dashboard/router (index.php) tidak memuatnya, sehingga opsi
+   bahasa ter-render dengan label kosong (error_reporting(0) menyembunyi-
+   kan peringatannya) — berlaku untuk popup DAN sidebar/bottom sheet
+   karena string opsinya dipakai bersama. */
+if (empty($isocodelang) || !is_array($isocodelang)) {
+  $mp_isocodelang_file = __DIR__ . '/../lang/isocodelang.php';
+  if (is_file($mp_isocodelang_file)) {
+    include $mp_isocodelang_file;
+  }
+}
 $mp_lang_options = '<option> ' . $language . '</option>';
-$fileList = glob('lang/*');
-foreach ($fileList as $filename) {
-  if (is_file($filename)) {
-    $filename = substr(explode("/", $filename)[1], 0, -4);
+$fileList = glob(__DIR__ . '/../lang/*');
+foreach ((array)$fileList as $mp_lang_file) {
+  if (is_file($mp_lang_file)) {
+    $filename = substr(basename($mp_lang_file), 0, -4);
     if ($filename == "isocodelang") {} else {
-      $mp_lang_options .= '<option value="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '&setlang=' . $filename . '">' . $isocodelang[$filename] . '</option>';
+      $mp_lang_label = (isset($isocodelang[$filename]) && $isocodelang[$filename] !== '') ? $isocodelang[$filename] : $filename;
+      $mp_lang_selected = (isset($langid) && $filename === $langid) ? ' selected' : '';
+      $mp_lang_options .= '<option value="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '&setlang=' . $filename . '"' . $mp_lang_selected . '>' . htmlspecialchars($mp_lang_label, ENT_QUOTES, 'UTF-8') . '</option>';
     }
   }
 }
@@ -501,9 +515,11 @@ foreach ($fileList as $filename) {
        connect/slang yang sama), cermin tampilan idle timer (tanpa
        id="timer" duplikat; nilai disalin dari #timer oleh JS,
        hitung mundur + auto-logout tetap milik #timer/#logout asli),
-       sakelar tema .theme-toggle-btn yang sama, kartu status Token
-       GoPay yang sama, Admin (tujuan lama ikon A), dan Keluar
-       (tanpa id="logout" duplikat). */ ?>
+       kartu status Token GoPay yang sama, Admin (tujuan lama ikon A),
+       dan Keluar (tanpa id="logout" duplikat). Tombol Mode
+       Gelap/Terang SENGAJA tidak ada di popup (v3.2.53, permintaan
+       ilham) — sudah ada ikon bulan/matahari di appbar/navbar;
+       sakelar tema di appbar, bottom sheet, dan desktop tetap. */ ?>
     <div id="mpAvatarMenu" class="mp-avatar-menu" role="menu" aria-label="<?= $_admin ?>" hidden>
       <label class="mp-avatar-field">
         <span class="mp-avatar-label"><?= $_router ?></span>
@@ -519,10 +535,6 @@ foreach ($fileList as $filename) {
         <span class="mp-avatar-timer-value"></span>
       </div>
       <?php } ?>
-      <a href="javascript:void(0)" class="theme-toggle-btn mp-avatar-item" title="<?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?>">
-        <i class="fa <?= ($theme === 'dark') ? 'fa-sun-o' : 'fa-moon-o' ?>"></i>
-        <span class="mp-menu-label"><?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?></span>
-      </a>
       <a class="mp-avatar-item mp-avatar-gopay<?= ($mp_is_billing && $mp_billing_tab === 'tab-gopay') ? ' active' : '' ?>" href="./admin.php?id=pending-transactions&tab=tab-gopay">
         <span class="mp-avatar-item-label"><i class="fa fa-credit-card"></i> <?= $_gopay_token ?></span>
         <span class="mp-status-badge <?= $mp_gopay_token_state === 'active' ? 'is-ok' : ($mp_gopay_token_state === 'expired' ? 'is-bad' : 'is-off') ?>"><?= $mp_gopay_token_state === 'active' ? $_status_active : ($mp_gopay_token_state === 'expired' ? $_expired : $_not_connected) ?></span>
