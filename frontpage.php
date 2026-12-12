@@ -506,6 +506,30 @@ $fallback_profiles = [
 // dibilang "sebulan", dst — H1). Kunci dinormalisasi dari validity router
 // (mis. "4h", "1d", "7 Hari"); durasi tak dikenal memakai deskripsi generik
 // yang netral, bukan deskripsi durasi lain.
+// v3.2.56: label durasi Indonesia untuk kartu paket (4h -> "4 jam",
+// 1d/24h -> "1 hari", 7d/1w -> "7 hari", 14d/2w -> "14 hari",
+// 30d/1mo -> "30 hari"); nilai tak dikenal ditampilkan apa adanya.
+function label_durasi_paket($validity) {
+    $v = strtolower(str_replace(' ', '', trim((string)$validity)));
+    $v = str_replace(['jam', 'hari', 'minggu', 'bulan'], ['h', 'd', 'w', 'mo'], $v);
+    $peta = [
+        '2h' => '2 jam', '4h' => '4 jam', '8h' => '8 jam',
+        '24h' => '1 hari', '1d' => '1 hari',
+        '7d' => '7 hari', '1w' => '7 hari',
+        '14d' => '14 hari', '2w' => '14 hari',
+        '30d' => '30 hari', '1mo' => '30 hari',
+    ];
+    return $peta[$v] ?? (string)$validity;
+}
+
+// v3.2.56: badge Terpopuler untuk paket harian (1 hari / 24 jam),
+// mengikuti deskripsi paket harian yang memang menyebut terpopuler.
+function paket_terpopuler($validity) {
+    $v = strtolower(str_replace(' ', '', trim((string)$validity)));
+    $v = str_replace(['jam', 'hari'], ['h', 'd'], $v);
+    return in_array($v, ['1d', '24h'], true);
+}
+
 function deskripsi_paket($validity) {
     static $peta = [
         '4h'  => ['desc' => 'Cocok untuk browsing ringan, chatting, dan cek media sosial singkat.', 'icon' => 'fa-bolt'],
@@ -869,9 +893,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy_profile'])) {
 // Load portal customization settings
 $portal_title = isset($dbSettings) ? $dbSettings->get('portal_title', 'GalaxyNet') : 'GalaxyNet';
 $portal_logo_url = isset($dbSettings) ? $dbSettings->get('portal_logo_url', '') : '';
-$portal_accent_color = isset($dbSettings) ? $dbSettings->get('portal_accent_color', '#008BC9') : '#008BC9';
+$portal_accent_color = isset($dbSettings) ? $dbSettings->get('portal_accent_color', '#17966D') : '#17966D';
 if (!preg_match('/^#[0-9a-fA-F]{3,8}$/', (string)$portal_accent_color)) {
-    $portal_accent_color = '#008BC9';
+    $portal_accent_color = '#17966D';
 }
 $portal_support_wa = isset($dbSettings) ? $dbSettings->get('portal_support_wa', '') : '';
 $portal_support_telegram = isset($dbSettings) ? $dbSettings->get('portal_support_telegram', '') : '';
@@ -909,17 +933,13 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
         <div class="wrapper">
             <div style="display: flex; align-items: center; gap: 8px;">
                 <a href="#" class="logo">
-                    <?php if (!empty($portal_logo_url)): ?>
-                        <img src="<?= htmlspecialchars($portal_logo_url) ?>" alt="Logo" style="height: 24px; vertical-align: middle; margin-right: 8px; border-radius: 4px;">
-                    <?php else: ?>
-                        <i class="fa fa-wifi"></i>
-                    <?php endif; ?>
-                    <?= htmlspecialchars($portal_title) ?>
+                    <span class="logo-tile" aria-hidden="true"><?php if (!empty($portal_logo_url)): ?><img src="<?= htmlspecialchars($portal_logo_url) ?>" alt=""><?php else: ?>M<?php endif; ?></span>
+                    <span class="logo-text"><?= htmlspecialchars($portal_title) ?></span>
                 </a>
                 <span class="status-indicator-dot <?= $router_online ? 'online' : 'offline' ?>" title="<?= htmlspecialchars($portal_title) ?> Server: <?= $router_online ? 'Online' : 'Offline' ?>"></span>
             </div>
             <nav class="menu-links">
-                <a href="#home">Home</a>
+                <a href="#home" class="nav-active">Beranda</a>
                 <a href="#paket">Paket Internet</a>
                 <a href="#panduan">Cara Beli</a>
                 <a href="#syarat">Syarat & Ketentuan</a>
@@ -932,6 +952,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
 
     <!-- Hero Section -->
     <section class="hero wrapper">
+      <div class="hero-panel">
         <span class="status-badge <?= $router_online ? 'status-online' : 'status-offline' ?>">
             <i class="fa <?= $router_online ? 'fa-circle-check' : 'fa-circle-exclamation' ?>"></i>
             Status Router: <?= $router_online ? 'Online' : 'Offline / Maintenance' ?>
@@ -961,6 +982,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 </div>
             </div>
         <?php endif; ?>
+      </div>
     </section>
 
     <!-- Products Catalog Section -->
@@ -1041,14 +1063,14 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
         </div>
 
         <!-- Cek Status / Ambil Voucher via Order ID -->
-        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px 16px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
-            <div style="font-size: 12.5px; color: #475569; font-weight: 600;">
+        <div class="order-lookup-card">
+            <div class="order-lookup-label">
                 <i class="fa fa-search" style="color: var(--primary);"></i> Sudah transfer namun popup tertutup? Ambil voucher via Order ID:
             </div>
-            <form method="get" action="index.php" style="display: flex; gap: 8px; flex: 1; max-width: 380px; min-width: 240px;">
+            <form method="get" action="index.php" class="order-lookup-form">
                 <input type="hidden" name="session" value="<?= htmlspecialchars($selected_session) ?>" />
-                <input type="text" name="claim_order" value="<?= isset($_GET['claim_order']) ? htmlspecialchars($_GET['claim_order']) : '' ?>" placeholder="Masukkan Order ID (contoh: MK-...)" required style="flex: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; outline: none;" />
-                <button type="submit" style="background: var(--primary); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                <input type="text" name="claim_order" value="<?= isset($_GET['claim_order']) ? htmlspecialchars($_GET['claim_order']) : '' ?>" placeholder="Masukkan Order ID (contoh: MK-...)" required class="order-lookup-input" />
+                <button type="submit" class="order-lookup-btn">
                     Cek / Ambil
                 </button>
             </form>
@@ -1350,6 +1372,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                     <?php foreach ($profiles as $idx => $prof): ?>
                         <?php $fb = deskripsi_paket($prof['validity']); ?>
                         <div class="product-card">
+                            <?php if (paket_terpopuler($prof['validity'])): ?><span class="plan-badge-popular">Terpopuler</span><?php endif; ?>
                             <div class="card-top">
                                 <div class="plan-icon">
                                     <i class="fa <?= $fb['icon'] ?>"></i>
@@ -1358,9 +1381,9 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                                 <p class="plan-description"><?= htmlspecialchars($fb['desc']) ?></p>
                                 
                                 <div class="plan-meta">
-                                    <span><i class="fa-regular fa-clock"></i> Aktif: <?= htmlspecialchars($prof['validity'] ?: '-') ?></span>
+                                    <span><i class="fa-regular fa-clock"></i> Aktif: <?= htmlspecialchars($prof['validity'] ? label_durasi_paket($prof['validity']) : '-') ?></span>
                                     <?php if ($prof['rate_limit'] !== 'Unlimited'): ?>
-                                        <span><i class="fa-solid fa-gauge-high"></i> Speed: <?= htmlspecialchars($prof['rate_limit']) ?></span>
+                                        <span><i class="fa-solid fa-gauge-high"></i> Kecepatan: <?= htmlspecialchars($prof['rate_limit']) ?></span>
                                     <?php endif; ?>
                                 </div>
                             </div>
@@ -1391,6 +1414,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                     <!-- Tampilan paket fallback offline (tetap memajang deskripsi produk) -->
                     <?php foreach ($fallback_profiles as $mock): ?>
                         <div class="product-card card-offline">
+                            <?php if (paket_terpopuler($mock['validity'])): ?><span class="plan-badge-popular">Terpopuler</span><?php endif; ?>
                             <div class="card-top">
                                 <span class="status-badge status-offline" style="margin-bottom: 12px;">
                                     <i class="fa fa-ban"></i> Offline
@@ -1402,8 +1426,8 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                                 <p class="plan-description"><?= htmlspecialchars($mock['desc']) ?></p>
                                 
                                 <div class="plan-meta">
-                                    <span><i class="fa-regular fa-clock"></i> Aktif: <?= htmlspecialchars($mock['validity']) ?></span>
-                                    <span><i class="fa-solid fa-gauge-high"></i> Speed: <?= htmlspecialchars($mock['rate_limit']) ?></span>
+                                    <span><i class="fa-regular fa-clock"></i> Aktif: <?= htmlspecialchars(label_durasi_paket($mock['validity'])) ?></span>
+                                    <span><i class="fa-solid fa-gauge-high"></i> Kecepatan: <?= htmlspecialchars($mock['rate_limit']) ?></span>
                                 </div>
                             </div>
                             <div>
@@ -1627,7 +1651,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             .qris-modal-card {
                 background: #ffffff;
                 position: relative;
-                border-radius: 24px;
+                border-radius: 16px;
                 padding: 20px 16px;
                 width: 100%;
                 max-width: 360px;
@@ -1676,7 +1700,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             .qris-qr-container {
                 background: #ffffff;
                 padding: 12px;
-                border-radius: 20px;
+                border-radius: 16px;
                 border: 1px solid #e2e8f0;
                 display: inline-block;
                 margin-bottom: 16px;
