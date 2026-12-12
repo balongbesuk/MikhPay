@@ -216,16 +216,16 @@ $(document).ready(function(){
 <div class="mp-card-header">
 	<h3><i class=" fa fa-money"></i> <?= $_selling_report ?> <?= ucfirst($idhr) . ucfirst(substr($idbl,0,3).' '.substr($idbl,3,5));	if ($prefix != "") {echo " prefix [" . $prefix . "]";} ?> <small id="loader" style="display: none;" ><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></small></h3>
 </div>
-<div class="mp-card-body" style="padding: 24px !important;">
+<div class="mp-card-body">
 	<div class="filter-row-flex">
 		<div class="filter-inputs-group">	   
 		  <input id="filterTable" type="text" class="filter-control-modern" style="flex: 1; min-width: 120px;" placeholder="<?= $_search ?>">
-		  <button name="help" class="btn-modern-filter-action btn-secondary" onclick="location.href='#help';" title="Help"><i class="fa fa-question"></i> <?= $_help ?></button>
+		  <button name="help" class="btn-modern-filter-action btn-secondary" onclick="location.href='#help';" title="<?= $_help ?>"><i class="fa fa-question"></i> <?= $_help ?></button>
 		  <button class="btn-modern-filter-action btn-secondary" onclick="exportTableToCSV('report-mikhmon-<?= $filedownload . $fprefix; ?>.csv')" title="Download selling report"><i class="fa fa-download"></i> CSV</button>
-		  <button class="btn-modern-filter-action btn-secondary" onclick="location.href='./?report=selling&session=<?= $session; ?>';" title="Reload all data"><i class="fa fa-search"></i> <?= $_all ?></button>
+		  <button class="btn-modern-filter-action btn-secondary" onclick="location.href='./?report=selling&session=<?= $session; ?>';" title="<?= $_reload_data ?>"><i class="fa fa-search"></i> <?= $_all ?></button>
 			<?php if(!empty($idbl)){echo '<button name="resume" id="openResume" class="btn-modern-filter-action btn-secondary" title="Resume Report"><i class="fa fa-area-chart"></i> '.$_resume.'</button>';}else{
 				echo '<a class="btn-modern-filter-action btn-secondary" href="./?report=selling&idbl='.$idbl2.'&session='.$session.'" title="Show '.ucfirst(substr($idbl2,0,3).' '.substr($idbl2,3,5)).'"><i class="fa fa-search"></i> '.ucfirst(substr($idbl2,0,3).' '.substr($idbl2,3,5)).'</a>';}?>
-		  <button name="print" class="btn-modern-filter-action btn-secondary" onclick="window.open('./report/print.php?<?= explode("?report=selling&",$url)[1] ?>','_blank');" title="Print"><i class="fa fa-print"></i> <?= $_print ?></button>
+		  <button name="print" class="btn-modern-filter-action btn-secondary" onclick="window.open('./report/print.php?<?= explode("?report=selling&",$url)[1] ?>','_blank');" title="<?= $_print ?>"><i class="fa fa-print"></i> <?= $_print ?></button>
 		  <span aria-hidden="true" style="width: 1px; align-self: stretch; background: var(--border-color); margin: 2px 6px;"></span>
 		  <button style="display: <?= $shd; ?>;" name="remdata" class="btn-modern-filter-action btn-danger" onclick="location.href='#remdata';" title="Delete Data <?= $filedownload; ?>"><i class="fa fa-trash"></i> <?= $_delete_data.' '. $filedownload; ?></button>
 		  <button id="remSelected" style="display: none;" class="btn-modern-filter-action btn-danger" onclick="MikhmonRemoveReportSelected()"><i class="fa fa-trash"></i> <span id="selected"></span> <?= $_selected ?></button>
@@ -238,7 +238,7 @@ $(document).ready(function(){
 										if ($day != "") {
 											echo "<option value='" . $day . "'>" . $day . "</option>";
 										}
-										echo "<option value=''>Day</option>";
+										echo "<option value=''>".$_day."</option>";
 
 										for ($x = 1; $x <= 31; $x++) {
 											if (strlen($x) == 1) {
@@ -251,10 +251,10 @@ $(document).ready(function(){
 										?>
     		</select>
 			
-			<select class="filter-control-modern" style="width: 120px;" title="Month" id="M">
+			<select class="filter-control-modern" style="width: 120px;" title="<?= $_month ?>" id="M">
         			<?php
 										$idbls = array(1 => "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec");
-										$idblf = array(1 => "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December");
+										$idblf = $mp_month_names;
 										$month = explode("/", $idhr)[0];
 										$month1 = substr($idbl, 0, 3);
 
@@ -273,7 +273,7 @@ $(document).ready(function(){
 										?>
     		</select>
 			
-			<select class="filter-control-modern" style="width: 90px;" title="Year" id="Y">
+			<select class="filter-control-modern" style="width: 90px;" title="<?= $_year ?>" id="Y">
         			<?php
 										$year = explode("/", $idhr)[2];
 										$year1 = substr($idbl, 3, 4);
@@ -297,7 +297,7 @@ $(document).ready(function(){
 										?>
     		</select>
             
-			<button class="btn-modern-filter-action btn-accent" onclick="filterR(); loader();" title="Filter"><i class="fa fa-search"></i> Filter</button>
+			<button class="btn-modern-filter-action btn-accent" onclick="filterR(); loader();" title="<?= $_filter ?>"><i class="fa fa-search"></i> <?= $_filter ?></button>
 			
 			<script type="text/javascript">
 				function filterR(){
@@ -405,6 +405,7 @@ $(document).ready(function(){
 					
 			}
 
+			if ($TotalReg == 0) { echo '<tr><td colspan="7" class="mp-empty mp-empty-sm"><i class="fa fa-money"></i><strong>'.$_empty_title.'</strong><span>'.$_empty_search_desc.'</span></td></tr>'; }
 			?>
 			</tbody>
 			</table>
@@ -417,14 +418,14 @@ $(document).ready(function(){
 <div class="modal-window" id="remdata" aria-hidden="true">
   <div>
   	<header><h1><?= $_confirm ?></h1></header>
-  	<a style="font-weight:bold;" href="#" title="Close" class="modal-close">X</a>
+  	<a style="font-weight:bold;" href="#" title="<?= $_close ?>" class="modal-close" aria-label="<?= $_close ?>">X</a>
 	<p>
 			<?= $_delete_report ?>
 	</p>
 	<form autocomplete="off" method="post" action="">
 	<center>
-	<button type="submit" name="remdata" title="Ya" class="btn bg-primary">Ya</button>&nbsp;
-	<a class="btn bg-secondary" href="#" title="Close" class="modal-close">Tidak</a>
+	<button type="submit" name="remdata" title="<?= $_yes ?>" class="btn mp-btn-danger"><?= $_yes ?></button>&nbsp;
+	<a class="btn mp-btn-secondary" href="#" title="<?= $_no ?>"><?= $_no ?></a>
 	</center>
 	</form>
   </div>
@@ -432,7 +433,7 @@ $(document).ready(function(){
 <div class="modal-window" id="help" aria-hidden="true">
   <div>
   	<header><h1><?= $_help ?></h1></header>
-  	<a style="font-weight:bold;" href="#" title="Close" class="modal-close">X</a>
+  	<a style="font-weight:bold;" href="#" title="<?= $_close ?>" class="modal-close" aria-label="<?= $_close ?>">X</a>
 	<p>
 			<?= $_help_report ?>
 	</p>

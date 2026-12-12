@@ -395,27 +395,27 @@ if (!isset($_SESSION["mikhmon"])) {
 }
 
 .btn-modern-action.btn-close {
-    background: rgba(239, 68, 68, 0.08) !important;
-    color: #ef4444 !important;
-    border-color: rgba(239, 68, 68, 0.15) !important;
+    background: var(--bg-card) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-color) !important;
 }
 .btn-modern-action.btn-close:hover {
-    background: #ef4444 !important;
-    color: #ffffff !important;
+    background: var(--hover-bg) !important;
+    color: var(--text-main) !important;
 }
 
 .btn-modern-action.btn-list {
-    background: rgba(236, 72, 153, 0.08) !important;
-    color: #ec4899 !important;
-    border-color: rgba(236, 72, 153, 0.15) !important;
+    background: var(--bg-card) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-color) !important;
 }
 .btn-modern-action.btn-list:hover {
-    background: #ec4899 !important;
-    color: #ffffff !important;
+    background: var(--hover-bg) !important;
+    color: var(--text-main) !important;
 }
 
 .btn-modern-action.btn-submit {
-    background: var(--primary) !important;
+    background: #17966D !important;
     color: #ffffff !important;
     box-shadow: 0 4px 12px rgba(0, 139, 201, 0.2) !important;
 }
@@ -425,29 +425,32 @@ if (!isset($_SESSION["mikhmon"])) {
 }
 
 .btn-modern-action.btn-print {
-    background: #1e293b !important;
-    color: #ffffff !important;
+    background: var(--bg-card) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-color) !important;
 }
 .btn-modern-action.btn-print:hover {
-    background: #0f172a !important;
+    background: var(--hover-bg) !important;
     transform: translateY(-1px);
 }
 
 .btn-modern-action.btn-qr {
-    background: #ef4444 !important;
-    color: #ffffff !important;
+    background: var(--bg-card) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-main) !important;
 }
 .btn-modern-action.btn-qr:hover {
-    background: #dc2626 !important;
+    background: var(--hover-bg) !important;
     transform: translateY(-1px);
 }
 
 .btn-modern-action.btn-small {
-    background: #0284c7 !important;
-    color: #ffffff !important;
+    background: var(--bg-card) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-color) !important;
 }
 .btn-modern-action.btn-small:hover {
-    background: #0369a1 !important;
+    background: var(--hover-bg) !important;
     transform: translateY(-1px);
 }
 
@@ -513,7 +516,7 @@ if (!isset($_SESSION["mikhmon"])) {
       <div class="card-header">
         <h3><i class="fa fa-user-plus"></i> <?= $_generate_user ?> <small id="loader" style="display: none;" ><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></small></h3> 
       </div>
-      <div class="card-body" style="padding: 28px !important;">
+      <div class="card-body">
         <form autocomplete="off" method="post" action="">
           
           <div class="gen-actions-wrapper" style="margin-bottom: 24px; display: flex; gap: 8px; flex-wrap: wrap;">
@@ -533,16 +536,16 @@ if (!isset($_SESSION["mikhmon"])) {
             <a class="btn-modern-action btn-small" title="Print Small" href="./voucher/print.php?id=<?= $urlprint; ?>&small=yes&session=<?= $session; ?>" target="_blank"> <i class="fa fa-print"></i> <?= $_print_small ?></a>
           </div>
 
-          <div class="form-section-title">Detail Pembuatan</div>
+          <div class="form-section-title"><?= $_generation_details ?></div>
           
           <div class="form-row-grid">
             <div class="form-field-group">
               <label for="qty"><?= $_qty ?></label>
-              <input class="form-control" id="qty" type="number" name="qty" min="1" max="500" value="1" required="1" placeholder="Jumlah voucher">
+              <input class="form-control" id="qty" type="number" name="qty" min="1" max="500" value="1" required="1" placeholder="<?= $_voucher_qty ?>">
             </div>
             
             <div class="form-field-group">
-              <label for="server">Hotspot Server</label>
+              <label for="server"><?= $_hotspot_server ?></label>
               <select class="form-control" id="server" name="server" required="1">
                 <option>all</option>
                 <?php $TotalReg = count($srvlist);
@@ -654,7 +657,7 @@ if (!isset($_SESSION["mikhmon"])) {
       <div class="card-header">
         <h3><i class="fa fa-ticket"></i> <?= $_last_generate ?></h3>
       </div>
-      <div class="card-body" style="padding: 24px !important;">
+      <div class="card-body">
         <table class="last-gen-table">
           <tr>
             <td><?= $_generate_code ?></td><td><?= $ucode ?></td>

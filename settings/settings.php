@@ -151,7 +151,7 @@ if (!isset($_SESSION["mikhmon"])) {
   			<div class="mp-card-header" style="padding: 16px 24px !important;">
   				<h3 class="card-title" style="margin: 0;"><i class="fa fa-gear"></i> <?= $_session_settings ?> &nbsp; | &nbsp;&nbsp;<i onclick="location.reload();" class="fa fa-refresh pointer " title="Reload data"></i></h3>
   			</div>
-        <div class="mp-card-body" style="padding: 24px !important;">
+        <div class="mp-card-body">
     	   <div class="settings-row-flex">
 			     <div class="settings-col-flex">
               
@@ -163,7 +163,7 @@ if (!isset($_SESSION["mikhmon"])) {
                 <div class="card-body" style="padding: 20px !important;">
                   <div class="form-field-group" style="margin-bottom: 0 !important;">
                     <label for="sessname"><?= $_session_name ?></label>
-                    <input class="form-control" id="sessname" type="text" name="sessname" placeholder="Masukkan nama sesi" value="<?php if (explode("-",$session)[0] == "new") { echo ""; } else { echo $s_session; } ?>" required="1"/>
+                    <input class="form-control" id="sessname" type="text" name="sessname" placeholder="<?= $_enter_session_name ?>" value="<?php if (explode("-",$session)[0] == "new") { echo ""; } else { echo $s_session; } ?>" required="1"/>
                   </div>
                 </div>
               </div>
@@ -177,7 +177,7 @@ if (!isset($_SESSION["mikhmon"])) {
                    
                    <div class="form-field-group">
                      <label for="ipmik">IP MikroTik / IP Cloud</label>
-                     <input class="form-control" id="ipmik" type="text" name="ipmik" placeholder="Contoh: 192.168.1.1 atau cloud.mikrotik.com" value="<?= $s_iphost; ?>" required="1"/>
+                     <input class="form-control" id="ipmik" type="text" name="ipmik" placeholder="<?= $_example ?>: 192.168.1.1 / cloud.mikrotik.com" value="<?= $s_iphost; ?>" required="1"/>
                    </div>
                    
                    <div class="form-field-group">
@@ -196,10 +196,10 @@ if (!isset($_SESSION["mikhmon"])) {
                    </div>
 
                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; flex-wrap: wrap;">
-                     <button type="submit" name="save" class="btn-modern-action btn-save"><i class="fa fa-save"></i> Save</button>
+                     <button type="submit" name="save" class="btn-modern-action btn-save"><i class="fa fa-save"></i> <?= $_save ?></button>
                      <span class="connect pointer btn-modern-action btn-connect" id="<?= $s_session; ?>&c=settings"><i class="fa fa-link"></i> Connect</span>
                      <span class="pointer btn-modern-action btn-ping" id="ping_test"><i class="fa fa-bolt"></i> Ping</span>
-                     <div class="btn-modern-action btn-reload pointer" onclick="location.reload();" title="Reload Data"><i class="fa fa-refresh"></i></div>
+                     <div class="btn-modern-action btn-reload pointer" onclick="location.reload();" title="<?= $_reload_data ?>"><i class="fa fa-refresh"></i></div>
                    </div>
                  
 			     </div>
@@ -219,12 +219,12 @@ if (!isset($_SESSION["mikhmon"])) {
               
               <div class="form-field-group">
                 <label for="hotspotname"><?= $_hotspot_name ?></label>
-                <input class="form-control" type="text" name="hotspotname" placeholder="Nama Hotspot Anda" value="<?= $s_hotspotname; ?>" required="1" id="hotspotname"/>
+                <input class="form-control" type="text" name="hotspotname" placeholder="<?= $_hotspot_name ?>" value="<?= $s_hotspotname; ?>" required="1" id="hotspotname"/>
               </div>
 
               <div class="form-field-group">
                 <label for="dnsname"><?= $_dns_name ?></label>
-                <input class="form-control" type="text" name="dnsname" placeholder="Contoh: mywifi.id" value="<?= $s_dnsname; ?>" required="1" id="dnsname"/>
+                <input class="form-control" type="text" name="dnsname" placeholder="<?= $_example ?>: mywifi.id" value="<?= $s_dnsname; ?>" required="1" id="dnsname"/>
               </div>
 
               <div class="form-field-group">

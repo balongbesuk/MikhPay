@@ -61,7 +61,7 @@ if (!isset($_SESSION["mikhmon"])) {
                     }
                     ?>
                   </select>
-                  <div class="traffic-hint"><?= ($langid == 'id') ? 'Pilih antarmuka untuk mulai memantau trafik. Pilihan tersimpan otomatis di browser ini.' : 'Select an interface to start monitoring traffic. Your choice is saved automatically in this browser.' ?></div>
+                  <div class="traffic-hint"><?= $_traffic_hint ?></div>
                   <script>
                   // Bila belum ada antarmuka tersimpan, pilih yang pertama agar grafik langsung tampil
                   // (jalur yang sama seperti admin memilih manual: simpan lalu muat ulang).
@@ -146,7 +146,7 @@ if (!isset($_SESSION["mikhmon"])) {
                             useUTC: false
                           },
                           chart: {
-                            height: 500,
+                            height: (window.innerWidth <= 768 ? 300 : 500),
  
                           },
                         });
@@ -199,28 +199,28 @@ if (!isset($_SESSION["mikhmon"])) {
                         },
                         
                         series: [{
-                          name: 'Tx',
+                          name: '<?= $_upload ?>',
                           data: [],
-                          color: '#4f46e5',
+                          color: '#f59e0b',
                           fillColor: {
                             linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
                             stops: [
-                              [0, 'rgba(79, 70, 229, 0.3)'],
-                              [1, 'rgba(79, 70, 229, 0)']
+                              [0, 'rgba(245, 158, 11, 0.3)'],
+                              [1, 'rgba(245, 158, 11, 0)']
                             ]
                           },
                           marker: {
                             symbol: 'circle'
                           }
                         }, {
-                          name: 'Rx',
+                          name: '<?= $_download ?>',
                           data: [],
-                          color: '#10b981',
+                          color: '#17966D',
                           fillColor: {
                             linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
                             stops: [
-                              [0, 'rgba(16, 185, 129, 0.3)'],
-                              [1, 'rgba(16, 185, 129, 0)']
+                              [0, 'rgba(23, 150, 109, 0.3)'],
+                              [1, 'rgba(23, 150, 109, 0)']
                             ]
                           },
                           marker: {

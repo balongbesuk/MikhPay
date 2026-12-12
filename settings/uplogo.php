@@ -88,7 +88,7 @@ if (!isset($_SESSION["mikhmon"])) {
     <div class="mp-card-header">
         <h3 class="card-title"><i class="fa fa-upload"></i> <?= $_upload_logo ?></h3>
     </div>
-    <div class="mp-card-body" style="padding: 24px !important;">
+    <div class="mp-card-body">
     <?= $galat; ?>
     
       <form action="" method="post" enctype="multipart/form-data">
@@ -123,6 +123,7 @@ if (!isset($_SESSION["mikhmon"])) {
       </thead>
       <tbody>
         <?php
+        $mpLogoShown = 0;
         $dir = "./img";
         if (is_dir($dir)) {
           if ($dh = opendir($dir)) {
@@ -133,7 +134,7 @@ if (!isset($_SESSION["mikhmon"])) {
                   substr($file, -4) == ".php" ||
                   substr($file, -4) == ".jpg" ||
                   substr($file, -4) == ".bak") {
-                } else { ?>
+                } else { $mpLogoShown++; ?>
               
               <tr>
                 <td>
@@ -156,6 +157,7 @@ if (!isset($_SESSION["mikhmon"])) {
     closedir($dh);
   }
 }
+if ($mpLogoShown == 0) { echo '<tr><td colspan="2" class="mp-empty mp-empty-sm"><i class="fa fa-image"></i><strong>'.$_no_logo_title.'</strong><span>'.$_no_logo_desc.'</span></td></tr>'; }
 ?>
       </tbody>
     </table>

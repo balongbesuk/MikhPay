@@ -33,12 +33,12 @@ if (!isset($_SESSION["mikhmon"])) {
 <div class="col-12">
 <div class="mp-card">
 <div class="mp-card-header">
-    <h3><i class=" fa fa-align-justify"></i> <?= $_hotspot_log ?> &nbsp; | &nbsp;&nbsp;<i onclick="location.reload();" class="fa fa-refresh pointer " title="Reload data"></i></h3>
+    <h3><i class=" fa fa-align-justify"></i> <?= $_hotspot_log ?> &nbsp; | &nbsp;&nbsp;<i onclick="location.reload();" class="fa fa-refresh pointer " title="<?= $_reload_data ?>"></i></h3>
 </div>
 <div class="mp-card-body">
 
 <div style="max-width: 350px;">
-    <input id="filterTable" type="text" class="form-control" placeholder="Search.."> 
+    <input id="filterTable" type="text" class="form-control" placeholder="<?= $_search ?>"> 
 </div>
 <div style="padding: 5px;" class="mp-table-wrap">
 <table class="mp-table" id="dataTable">
@@ -51,11 +51,14 @@ if (!isset($_SESSION["mikhmon"])) {
     </thead>
 	<tbody>
 <?php
+$mpLogShown = 0;
 for ($i = 0; $i < $TotalReg; $i++) {
+	if (substr($log[$i]['message'], 0, 2) != "->") { continue; }
+	$mpLogShown++;
 	$mess = explode(":", $log[$i]['message']);
 	$time = $log[$i]['time'];
 	echo "<tr>";
-	if (substr($log[$i]['message'], 0, 2) == "->") {
+	if (true) {
 		echo "<td>" . $time . "</td>";
 	//echo substr($mess[1], 0,2);
 		echo "<td>";
@@ -76,6 +79,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 	}
 	echo "</tr>";
 }
+if ($mpLogShown == 0) { echo '<tr><td colspan="3" class="mp-empty mp-empty-sm"><i class="fa fa-align-justify"></i><strong>'.$_empty_title.'</strong><span>'.$_empty_desc.'</span></td></tr>'; }
 ?>
 	</tbody>
 </table>

@@ -95,18 +95,18 @@ if (!isset($_SESSION["mikhmon"])) {
         
         <div class="gen-actions-wrapper" style="display: flex; gap: 8px; flex-wrap: wrap;">
           <a href="./?hotspot-user=add&session=<?= $session; ?>" class="btn-modern-filter-action btn-accent"><i class="fa fa-user-plus"></i> <?= $_add ?></a>
-          <a href="./?hotspot-user=generate&session=<?= $session; ?>" class="btn-modern-filter-action btn-accent"><i class="fa fa-users"></i> <?= $_generate ?></a>
+          <a href="./?hotspot-user=generate&session=<?= $session; ?>" class="btn-modern-filter-action btn-secondary"><i class="fa fa-users"></i> <?= $_generate ?></a>
           <a href="<?= str_replace("=users", "=export-users", $url); ?>&export=script" class="btn-modern-filter-action btn-secondary" title="Script"><i class="fa fa-download"></i> Script</a>
           <a href="<?= str_replace("=users", "=export-users", $url); ?>&export=csv" class="btn-modern-filter-action btn-secondary" title="CSV"><i class="fa fa-download"></i> CSV</a>
         </div>
     </div>
 </div>
-<div class="mp-card-body" style="padding: 24px !important;">
+<div class="mp-card-body">
   <div class="filter-row-flex">
     <div class="filter-inputs-group">
       <input id="filterTable" type="text" class="filter-control-modern" placeholder="<?= $_search ?>">
       
-      <select class="filter-control-modern" onchange="location = this.value; loader()" title="Filter by Profile">
+      <select class="filter-control-modern" onchange="location = this.value; loader()" title="<?= $_filter ?>: <?= $_profile ?>">
         <option><?= $_profile ?> </option>
         <option value="./?hotspot=users&profile=all&session=<?= $session; ?>"><?= $_show_all ?></option>
         <?php
@@ -163,7 +163,7 @@ if (!isset($_SESSION["mikhmon"])) {
       <?php if ($comm != "") { ?>
         <button class="btn-modern-filter-action btn-danger" onclick="mpConfirm('Hapus Pengguna', 'Hapus semua pengguna dengan komentar (<?= addslashes($comm); ?>)? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./?remove-hotspot-user-by-comment=<?= urlencode($comm); ?>&session=<?= $session; ?>');loader();}); return false;" title="Remove user by comment <?= htmlspecialchars($comm, ENT_QUOTES); ?>"><i class="fa fa-trash"></i> <?= $_by_comment ?></button>
       <?php } else if ($exp == "1") { ?>
-        <button class="btn-modern-filter-action btn-danger" onclick="mpConfirm('Hapus Pengguna Kedaluwarsa', 'Hapus semua pengguna yang sudah kedaluwarsa? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./?remove-hotspot-user-expired=1&session=<?= $session; ?>');loader();}); return false;" title="Remove user expired"><i class="fa fa-trash"></i> Expired Users</button>
+        <button class="btn-modern-filter-action btn-danger" onclick="mpConfirm('Hapus Pengguna Kedaluwarsa', 'Hapus semua pengguna yang sudah kedaluwarsa? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./?remove-hotspot-user-expired=1&session=<?= $session; ?>');loader();}); return false;" title="Remove user expired"><i class="fa fa-trash"></i> <?= $_expired_users ?></button>
       <?php } ?>
 
       <script>
@@ -182,9 +182,9 @@ if (!isset($_SESSION["mikhmon"])) {
           }
         }
       </script>
-      <button class="btn-modern-filter-action btn-accent" title='Print' onclick="printV('qr','no');"><i class="fa fa-print"></i> <?= $_print_default ?></button>
-      <button class="btn-modern-filter-action btn-accent" title='Print QR' onclick="printV('qr','yes');"><i class="fa fa-print"></i> <?= $_print_qr ?></button>
-      <button class="btn-modern-filter-action btn-accent" title='Print Small' onclick="printV('small','yes');"><i class="fa fa-print"></i> <?= $_print_small ?></button>
+      <button class="btn-modern-filter-action btn-secondary" title='Print' onclick="printV('qr','no');"><i class="fa fa-print"></i> <?= $_print_default ?></button>
+      <button class="btn-modern-filter-action btn-secondary" title='Print QR' onclick="printV('qr','yes');"><i class="fa fa-print"></i> <?= $_print_qr ?></button>
+      <button class="btn-modern-filter-action btn-secondary" title='Print Small' onclick="printV('small','yes');"><i class="fa fa-print"></i> <?= $_print_small ?></button>
     </div>
   </div>
 <div class="mp-table-wrap">
@@ -192,14 +192,14 @@ if (!isset($_SESSION["mikhmon"])) {
   <thead>
   <tr>
     <th style="min-width:50px;" class="align-middle text-center" id="cuser"><?= $counttuser; ?></th>
-    <th style="min-width:50px;" class="pointer" title="Click to sort"><i class="fa fa-sort"></i> Server</th>
+    <th style="min-width:50px;" class="pointer" title="Click to sort"><i class="fa fa-sort"></i> <?= $_hotspot_server ?></th>
     <th class="pointer" title="Click to sort"><i class="fa fa-sort"></i> <?= $_name ?></th>
-    <th>Print</th>
+    <th><?= $_print ?></th>
     <th class="pointer" title="Click to sort"><i class="fa fa-sort"></i> <?= $_profile ?></th>
-	  <th class="pointer" title="Click to sort"><i class="fa fa-sort"></i> Mac Address</th>
+	  <th class="pointer" title="Click to sort"><i class="fa fa-sort"></i> <?= $_mac_address ?></th>
     <th class="text-right align-middle pointer" title="Click to sort"><i class="fa fa-sort"></i> <?= $_uptime_user ?></th>
-    <th class="text-right align-middle pointer" title="Click to sort"><i class="fa fa-sort"></i> Bytes In</th>
-    <th class="text-right align-middle pointer" title="Click to sort"><i class="fa fa-sort"></i> Bytes Out</th>
+    <th class="text-right align-middle pointer" title="Click to sort"><i class="fa fa-sort"></i> <?= $_bytes_in ?></th>
+    <th class="text-right align-middle pointer" title="Click to sort"><i class="fa fa-sort"></i> <?= $_bytes_out ?></th>
     <th class="pointer" title="Click to sort"><i class="fa fa-sort"></i> <?= $_comment ?></th>
     </tr>
   </thead>
@@ -285,11 +285,14 @@ for ($i = $users_offset; $i < $users_end; $i++) {
 }
 ?>
   </tr>
+<?php if (empty($users_page_rows) && $TotalReg == 0): ?>
+  <tr><td colspan="10" class="mp-empty mp-empty-sm"><i class="fa fa-users"></i><strong><?= $_empty_title ?></strong><span><?= $_empty_search_desc ?></span></td></tr>
+<?php endif; ?>
   </tbody>
 </table>
 <?php if ($users_total_pages > 1): ?>
 <div class="users-pagination" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-top:16px;">
-  <span style="font-size:13px; color:var(--text-muted);">Menampilkan <?= ($users_offset + 1) ?>&ndash;<?= $users_end ?> dari <?= $TotalReg ?> user</span>
+  <span style="font-size:13px; color:var(--text-muted);"><?= sprintf($_showing_users, $users_offset + 1, $users_end, $TotalReg) ?></span>
   <span style="display:flex; gap:6px; align-items:center;">
     <?php
     $users_qs = $_GET;
@@ -297,11 +300,11 @@ for ($i = $users_offset; $i < $users_end; $i++) {
     $users_page_base = './?' . http_build_query($users_qs) . '&page=';
     ?>
     <?php if ($users_page > 1): ?>
-      <a href="<?= htmlspecialchars($users_page_base . ($users_page - 1)) ?>" class="btn-modern-filter-action btn-secondary">&laquo; Sebelumnya</a>
+      <a href="<?= htmlspecialchars($users_page_base . ($users_page - 1)) ?>" class="btn-modern-filter-action btn-secondary">&laquo; <?= $_previous ?></a>
     <?php endif; ?>
-    <span style="font-size:13px; font-weight:700;">Halaman <?= $users_page ?> / <?= $users_total_pages ?></span>
+    <span style="font-size:13px; font-weight:700;"><?= $_page ?> <?= $users_page ?> / <?= $users_total_pages ?></span>
     <?php if ($users_page < $users_total_pages): ?>
-      <a href="<?= htmlspecialchars($users_page_base . ($users_page + 1)) ?>" class="btn-modern-filter-action btn-secondary">Berikutnya &raquo;</a>
+      <a href="<?= htmlspecialchars($users_page_base . ($users_page + 1)) ?>" class="btn-modern-filter-action btn-secondary"><?= $_next ?> &raquo;</a>
     <?php endif; ?>
   </span>
 </div>

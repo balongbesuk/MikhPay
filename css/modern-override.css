@@ -6098,3 +6098,279 @@ a.mp-kpi:hover { border-color: var(--border-hover) !important; }
     /* Halaman di belakang sheet tidak ikut scroll. */
     body.mp-nav-open { overflow: hidden !important; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   v3.2.41 — Pembenahan mobile + konsistensi UI/UX seluruh admin.
+   Bahasa desain patokan dashboard: kartu putih radius 16, aksen
+   hijau #17966D, tombol primer hijau / sekunder netral / merah
+   hanya destruktif. Blok ini menimpa aturan lama di atasnya;
+   kontrak JS/route/field tidak berubah.
+   Sebab logo appbar terpotong: kolom flex ber-min-width besar
+   (400/500/320px) tanpa override HP membuat halaman lebih lebar
+   dari viewport, lalu appbar sticky ikut ter-pan horizontal.
+   ═══════════════════════════════════════════════════════════════ */
+html, body { overflow-x: clip !important; max-width: 100%; }
+img, video, canvas, svg { max-width: 100%; }
+.mp-card { border-radius: 16px !important; }
+.card { border-radius: 16px !important; }
+
+/* Sistem tombol satu bahasa */
+.mp-btn-secondary, .btn.mp-btn-secondary {
+    background: var(--bg-card) !important; border: 1px solid var(--border-color) !important;
+    color: var(--text-main) !important; display: inline-flex !important; align-items: center !important;
+    justify-content: center !important; gap: 8px !important; min-height: 40px !important;
+    padding: 8px 16px !important; border-radius: 11px !important; font-size: 13px !important;
+    font-weight: 700 !important; text-decoration: none !important; cursor: pointer !important;
+    box-sizing: border-box !important;
+}
+.mp-btn-danger, .btn.mp-btn-danger {
+    background: #d34053 !important; border: 1px solid #d34053 !important; color: #ffffff !important;
+    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    gap: 8px !important; min-height: 40px !important; padding: 8px 16px !important;
+    border-radius: 11px !important; font-size: 13px !important; font-weight: 700 !important;
+    text-decoration: none !important; cursor: pointer !important; box-sizing: border-box !important;
+}
+.mp-btn-danger-ghost {
+    background: transparent !important; border: 1px solid rgba(211, 64, 83, 0.45) !important;
+    color: #d34053 !important;
+}
+.btn-accent, .btn-modern-filter-action.btn-accent {
+    background: #17966D !important; border-color: #17966D !important; color: #ffffff !important;
+}
+.btn-accent:hover, .btn-modern-filter-action.btn-accent:hover { background: #117052 !important; }
+
+/* Tabel: pola bersama memanjang + scroll horizontal di wrap,
+   kolom pertama TIDAK sticky (netralkan display:block lama). */
+.mp-table-wrap { overflow-x: auto !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; max-width: 100% !important; }
+.mp-table-wrap .mp-table, .mp-table {
+    display: table !important; width: 100% !important; min-width: max-content !important;
+    overflow-x: visible !important; white-space: nowrap !important;
+}
+.mp-table thead th:first-child, .mp-table tbody td:first-child {
+    position: static !important; box-shadow: none !important;
+}
+.mp-table td.mp-empty, .mp-table td .mp-empty { white-space: normal !important; text-align: center !important; }
+
+/* Modal di atas nav bawah (z 240) + sheet (300) */
+.modal-window { z-index: 320 !important; }
+.modal-window > div { border-radius: 16px !important; max-width: calc(100vw - 32px) !important; box-sizing: border-box !important; }
+.modal-window .modal-close {
+    background: var(--bg-card) !important; color: var(--text-main) !important;
+    border: 1px solid var(--border-color) !important; min-width: 44px !important; min-height: 44px !important;
+    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+}
+.modal-window .btn { min-height: 44px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; padding: 8px 18px !important; border-radius: 11px !important; font-weight: 700 !important; }
+
+/* Generate User: satu primer hijau, sisanya sekunder netral
+   (netralkan blok warna inline pink/navy/merah/biru). */
+.gen-actions-wrapper .btn-modern-action {
+    min-height: 44px !important; height: auto !important; border-radius: 11px !important;
+    background: var(--bg-card) !important; border: 1px solid var(--border-color) !important;
+    color: var(--text-main) !important; box-shadow: none !important; box-sizing: border-box !important;
+}
+.gen-actions-wrapper .btn-modern-action:hover { background: var(--hover-bg) !important; color: var(--text-main) !important; transform: none !important; }
+.gen-actions-wrapper .btn-modern-action.btn-submit {
+    background: #17966D !important; border-color: #17966D !important; color: #ffffff !important;
+}
+.gen-actions-wrapper .btn-modern-action.btn-submit:hover { background: #117052 !important; color: #ffffff !important; }
+
+/* Edit User: Save primer, Remove danger, sisanya sekunder */
+.mp-user-edit .btn { min-height: 40px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 7px !important; border-radius: 11px !important; font-weight: 700 !important; box-sizing: border-box !important; }
+.mp-user-edit .btn.bg-primary { background: #17966D !important; border: 1px solid #17966D !important; color: #ffffff !important; }
+.mp-user-edit .btn.bg-danger { background: #d34053 !important; border: 1px solid #d34053 !important; color: #ffffff !important; }
+.mp-user-edit .btn.bg-warning, .mp-user-edit .btn.bg-secondary, .mp-user-edit .btn.bg-info,
+.mp-user-edit .btn.bg-green, .mp-user-edit .btn.bg-blue {
+    background: var(--bg-card) !important; border: 1px solid var(--border-color) !important; color: var(--text-main) !important;
+}
+
+/* Vouchers by Profile: Open netral, Generate hijau, tinggi 44 */
+.voucher-actions .action-btn {
+    min-height: 44px !important; display: inline-flex !important; align-items: center !important;
+    justify-content: center !important; gap: 7px !important; border-radius: 11px !important;
+    font-weight: 700 !important; box-sizing: border-box !important; padding: 8px 14px !important;
+}
+.voucher-actions .action-btn.btn-open {
+    background: var(--bg-card) !important; border: 1px solid var(--border-color) !important; color: var(--text-main) !important;
+}
+.voucher-actions .action-btn.btn-generate {
+    background: #17966D !important; border: 1px solid #17966D !important; color: #ffffff !important;
+}
+
+/* Quick Print: kartu putih seragam aksen hijau (tanpa warna acak) */
+.mp-quick-card, .quick.mp-quick-card {
+    background: var(--bg-card) !important; color: var(--text-main) !important;
+    border: 1px solid var(--border-color) !important; border-radius: 16px !important;
+    box-shadow: var(--shadow-card) !important; min-height: 44px !important;
+}
+.mp-quick-card .box-group-icon { color: #17966D !important; background: rgba(23, 150, 109, 0.10) !important; border-radius: 11px !important; }
+.mp-quick-card h3, .mp-quick-card span { color: var(--text-main) !important; }
+
+/* Billing: tab scroll-x satu baris + fade, hero ringkas radius 16 */
+.mp-billing .tab-headers {
+    flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important; scrollbar-width: none !important;
+    mask-image: linear-gradient(90deg, #000 92%, transparent 100%) !important;
+    -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent 100%) !important;
+}
+.mp-billing .tab-headers::-webkit-scrollbar { display: none !important; }
+.mp-billing .tab-header-btn { min-height: 44px !important; flex: 0 0 auto !important; border-radius: 11px !important; }
+.mp-billing .tab-header-btn.active { background: rgba(23, 150, 109, 0.12) !important; color: #117052 !important; }
+.mp-billing .dash-welcome { padding: 18px 20px !important; border-radius: 16px !important; margin-bottom: 16px !important; }
+.mp-billing .dash-welcome::before, .mp-billing .dash-welcome::after { display: none !important; }
+.mp-billing .dash-welcome h2 { font-size: 20px !important; margin: 6px 0 10px 0 !important; }
+.mp-billing .dash-welcome-time { display: none !important; }
+.mp-billing .welcome-badge { padding: 7px 12px !important; border-radius: 999px !important; font-size: 12px !important; }
+.mp-billing .btn.bg-red.mp-retry-btn { background: #17966D !important; border: 1px solid #17966D !important; color: #ffffff !important; min-height: 40px !important; border-radius: 11px !important; font-weight: 700 !important; }
+
+/* Editor: Save satu-satunya primer, Logo/QR sekunder */
+.mp-vouchereditor .btn-editor-action { min-height: 44px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 7px !important; border-radius: 11px !important; font-weight: 700 !important; box-sizing: border-box !important; }
+.mp-vouchereditor .btn-editor-action.bg-primary { background: #17966D !important; border: 1px solid #17966D !important; color: #ffffff !important; }
+.mp-vouchereditor .btn-editor-action.bg-success { background: var(--bg-card) !important; border: 1px solid var(--border-color) !important; color: var(--text-main) !important; }
+
+/* Empty state di dalam sel tabel */
+td.mp-empty { padding: 28px 16px !important; }
+.mp-empty { white-space: normal !important; }
+
+@media (max-width: 768px) {
+    /* Overflow: kolom flex besar jadi selebar layar */
+    .gen-col-left, .gen-col-right, .editor-col-left, .editor-col-right,
+    .settings-col-flex, .about-col-flex {
+        flex: 1 1 100% !important; min-width: 0 !important; max-width: 100% !important;
+        width: 100% !important; box-sizing: border-box !important;
+    }
+    .gen-row-flex, .editor-row-flex, .settings-row-flex, .about-row-flex {
+        flex-wrap: wrap !important; max-width: 100% !important; box-sizing: border-box !important;
+    }
+    .router-grid-container, .voucher-grid-container {
+        display: grid !important; grid-template-columns: 1fr !important; max-width: 100% !important;
+    }
+    .row, .col-12, .col-4, .col-8, .col-3, .col-6 { max-width: 100% !important; box-sizing: border-box !important; min-width: 0 !important; }
+
+    /* Appbar HP terkunci viewport, brand ellipsis, tombol 44 */
+    #navbar.mp-appbar {
+        left: 0 !important; right: 0 !important; width: 100% !important; max-width: 100vw !important;
+        box-sizing: border-box !important;
+    }
+    .mp-appbar-brand { min-width: 0 !important; flex: 1 1 auto !important; overflow: hidden !important; }
+    .mp-appbar-text { min-width: 0 !important; }
+    .mp-appbar-text strong, .mp-appbar-text small {
+        white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    }
+    #navbar .mp-appbar-btn, .mp-appbar-avatar {
+        width: 44px !important; height: 44px !important; min-height: 44px !important; flex-shrink: 0 !important;
+    }
+    #main { padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important; max-width: 100vw !important; overflow-x: clip !important; }
+
+    /* Bottom sheet: grab/tutup 44, item anak 44 */
+    .mp-sheet-grab { min-height: 44px !important; }
+    #sidenav .mp-sheet-close { width: 44px !important; height: 44px !important; min-height: 44px !important; }
+    #sidenav .dropdown-container a { min-height: 44px !important; display: flex !important; align-items: center !important; }
+    #sidenav .mp-sidebar-nav a, #sidenav .mp-sidebar-nav .dropdown-btn,
+    #sidenav .mp-sidebar-bottom > a { min-height: 44px !important; }
+
+    /* Form: cegah auto-zoom iOS, kontrol 44, padding kartu 16 */
+    input, select, textarea, .form-control, .filter-control-modern, .login-input {
+        font-size: 16px !important;
+    }
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    select, .form-control, .filter-control-modern {
+        min-height: 44px !important; box-sizing: border-box !important; max-width: 100% !important;
+    }
+    .card-body, .mp-card-body { padding: 16px !important; }
+    .card-header, .mp-card-header { padding: 14px 16px !important; }
+    .btn, .btn-modern-action, .btn-modern-filter-action, .action-btn { min-height: 44px !important; }
+
+    /* Toolbar Selling/User Log/Users: grid ringkas, bukan tumpukan
+       raksasa aturan generik lama. Search penuh, sekunder 3 kolom,
+       destruktif baris sendiri ghost merah. */
+    .mp-selling .filter-row-flex, .mp-userlog .filter-row-flex, .mp-users .filter-row-flex {
+        display: grid !important; grid-template-columns: 1fr !important; gap: 10px !important;
+        flex-direction: initial !important; align-items: stretch !important; width: 100% !important;
+    }
+    .mp-selling .filter-inputs-group, .mp-userlog .filter-inputs-group {
+        display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important;
+        flex-direction: initial !important; width: 100% !important; min-width: 0 !important;
+    }
+    .mp-users .filter-inputs-group {
+        display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important;
+        flex-direction: initial !important; width: 100% !important; min-width: 0 !important;
+    }
+    .mp-selling .filter-inputs-group > input, .mp-userlog .filter-inputs-group > input,
+    .mp-users .filter-inputs-group > input { grid-column: 1 / -1 !important; width: 100% !important; }
+    .mp-selling .filter-inputs-group > span[aria-hidden="true"],
+    .mp-userlog .filter-inputs-group > span[aria-hidden="true"] { display: none !important; }
+    .mp-selling .filter-inputs-group .btn-modern-filter-action,
+    .mp-userlog .filter-inputs-group .btn-modern-filter-action,
+    .mp-users .filter-actions-group .btn-modern-filter-action {
+        min-height: 44px !important; width: 100% !important; justify-content: center !important;
+        padding: 8px 6px !important; font-size: 12.5px !important; box-sizing: border-box !important;
+    }
+    .mp-selling .filter-inputs-group .btn-danger,
+    .mp-userlog .filter-inputs-group .btn-danger,
+    .mp-users .filter-actions-group .btn-danger {
+        grid-column: 1 / -1 !important; background: transparent !important;
+        border: 1px solid rgba(211, 64, 83, 0.45) !important; color: #d34053 !important;
+    }
+    .mp-users .filter-actions-group {
+        display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; width: 100% !important;
+    }
+    .mp-selling .filter-dates-group, .mp-userlog .filter-dates-group {
+        display: grid !important; grid-template-columns: 0.65fr 1.35fr 0.8fr 1fr !important;
+        gap: 8px !important; width: 100% !important; align-items: stretch !important;
+    }
+    .mp-selling .filter-dates-group .filter-control-modern,
+    .mp-userlog .filter-dates-group .filter-control-modern {
+        width: auto !important; min-width: 0 !important; padding: 0 6px !important;
+    }
+    .mp-selling .filter-dates-group .btn-accent, .mp-userlog .filter-dates-group .btn-accent {
+        background: #17966D !important; color: #ffffff !important; min-height: 44px !important;
+        justify-content: center !important; padding: 8px 6px !important;
+    }
+    .mp-users .header-actions-wrapper, .mp-users .filter-row-flex .header-actions-wrapper {
+        display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; width: 100% !important;
+    }
+
+    /* Tabel HP ramping, ikon aksi area sentuh 36 */
+    .mp-table td { padding: 8px 10px !important; }
+    .mp-table th { padding: 9px 10px !important; }
+    .mp-users #dataTable td { padding: 8px 10px !important; }
+    .mp-table td a, .mp-table td .pointer, .mp-table td i.fa {
+        min-width: 36px !important; min-height: 36px !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    }
+    .mp-table td a i.fa { min-width: 0 !important; min-height: 0 !important; }
+
+    /* Generate/Edit toolbar grid 2 kolom HP */
+    .gen-actions-wrapper {
+        display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; width: 100% !important;
+    }
+    .gen-actions-wrapper > a, .gen-actions-wrapper > button { width: 100% !important; margin: 0 !important; }
+    .mp-user-edit form > div .btn { flex: 1 1 calc(50% - 4px) !important; min-height: 44px !important; }
+
+    /* Billing Analytics: 2+1, padding 16 */
+    .mp-billing #tab-analytics .row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+    .mp-billing #tab-analytics .row > .col-4, .mp-billing #tab-analytics .row > .col-8 {
+        flex: none !important; max-width: none !important; width: auto !important; min-width: 0 !important;
+    }
+    .mp-billing #tab-analytics .row > .col-8 { grid-column: 1 / -1 !important; }
+    .mp-billing #tab-analytics .box { padding: 16px !important; border-radius: 16px !important; }
+    .mp-billing .dash-welcome { padding: 16px !important; }
+    .mp-billing .dash-welcome-content { flex-direction: column !important; align-items: flex-start !important; gap: 10px !important; }
+
+    /* Editor HP */
+    .mp-vouchereditor .btn-editor-action { flex: 1 1 calc(33.333% - 6px) !important; }
+    .mp-vouchereditor textarea, .mp-vouchereditor .CodeMirror { height: 50dvh !important; max-height: 50dvh !important; }
+
+    /* Traffic + Resume grafik responsif */
+    .mp-traffic select, .mp-traffic .dropd { width: 100% !important; min-height: 44px !important; }
+    #trafficMonitor, .mp-resume #container { width: 100% !important; min-height: 300px !important; }
+
+    /* Login HP boleh scroll vertikal */
+    body.login-page { overflow-y: auto !important; overflow-x: clip !important; min-height: 100dvh !important; }
+    .login-page-wrapper { height: auto !important; min-height: 100dvh !important; width: 100% !important; flex-direction: column !important; }
+    .login-right-panel { padding: 24px 18px calc(24px + env(safe-area-inset-bottom)) !important; }
+    .login-left-panel { display: none !important; }
+
+    /* Quick Print kartu HP */
+    .quick.mp-quick-card { margin: 0 0 10px 0 !important; }
+}

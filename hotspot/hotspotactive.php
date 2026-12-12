@@ -83,15 +83,15 @@ if (!isset($_SESSION["mikhmon"])) {
   <thead>
   <tr>
     <th></th>
-    <th>Server</th>
-    <th>User</th>
-    <th>Address</th>
-    <th>Mac Address</th>
-    <th class="text-right">Uptime</th>
-    <th class="text-right">Bytes In</th>
-    <th class="text-right">Bytes Out</th>
-    <th class="text-right">Time Left</th>
-    <th>Login By</th>
+    <th><?= $_hotspot_server ?></th>
+    <th><?= $_users ?></th>
+    <th><?= $_address ?></th>
+    <th><?= $_mac_address ?></th>
+    <th class="text-right"><?= $_uptime_user ?></th>
+    <th class="text-right"><?= $_bytes_in ?></th>
+    <th class="text-right"><?= $_bytes_out ?></th>
+    <th class="text-right"><?= $_time_left ?></th>
+    <th><?= $_login_by ?></th>
     <th><?= $_comment ?></th>
   </tr>
   </thead>
@@ -126,7 +126,8 @@ for ($i = 0; $i < $TotalReg; $i++) {
 	echo "</tr>";
 }
 ?>
-  </tbody>
+  <?php if ($TotalReg == 0): ?><tr><td colspan="11" class="mp-empty mp-empty-sm"><i class="fa fa-users"></i><strong><?= $_empty_title ?></strong><span><?= $_empty_desc ?></span></td></tr><?php endif; ?>
+</tbody>
 </table>
 </div>
 </div>

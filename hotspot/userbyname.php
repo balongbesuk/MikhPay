@@ -310,30 +310,30 @@ include('./voucher/printbt.php');
 <form autocomplete="new-password" method="post" action="">
   <div>
     <?php if ($_SESSION['ubp'] != "") {
-      echo "    <a class='btn bg-warning' href='./?hotspot=users&profile=" . urlencode($_SESSION['ubp']) . "&session=" . $session . "'><i class='fa fa-close'></i> ".$_close."</a>";
+      echo "    <a class='btn mp-btn-secondary' href='./?hotspot=users&profile=" . urlencode($_SESSION['ubp']) . "&session=" . $session . "'><i class='fa fa-close'></i> ".$_close."</a>";
     } elseif ($_SESSION['ubc'] != "") {
-      echo "    <a class='btn bg-warning' href='./?hotspot=users&comment=" . urlencode($_SESSION['ubc']) . "&session=" . $session . "'><i class='fa fa-close'></i> ".$_close."</a>";
+      echo "    <a class='btn mp-btn-secondary' href='./?hotspot=users&comment=" . urlencode($_SESSION['ubc']) . "&session=" . $session . "'><i class='fa fa-close'></i> ".$_close."</a>";
     } elseif ($_SESSION['hua'] != "") {
       $_SESSION['ubn'] = "";
-      echo "    <a class='btn bg-warning' href='./?hotspot=active&session=" . $session . "'><i class='fa fa-close'></i> ".$_close."</a>";
+      echo "    <a class='btn mp-btn-secondary' href='./?hotspot=active&session=" . $session . "'><i class='fa fa-close'></i> ".$_close."</a>";
       $_SESSION['hua'] = "";
     } elseif ($_SESSION['ubn'] != "") {
-      echo "    <a class='btn bg-warning' href='./?hotspot=users&profile=all&session=" . $session . "'><i class='fa fa-close'></i> ".$_close."</a>";
+      echo "    <a class='btn mp-btn-secondary' href='./?hotspot=users&profile=all&session=" . $session . "'><i class='fa fa-close'></i> ".$_close."</a>";
       $_SESSION['ubn'] = "";
     } else {
-      echo "    <a class='btn bg-warning' href='./?hotspot=users&profile=all&session=" . $session . "'><i class='fa fa-close'></i> ".$_close."</a>";
+      echo "    <a class='btn mp-btn-secondary' href='./?hotspot=users&profile=all&session=" . $session . "'><i class='fa fa-close'></i> ".$_close."</a>";
     }
     ?>
-    <button type="submit" name="save" class="btn bg-primary" > <i class="fa fa-save"></i> <?= $_save ?></button>
-    <div class="btn bg-danger"  onclick="mpConfirm('Hapus Pengguna', 'Hapus pengguna <?= $js_uname; ?>? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./?remove-hotspot-user=<?= $uid; ?>&session=<?= $session; ?>');}); return false;" title='Remove <?= $s_uname; ?>'><i class='fa fa-minus-square'></i> <?= $_remove ?></div>
-    <a class="btn bg-secondary"  title="Print" href="javascript:window.open('./voucher/print.php?user=<?= $usermode . "-" . urlencode($uname); ?>&qr=no&session=<?= $session; ?>','_blank','width=310,height=450').print();"> <i class="fa fa-print"></i> <?= $_print ?></a>
-    <a class="btn bg-info"  title="Print QR" href="javascript:window.open('./voucher/print.php?user=<?= $usermode . "-" . urlencode($uname); ?>&qr=yes&session=<?= $session; ?>','_blank','width=310,height=450').print();"> <i class="fa fa-qrcode"></i> <?= $_print_qr ?></a>
+    <button type="submit" name="save" class="btn mp-btn-primary" > <i class="fa fa-save"></i> <?= $_save ?></button>
+    <div class="btn mp-btn-danger"  onclick="mpConfirm('Hapus Pengguna', 'Hapus pengguna <?= $js_uname; ?>? Tindakan ini tidak dapat dibatalkan.', 'Ya, Hapus', function(){postpage('./?remove-hotspot-user=<?= $uid; ?>&session=<?= $session; ?>');}); return false;" title='Remove <?= $s_uname; ?>'><i class='fa fa-minus-square'></i> <?= $_remove ?></div>
+    <a class="btn mp-btn-secondary"  title="Print" href="javascript:window.open('./voucher/print.php?user=<?= $usermode . "-" . urlencode($uname); ?>&qr=no&session=<?= $session; ?>','_blank','width=310,height=450').print();"> <i class="fa fa-print"></i> <?= $_print ?></a>
+    <a class="btn mp-btn-secondary"  title="Print QR" href="javascript:window.open('./voucher/print.php?user=<?= $usermode . "-" . urlencode($uname); ?>&qr=yes&session=<?= $session; ?>','_blank','width=310,height=450').print();"> <i class="fa fa-qrcode"></i> <?= $_print_qr ?></a>
     <?php if ($utimelimit == "1s") {
-      echo '<a class="btn bg-info" href="javascript:void(0)" onclick="mpConfirm(\'Reset Pengguna\', \'Reset pengguna ' . $js_uname . '? Pemakaian pengguna ini akan diatur ulang dari awal.\', \'Ya, Reset\', function(){postpage(\'./?reset-hotspot-user=' . $uid . '&session=' . $session . '\')}); return false;"> <i class="fa fa-retweet"></i> Reset</a>';
+      echo '<a class="btn mp-btn-secondary" href="javascript:void(0)" onclick="mpConfirm(\'Reset Pengguna\', \'Reset pengguna ' . $js_uname . '? Pemakaian pengguna ini akan diatur ulang dari awal.\', \'Ya, Reset\', function(){postpage(\'./?reset-hotspot-user=' . $uid . '&session=' . $session . '\')}); return false;"> <i class="fa fa-retweet"></i> Reset</a>';
     } ?>
-    <a id="shareWA" class="btn bg-green" title="Share WhatsApp" href="whatsapp://send?text=<?= htmlspecialchars($shareWA, ENT_QUOTES, 'UTF-8'); ?>"> <i class="fa fa-whatsapp"></i> <?= $_share ?></a>
+    <a id="shareWA" class="btn mp-btn-secondary" title="Share WhatsApp" href="whatsapp://send?text=<?= htmlspecialchars($shareWA, ENT_QUOTES, 'UTF-8'); ?>"> <i class="fa fa-whatsapp"></i> <?= $_share ?></a>
     <!--<div id="shareWA" class="btn bg-blue printBT" title="Print Bluetooth"><i class="fa fa-bluetooth"></i> <?= $_print ?> BT</div>-->
-    <div id="shareWA" class="btn bg-blue" onclick="sendToQuickPrinterChrome()" title="Print Bluetooth"><i class="fa fa-bluetooth"></i> <?= $_print ?> BT</div><br>
+    <div id="shareWA" class="btn mp-btn-secondary" onclick="sendToQuickPrinterChrome()" title="Print Bluetooth"><i class="fa fa-bluetooth"></i> <?= $_print ?> BT</div><br>
   </div>
 <table class="table">
   <tr>

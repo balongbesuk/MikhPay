@@ -1480,3 +1480,5 @@ nav.menu-links {
     box-shadow: none !important;
 }
 
+/* v3.2.41: safe-area portal (lokalisasi portal ditunda, keputusan pemilik) */
+body { padding-bottom: env(safe-area-inset-bottom); overflow-x: clip; }

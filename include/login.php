@@ -88,26 +88,26 @@ if (!preg_match('/^#[0-9a-fA-F]{3,8}$/', (string)$portal_accent_color)) {
                 <img src="img/favicon.png" alt="Logo">
             </div>
             
-            <h1 class="login-form-title">Selamat Datang</h1>
-            <p class="login-form-subtitle">Silakan masukkan akun administratif Anda</p>
+            <h1 class="login-form-title"><?= $_welcome ?? 'Selamat Datang' ?></h1>
+            <p class="login-form-subtitle"><?= $_login_subtitle ?? 'Silakan masukkan akun administratif Anda' ?></p>
             
             <form action="" method="post">
                 <?= csrf_field() ?>
                 <div class="login-form-group">
                     <i class="fa fa-user"></i>
                     <label class="sr-only" for="_username">Username</label>
-                    <input class="login-input" type="text" name="user" id="_username" placeholder="Username" autocomplete="username" required autofocus>
+                    <input class="login-input" type="text" name="user" id="_username" placeholder="<?= $_user_name ?? 'Username' ?>" autocomplete="username" required autofocus>
                 </div>
                 
                 <div class="login-form-group">
                     <i class="fa fa-lock"></i>
                     <label class="sr-only" for="_password">Password</label>
-                    <input class="login-input" type="password" name="pass" id="_password" placeholder="Password" autocomplete="current-password" required>
+                    <input class="login-input" type="password" name="pass" id="_password" placeholder="<?= $_password ?? 'Password' ?>" autocomplete="current-password" required>
                     <i class="fa fa-eye password-toggle-icon" id="togglePassword"></i>
                 </div>
                 
                 <button type="submit" name="login" class="login-submit-btn">
-                    <span>Masuk</span> <i class="fa fa-arrow-right"></i>
+                    <span><?= $_login_button ?? 'Masuk' ?></span> <i class="fa fa-arrow-right"></i>
                 </button>
             </form>
 

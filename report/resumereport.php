@@ -74,10 +74,10 @@ if ($currency == in_array($currency, $cekindo['indo'])) {
 }
 ?>
 
-          <div class="card">
-            <div class="card-header"><h3><i class="fa fa-area-chart"></i> Resume Report </h3></div>
+          <div class="mp-card mp-resume">
+            <div class="mp-card-header"><h3><i class="fa fa-area-chart"></i> <?= $_resume_report ?> </h3></div>
           
-              <div class="card-body">
+              <div class="mp-card-body">
                 <div class="row">
 
                   <script src="./js/highcharts/highcharts.js"></script>
@@ -89,11 +89,11 @@ if ($currency == in_array($currency, $cekindo['indo'])) {
 <script type="text/javascript">
 Highcharts.chart('container', {
     chart: {
-    height: 500,
+    height: (window.innerWidth <= 768 ? 300 : 500),
     type: 'area',
     },
     title: {
-        text: 'Selling Report <?= ucfirst($thisM)." ".$thisY;?>'
+        text: '<?= $_selling_report ?> <?= ucfirst($thisM)." ".$thisY;?>'
     },
 
     subtitle: {
@@ -106,7 +106,7 @@ Highcharts.chart('container', {
 
     yAxis: {
         title: {
-            text: 'Total Sales'
+            text: '<?= $_total_sales ?>'
         }
     },
 
@@ -127,7 +127,7 @@ Highcharts.chart('container', {
     },
 
     series: [{
-        name: 'Report',
+        name: '<?= $_report_label ?>',
         data: [
 <?php
 
@@ -147,7 +147,7 @@ for ($i = 1; $i < $totD; $i++) {
         ]
     }],
     tooltip: {
-        pointFormat: 'Total sales: <b>{point.y}</b>',
+        pointFormat: '<?= $_total_sales ?>: <b>{point.y}</b>',
     },
     responsive: {
         rules: [{

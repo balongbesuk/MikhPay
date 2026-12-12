@@ -161,12 +161,12 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
             <div class="mp-card-header" style="padding: 14px 20px !important;">
                 <h3 class="card-title"><i class="fa fa-ticket"></i> <?php if(isset($qpid)){echo $_edit;}else{echo $_add;} echo ' '. $_quick_print ?> <small id="loader" style="display: none;" ><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></small></h3> 
             </div>
-            <div class="mp-card-body" style="padding: 24px !important;">
+            <div class="mp-card-body">
                 <form autocomplete="off" method="post" action="">
                     
                     <div class="form-field-group">
                         <label for="name"><?= $_name ?></label>
-                        <input class="form-control" type="text" id="name" name="name" value="<?= $package ?>" required="1" placeholder="Nama Paket Quick Print">
+                        <input class="form-control" type="text" id="name" name="name" value="<?= $package ?>" required="1" placeholder="<?= $_package ?>">
                     </div>
 
                     <div class="form-field-group">
@@ -206,7 +206,7 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
 
                     <div class="form-field-group">
                         <label for="prefix"><?= $_prefix ?></label>
-                        <input class="form-control" type="text" id="prefix" maxlength="4" autocomplete="off" name="prefix" value="<?= $prefix ?>" placeholder="Contoh: CS">
+                        <input class="form-control" type="text" id="prefix" maxlength="4" autocomplete="off" name="prefix" value="<?= $prefix ?>" placeholder="<?= $_example ?>: CS">
                     </div>
 
                     <div class="form-field-group">
@@ -242,7 +242,7 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
 
                     <div class="form-field-group">
                         <label for="timelimit"><?= $_time_limit ?></label>
-                        <input class="form-control" type="text" id="timelimit" autocomplete="off" name="timelimit" value="<?= $timelimit ?>" placeholder="Contoh: 30d atau 12h">
+                        <input class="form-control" type="text" id="timelimit" autocomplete="off" name="timelimit" value="<?= $timelimit ?>" placeholder="<?= $_example ?>: 30d / 12h">
                     </div>
 
                     <div class="form-field-group">
@@ -259,7 +259,7 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
 
                     <div class="form-field-group">
                         <label for="adcomment"><?= $_comment ?></label>
-                        <input class="form-control" type="text" title="No special characters" id="adcomment" autocomplete="off" name="adcomment" value="<?= $comment ?>" placeholder="Komentar script">
+                        <input class="form-control" type="text" title="No special characters" id="adcomment" autocomplete="off" name="adcomment" value="<?= $comment ?>" placeholder="<?= $_comment ?>">
                     </div>
 
                     <div id="GetValidPrice" style="margin-bottom: 20px; font-weight: bold; font-size: 13px; color: var(--text-main); text-align: left;">
@@ -289,14 +289,14 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
             <div class="mp-card-header" style="padding: 14px 20px !important;">
                 <h3 class="card-title"><i class="fa fa-ticket"></i> <?= $_package.' '.  $_quick_print ?></h3>
             </div>
-            <div class="mp-card-body" style="padding: 24px !important;">
+            <div class="mp-card-body">
                 <div class="table-responsive-modern">
                     <table class="table-modern-qp table-hover text-nowrap">
                         <thead>
                             <tr>
-                                <th style="width: 70px; text-align: center;">Aksi</th>	
+                                <th style="width: 70px; text-align: center;"><?= $_action ?></th>	
                                 <th><?= $_package ?></th>
-                                <th>Server</th>
+                                <th><?= $_hotspot_server ?></th>
                                 <th><?= $_user_mode ?></th>
                                 <th><?= $_user_length ?></th>
                                 <th><?= $_prefix ?></th>

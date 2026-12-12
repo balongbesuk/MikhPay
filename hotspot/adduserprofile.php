@@ -139,8 +139,8 @@ if (!isset($_SESSION["mikhmon"])) {
   <div class="card-body">
 <form autocomplete="off" method="post" action="">
   <div>
-    <a class="btn bg-warning" href="./?hotspot=user-profiles&session=<?= $session; ?>"> <i class="fa fa-close btn-mrg"></i> <?= $_close ?></a>
-    <button type="submit" name="save" class="btn bg-primary btn-mrg" ><i class="fa fa-save btn-mrg"></i> <?= $_save ?></button>
+    <a class="btn mp-btn-secondary" href="./?hotspot=user-profiles&session=<?= $session; ?>"> <i class="fa fa-close btn-mrg"></i> <?= $_close ?></a>
+    <button type="submit" name="save" class="btn mp-btn-primary btn-mrg" ><i class="fa fa-save btn-mrg"></i> <?= $_save ?></button>
   </div>
 <table class="table">
   <tr>
@@ -164,7 +164,7 @@ if (!isset($_SESSION["mikhmon"])) {
     <td class="align-middle"><label class="mp-label" for="sharedusers">Shared Users</label></td><td><input class="form-control mp-input" id="sharedusers" type="text" size="4" autocomplete="off" name="sharedusers" value="1" required="1"></td>
   </tr>
   <tr>
-    <td class="align-middle"><label class="mp-label" for="ratelimit">Rate limit [up/down]</label></td><td><input class="form-control mp-input" id="ratelimit" type="text" name="ratelimit" autocomplete="off" value="" placeholder="Example : 512k/1M" ></td>
+    <td class="align-middle"><label class="mp-label" for="ratelimit"><?= $_rate_limit ?> [up/down]</label></td><td><input class="form-control mp-input" id="ratelimit" type="text" name="ratelimit" autocomplete="off" value="" placeholder="<?= $_example ?> : 512k/1M" ></td>
   </tr>
   <tr>
     <td class="align-middle"><label class="mp-label" for="expmode"><?= $_expired_mode ?></label></td><td>

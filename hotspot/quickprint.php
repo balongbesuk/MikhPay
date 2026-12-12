@@ -21,15 +21,13 @@ error_reporting(0);
 if (!isset($_SESSION["mikhmon"])) {
   header("Location:../admin.php?id=login");
 } else {
-// array color
-  $color = array('1' => 'bg-blue', 'bg-indigo', 'bg-purple', 'bg-pink', 'bg-red', 'bg-yellow', 'bg-green', 'bg-teal', 'bg-cyan', 'bg-grey', 'bg-light-blue');
 
   ?>
 <div class="row">
 <div class="col-12">
 <div class="mp-card">
 <div class="mp-card-header">
-	<h3><i class=" fa fa-print"></i> <?= $_quick_print ?> &nbsp;&nbsp; | &nbsp;&nbsp;<a class="pointer" onclick="location.href='./?hotspot=list-quick-print&session=<?= $session ?>';"  title="Quick Print List"><i class="fa fa-list"></i> List</a></h3>
+	<h3><i class=" fa fa-print"></i> <?= $_quick_print ?> &nbsp;&nbsp; | &nbsp;&nbsp;<a class="pointer" onclick="location.href='./?hotspot=list-quick-print&session=<?= $session ?>';"  title="<?= $_quick_print_list ?>"><i class="fa fa-list"></i> <?= $_quick_print_list ?></a></h3>
 </div>
 <div class="mp-card-body">
 <div class="overflow" style="max-height: 80vh">	
@@ -66,7 +64,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 }
   ?>
 	     <div class="col-4">
-        <div id='./hotspot/quickuser.php?quickprint=<?= $qpname ?>&session=<?= $session; ?>' class="quick pointer box bmh-75 box-bordered <?= $color[rand(1, 11)]; ?>" title='<?= $_print.' '.$_package.' '. $package; ?>'>
+        <div id='./hotspot/quickuser.php?quickprint=<?= $qpname ?>&session=<?= $session; ?>' class="quick pointer box bmh-75 box-bordered mp-quick-card" title='<?= $_print.' '.$_package.' '. $package; ?>'>
           <div class="box-group">
             <div class="box-group-icon">
             	<i class="fa fa-print"></i>
@@ -85,8 +83,8 @@ for ($i = 0; $i < $TotalReg; $i++) {
         ?>
         <div class="col-12 mp-empty">
           <i class="fa fa-print"></i>
-          <strong>Belum ada template Cetak Cepat</strong>
-          <span>Tambahkan template lewat halaman List.</span>
+          <strong><?= $_no_quickprint_title ?></strong>
+          <span><?= $_no_quickprint_desc ?></span>
         </div>
         <?php
       }

@@ -77,7 +77,7 @@ if (!isset($_SESSION["mikhmon"])) {
   		<div class="mp-card-header">
   			<h3 class="card-title"><i class="fa fa-gear"></i> <?= $_admin_settings ?> &nbsp; | &nbsp;&nbsp;<i onclick="location.reload();" class="fa fa-refresh pointer " title="Reload data"></i></h3>
   		</div>
-      <div class="mp-card-body" style="padding: 24px !important;">
+      <div class="mp-card-body">
         <div class="settings-row-flex">
           <div class="settings-col-flex">
             <div class="mp-card" style="margin: 0 !important;">
@@ -148,6 +148,7 @@ if (!isset($_SESSION["mikhmon"])) {
                 </div>
               <?php
               }
+              if (empty($sessionsList)) { echo '<div class="mp-empty mp-empty-sm"><i class="fa fa-server"></i><strong>'.$_no_session_title.'</strong><span>'.$_no_session_desc.'</span></div>'; }
               ?>
             </div>
             </div>
@@ -160,7 +161,7 @@ if (!isset($_SESSION["mikhmon"])) {
               <div class="mp-card-header" style="padding: 14px 20px !important;">
                 <h3 class="card-title"><i class="fa fa-user-circle"></i> <?= $_admin ?></h3>
               </div>
-            <div class="mp-card-body" style="padding: 24px !important; flex: 1;">
+            <div class="mp-card-body" style="flex: 1;">
                         
             <div style="padding: 10px 0;">
               
@@ -191,7 +192,7 @@ if (!isset($_SESSION["mikhmon"])) {
                 <div id="loadV" style="font-size: 12px; color: var(--text-muted);">v<?= htmlspecialchars($_SESSION['v'] ?? '', ENT_QUOTES, 'UTF-8'); ?> </div>
                 <div style="display: flex; gap: 8px;">
                   <button type="submit" name="save" class="btn-modern-action btn-save"><?= $_save ?></button>
-                  <div class="btn-modern-action btn-reload pointer" onclick="location.reload();" title="Reload Data"><i class="fa fa-refresh"></i></div>
+                  <div class="btn-modern-action btn-reload pointer" onclick="location.reload();" title="<?= $_reload_data ?>"><i class="fa fa-refresh"></i></div>
                 </div>
               </div>
               <div><b id="newVer" class="text-green"></b></div>

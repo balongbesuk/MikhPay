@@ -27,9 +27,9 @@ if (!isset($_SESSION["mikhmon"])) {
 <div class="col-12">
 <div class="mp-card">
 <div class="mp-card-header" style="padding: 14px 20px !important;">
-	<h3 class="card-title" style="margin: 0;"><i class=" fa fa-users"></i> <?= $_vouchers ?> &nbsp;&nbsp; | &nbsp;&nbsp;<i onclick="location.reload();" class="fa fa-refresh pointer" title="Reload data"></i></h3>
+	<h3 class="card-title" style="margin: 0;"><i class=" fa fa-users"></i> <?= $_vouchers ?> &nbsp;&nbsp; | &nbsp;&nbsp;<i onclick="location.reload();" class="fa fa-refresh pointer" title="<?= $_reload_data ?>"></i></h3>
 </div>
-<div class="mp-card-body" style="padding: 24px !important;">
+<div class="mp-card-body">
     
     <div class="voucher-grid-container">
         
@@ -39,7 +39,7 @@ if (!isset($_SESSION["mikhmon"])) {
           <i class="fa fa-ticket"></i>
         </div>
         <div class="voucher-details">
-          <div class="voucher-title">Profile: all</div>
+          <div class="voucher-title"><?= $_profile ?>: all</div>
           <div class="voucher-count">
             <?php $countuser = $API->comm("/ip/hotspot/user/print", array("count-only" => ""));
             if ($countuser == 1) {
@@ -69,7 +69,7 @@ if (!isset($_SESSION["mikhmon"])) {
             <i class="fa fa-ticket"></i>
           </div>
           <div class="voucher-details">
-            <div class="voucher-title">Profile: <?= htmlspecialchars($pname); ?></div>
+            <div class="voucher-title"><?= $_profile ?>: <?= htmlspecialchars($pname); ?></div>
             <div class="voucher-count">
               <?php	$countuser = $API->comm("/ip/hotspot/user/print", array("count-only" => "", "?profile" => "$pname", ));
               if ($countuser == 1) {

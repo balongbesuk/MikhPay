@@ -617,7 +617,7 @@ uasort($profileSales, function($a, $b) {
                             <div class="sync-status disconnected"><span class="status-dot disconnected"></span> <?= $_telegram_config_required ?></div>
                         <?php endif; ?>
                     </div>
-                    <h2>MikhPay Billing Manager</h2>
+                    <h2><?= $_billing_manager ?></h2>
                     <div class="dash-welcome-badges">
                         <span class="welcome-badge"><i class="fa fa-clock-o"></i> <?= ($langid == 'id') ? 'Antrean' : 'Queue' ?>: <?= count($pendingTransactions) ?></span>
                         <span class="welcome-badge"><i class="fa fa-check-circle"></i> <?= ($langid == 'id') ? 'Sukses' : 'Success' ?>: <?= $successCount ?></span>
@@ -648,25 +648,25 @@ uasort($profileSales, function($a, $b) {
         <div class="tab-container">
             <div class="tab-headers">
                 <button class="tab-header-btn active" onclick="openTab('tab-pending', this)">
-                    <i class="fa fa-clock-o"></i> <?= ($langid == 'id') ? 'Antrean Tertunda' : 'Pending Queue' ?> (<?= count($pendingTransactions) ?>)
+                    <i class="fa fa-clock-o"></i> <?= $_pending_queue ?> (<?= count($pendingTransactions) ?>)
                 </button>
                 <button class="tab-header-btn" onclick="openTab('tab-analytics', this)">
-                    <i class="fa fa-line-chart"></i> <?= ($langid == 'id') ? 'Analitik Penjualan' : 'Sales Analytics' ?>
+                    <i class="fa fa-line-chart"></i> <?= $_sales_analytics ?>
                 </button>
                 <button class="tab-header-btn" onclick="openTab('tab-history', this)">
-                    <i class="fa fa-history"></i> <?= ($langid == 'id') ? 'Riwayat Transaksi' : 'Transaction History' ?>
+                    <i class="fa fa-history"></i> <?= $_transaction_history ?>
                 </button>
                 <button class="tab-header-btn" onclick="openTab('tab-logs', this)">
-                    <i class="fa fa-terminal"></i> Log Aktivitas <span id="wsStatusBadge" style="margin-left: 6px; padding: 2px 6px; border-radius: 4px; font-size: 9px; background: #94a3b8; color: #ffffff;">Mengecek...</span>
+                    <i class="fa fa-terminal"></i> <?= $_activity_log ?> <span id="wsStatusBadge" style="margin-left: 6px; padding: 2px 6px; border-radius: 4px; font-size: 9px; background: #94a3b8; color: #ffffff;">Mengecek...</span>
                 </button>
                 <button class="tab-header-btn" onclick="openTab('tab-gopay', this)">
                     <i class="fa fa-qrcode"></i> GoPay Merchant
                 </button>
                 <button class="tab-header-btn" onclick="openTab('tab-android', this)">
-                    <i class="fa fa-android"></i> Aplikasi Android
+                    <i class="fa fa-android"></i> <?= $_android_app ?>
                 </button>
                 <button class="tab-header-btn" onclick="openTab('tab-settings', this)">
-                    <i class="fa fa-sliders"></i> <?= ($langid == 'id') ? 'Pengaturan' : 'Settings' ?>
+                    <i class="fa fa-sliders"></i> <?= $_settings ?>
                 </button>
             </div>
 
@@ -675,32 +675,32 @@ uasort($profileSales, function($a, $b) {
                 <?php if (empty($pendingTransactions)): ?>
                     <div class="mp-card">
                         <div class="mp-card-body mp-empty">
-                            <i class="fa fa-check-circle" style="color: #10B981 !important;"></i>
+                            <i class="fa fa-check-circle" style="color: #17966D !important;"></i>
                             <strong>
-                                <?= ($langid == 'id') ? 'Antrean Bersih' : 'Queue is Clean' ?>
+                                <?= $_queue_clean ?>
                             </strong>
                             <span>
-                                <?= ($langid == 'id') ? 'Tidak ada transaksi tertunda. Semua voucher sukses diterbitkan ke router.' : 'No pending voucher generation tasks found.' ?>
+                                <?= $_queue_clean_desc ?>
                             </span>
                         </div>
                     </div>
                 <?php else: ?>
                     <div class="mp-card">
                         <div class="mp-card-header">
-                            <h3><i class="fa fa-clock-o"></i> <?= ($langid == 'id') ? 'Antrean Transaksi Tertunda' : 'Pending Transactions Queue' ?></h3>
+                            <h3><i class="fa fa-clock-o"></i> <?= $_pending_queue_title ?></h3>
                         </div>
                         <div class="mp-card-body">
                             <div class="mp-table-wrap">
                                 <table class="mp-table">
                                     <thead>
                                         <tr>
-                                            <th>Waktu Pembayaran</th>
-                                            <th>Order ID</th>
-                                            <th>Sesi Router</th>
-                                            <th>Paket / Profil</th>
-                                            <th>Nominal</th>
-                                            <th style="text-align: center;">Status</th>
-                                            <th style="text-align: center;">Aksi</th>
+                                            <th><?= $_payment_time ?></th>
+                                            <th><?= $_order_id ?></th>
+                                            <th><?= $_router_session ?></th>
+                                            <th><?= $_package_profile ?></th>
+                                            <th><?= $_amount ?></th>
+                                            <th style="text-align: center;"><?= $_status ?></th>
+                                            <th style="text-align: center;"><?= $_action ?></th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -719,8 +719,8 @@ uasort($profileSales, function($a, $b) {
                                                         <?= csrf_field() ?>
                                                         <input type="hidden" name="action" value="retry" />
                                                         <input type="hidden" name="order_id" value="<?= htmlspecialchars($pt['order_id']) ?>" />
-                                                        <button type="submit" class="btn bg-red" style="margin: 0; padding: 6px 12px; font-size: 12px;">
-                                                            <i class="fa fa-refresh"></i> <?= ($langid == 'id') ? 'Generate' : 'Retry' ?>
+                                                        <button type="submit" class="btn bg-red mp-retry-btn" style="margin: 0; padding: 6px 12px; font-size: 12px;">
+                                                            <i class="fa fa-refresh"></i> <?= $_retry_generate ?>
                                                         </button>
                                                     </form>
                                                 </td>
@@ -739,7 +739,7 @@ uasort($profileSales, function($a, $b) {
                 <!-- Summary Stats -->
                 <div class="row" style="margin-bottom: 20px; display: flex !important; flex-wrap: wrap !important;">
                     <div class="col-4" style="display: flex !important; flex-direction: column !important;">
-                        <div class="box bmh-75 box-bordered" style="height: 100%; padding: 24px !important; box-shadow: var(--shadow-card) !important; flex: 1 !important;">
+                        <div class="box bmh-75 box-bordered" style="height: 100%; padding: 16px !important; box-shadow: var(--shadow-card) !important; flex: 1 !important;">
                             <div class="box-group" style="display: flex !important; align-items: center !important;">
                                 <div class="box-group-icon icon-cyan" style="color: #10b981 !important; background: rgba(16, 185, 129, 0.12) !important; width: 44px !important; height: 44px !important; border-radius: 50% !important; display: flex !important; align-items: center !important; justify-content: center !important; margin-right: 14px !important; flex-shrink: 0;"><i class="fa fa-money"></i></div>
                                 <div class="box-group-area" style="flex: 1; text-align: left !important;">
@@ -751,7 +751,7 @@ uasort($profileSales, function($a, $b) {
                         </div>
                     </div>
                     <div class="col-4" style="display: flex !important; flex-direction: column !important;">
-                        <div class="box bmh-75 box-bordered" style="height: 100%; padding: 24px !important; box-shadow: var(--shadow-card) !important; flex: 1 !important;">
+                        <div class="box bmh-75 box-bordered" style="height: 100%; padding: 16px !important; box-shadow: var(--shadow-card) !important; flex: 1 !important;">
                             <div class="box-group" style="display: flex !important; align-items: center !important;">
                                 <div class="box-group-icon icon-indigo" style="color: var(--primary) !important; background: var(--primary-glow) !important; width: 44px !important; height: 44px !important; border-radius: 50% !important; display: flex !important; align-items: center !important; justify-content: center !important; margin-right: 14px !important; flex-shrink: 0;"><i class="fa fa-check-circle"></i></div>
                                 <div class="box-group-area" style="flex: 1; text-align: left !important;">
@@ -763,7 +763,7 @@ uasort($profileSales, function($a, $b) {
                         </div>
                     </div>
                     <div class="col-4" style="display: flex !important; flex-direction: column !important;">
-                        <div class="box bmh-75 box-bordered" style="height: 100%; padding: 24px !important; box-shadow: var(--shadow-card) !important; flex: 1 !important;">
+                        <div class="box bmh-75 box-bordered" style="height: 100%; padding: 16px !important; box-shadow: var(--shadow-card) !important; flex: 1 !important;">
                             <div class="box-group" style="display: flex !important; align-items: center !important;">
                                 <div class="box-group-icon icon-violet" style="color: var(--danger) !important; background: rgba(211,64,83,0.12) !important; width: 44px !important; height: 44px !important; border-radius: 50% !important; display: flex !important; align-items: center !important; justify-content: center !important; margin-right: 14px !important; flex-shrink: 0;"><i class="fa fa-clock-o"></i></div>
                                 <div class="box-group-area" style="flex: 1; text-align: left !important;">
@@ -1279,7 +1279,7 @@ uasort($profileSales, function($a, $b) {
                     <div class="mp-card-header" style="padding: 16px 24px !important;">
                         <h3 class="card-title"><i class="fa fa-sliders"></i> <?= ($langid == 'id') ? 'Pengaturan & Backup' : 'Settings & Backup' ?></h3>
                     </div>
-                    <div class="mp-card-body" style="padding: 24px !important;">
+                    <div class="mp-card-body">
                         
                         <!-- Segmented local sub-tabs navigation -->
                         <div class="settings-subtabs-nav">

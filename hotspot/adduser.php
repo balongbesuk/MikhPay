@@ -333,14 +333,14 @@ if (!isset($_SESSION["mikhmon"])) {
       <div class="card-header">
         <h3><i class="fa fa-user-plus"></i> <?= $_add_user ?> <small id="loader" style="display: none;" ><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></small></h3> 
       </div>
-      <div class="card-body" style="padding: 28px !important;">
+      <div class="card-body">
         <form autocomplete="off" method="post" action="">  
           
-          <div class="form-section-title">Detail Pengguna</div>
+          <div class="form-section-title"><?= $_user_details ?></div>
           
           <div class="form-row-grid mp-form-row">
             <div class="form-field-group">
-              <label class="mp-label" for="server">Hotspot Server</label>
+              <label class="mp-label" for="server"><?= $_hotspot_server ?></label>
               <select class="form-control mp-input" id="server" name="server" required="1">
                 <option>all</option>
                 <?php $TotalReg = count($srvlist);
@@ -352,7 +352,7 @@ if (!isset($_SESSION["mikhmon"])) {
             </div>
             
             <div class="form-field-group">
-              <label class="mp-label" for="uprof">User Profile</label>
+              <label class="mp-label" for="uprof"><?= $_user_profile ?></label>
               <select class="form-control mp-input" onchange="GetVP();" id="uprof" name="profile" required="1">
                 <?php $TotalReg = count($getprofile);
                 for ($i = 0; $i < $TotalReg; $i++) {
@@ -366,13 +366,13 @@ if (!isset($_SESSION["mikhmon"])) {
           <div class="form-row-grid mp-form-row">
             <div class="form-field-group">
               <label class="mp-label" for="name"><?= $_name ?></label>
-              <input class="form-control mp-input" id="name" type="text" autocomplete="off" name="name" value="" required="1" autofocus placeholder="Masukkan username">
+              <input class="form-control mp-input" id="name" type="text" autocomplete="off" name="name" value="" required="1" placeholder="<?= $_enter_username ?>">
             </div>
             
             <div class="form-field-group">
               <label class="mp-label" for="passUser"><?= $_password ?></label>
               <div class="modern-password-wrapper">
-                <input class="form-control mp-input" id="passUser" type="password" name="pass" autocomplete="new-password" value="" required="1" placeholder="Masukkan password">
+                <input class="form-control mp-input" id="passUser" type="password" name="pass" autocomplete="new-password" value="" required="1" placeholder="<?= $_enter_password ?>">
                 <button type="button" class="password-toggle-btn" onclick="PassUser(this)">
                   <i class="fa fa-eye"></i>
                 </button>
@@ -380,12 +380,12 @@ if (!isset($_SESSION["mikhmon"])) {
             </div>
           </div>
 
-          <div class="form-section-title" style="margin-top: 24px;">Batasan & Catatan</div>
+          <div class="form-section-title" style="margin-top: 24px;"><?= $_limits_notes ?></div>
 
           <div class="form-row-grid mp-form-row">
             <div class="form-field-group">
               <label class="mp-label" for="timelimit"><?= $_time_limit ?></label>
-              <input class="form-control mp-input" id="timelimit" type="text" autocomplete="off" name="timelimit" value="" placeholder="Contoh: 30d, 12h, 4w3d">
+              <input class="form-control mp-input" id="timelimit" type="text" autocomplete="off" name="timelimit" value="" placeholder="<?= $_example ?>: 30d, 12h, 4w3d">
             </div>
             
             <div class="form-field-group">
@@ -402,7 +402,7 @@ if (!isset($_SESSION["mikhmon"])) {
 
           <div class="form-field-group" style="width: 100%;">
             <label class="mp-label" for="comment"><?= $_comment ?></label>
-            <input class="form-control mp-input" type="text" title="No special characters" id="comment" autocomplete="off" name="comment" value="" placeholder="Komentar atau catatan opsional">
+            <input class="form-control mp-input" type="text" title="No special characters" id="comment" autocomplete="off" name="comment" value="" placeholder="<?= $_optional_comment ?>">
           </div>
 
           <div id="GetValidPrice" style="text-align: left;"></div>
@@ -427,7 +427,7 @@ if (!isset($_SESSION["mikhmon"])) {
       <div class="card-header">
         <h3><i class="fa fa-book"></i> <?= $_readme ?></h3>
       </div>
-      <div class="card-body" style="padding: 24px !important;">
+      <div class="card-body">
         <div class="readme-info-alert">
           <div class="readme-info-alert-icon"><i class="fa fa-info-circle"></i></div>
           <div class="readme-info-alert-content">

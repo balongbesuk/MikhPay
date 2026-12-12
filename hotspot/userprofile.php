@@ -63,8 +63,8 @@ if (!isset($_SESSION["mikhmon"])) {
 	}
 	?></th>
 		<th class="align-middle"><?= $_name ?></th>
-		<th class="align-middle mp-th-num">Shared<br>Users</th>
-		<th class="align-middle">Rate<br>Limit</th>
+		<th class="align-middle mp-th-num"><?= $_shared_users ?></th>
+		<th class="align-middle"><?= $_rate_limit ?></th>
 		<th class="align-middle"><?= $_expired_mode ?></th>
 		<th class="align-middle"><?= $_validity ?></th>
 		<th class="mp-th-num align-middle" > <?= $_price." ".$currency; ?></th>
@@ -166,7 +166,8 @@ for ($i = 0; $i < $TotalReg; $i++) {
 	echo "</tr>";
 }
 ?>
-  </tbody>
+  <?php if ($TotalReg == 0): ?><tr><td colspan="9" class="mp-empty mp-empty-sm"><i class="fa fa-id-card-o"></i><strong><?= $_empty_title ?></strong><span><?= $_empty_desc ?></span></td></tr><?php endif; ?>
+</tbody>
 </table>
 </div>
 </div>

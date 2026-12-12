@@ -49,20 +49,20 @@ echo "</th>";
 </div>
 <div class="mp-card-body">	   
 <div class="w-6">
-    <input id="filterTable" type="text" class="form-control" placeholder="Search..">
+    <input id="filterTable" type="text" class="form-control" placeholder="<?= $_search ?>">
   </div>
 <div class="mp-table-wrap">   	   
 <table id="dataTable" class="mp-table">
   <thead>
   <tr>
   	<th></th>
-    <th class="pointer" title="Click to sort"><i class="fa fa-sort"></i> Address</th>
-    <th class="pointer" title="Click to sort"><i class="fa fa-sort"></i> MAC Address</th>
-    <th class="pointer" title="Click to sort"><i class="fa fa-sort"></i> Server</th>
-    <th class="pointer" title="Click to sort"><i class="fa fa-sort"></i> Active Address</th>
-    <th class="pointer" title="Click to sort"><i class="fa fa-sort"></i> Active MAC Address</th>
-    <th class="pointer" title="Click to sort"><i class="fa fa-sort"></i> Active Host Name</th>
-    <th class="pointer" title="Click to sort"><i class="fa fa-sort"></i> Status</th>
+    <th class="pointer" title="<?= $_filter ?>"><i class="fa fa-sort"></i> <?= $_address ?></th>
+    <th class="pointer" title="<?= $_filter ?>"><i class="fa fa-sort"></i> <?= $_mac_address ?></th>
+    <th class="pointer" title="<?= $_filter ?>"><i class="fa fa-sort"></i> <?= $_hotspot_server ?></th>
+    <th class="pointer" title="<?= $_filter ?>"><i class="fa fa-sort"></i> <?= $_active_address ?></th>
+    <th class="pointer" title="<?= $_filter ?>"><i class="fa fa-sort"></i> <?= $_active_mac_address ?></th>
+    <th class="pointer" title="<?= $_filter ?>"><i class="fa fa-sort"></i> <?= $_active_host_name ?></th>
+    <th class="pointer" title="<?= $_filter ?>"><i class="fa fa-sort"></i> <?= $_status ?></th>
   </tr>
   </thead>
   <tbody> 
@@ -100,7 +100,8 @@ for ($i = 0; $i < $TotalReg; $i++) {
 	echo "</tr>";
 }
 ?>
-  </tbody>
+  <?php if ($TotalReg == 0): ?><tr><td colspan="8" class="mp-empty mp-empty-sm"><i class="fa fa-sitemap"></i><strong><?= $_empty_title ?></strong><span><?= $_empty_desc ?></span></td></tr><?php endif; ?>
+</tbody>
 </table>
 </div>
 </div>

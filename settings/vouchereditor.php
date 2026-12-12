@@ -96,7 +96,7 @@ if (!isset($_SESSION["mikhmon"])) {
             <div class="mp-card-header">
                 <h3><i class="fa fa-edit"></i> <?= $_template_editor ?></h3>
             </div>
-            <div class="mp-card-body" style="padding: 24px !important;">
+            <div class="mp-card-body">
                 <form autocomplete="off" method="post" action="">
                     <?php include_once(__DIR__ . '/../include/csrf.php'); echo csrf_field(); ?>
                     <?php if (!empty($save_error)) { ?>
@@ -104,9 +104,9 @@ if (!isset($_SESSION["mikhmon"])) {
                     <?php } ?>
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 16px;">
                         <div style="display: flex; gap: 8px;">
-                            <button type="submit" title="Save template" class="btn-editor-action bg-primary" name="save"><i class="fa fa-save"></i> <?= $_save ?></button>
-                            <a class="btn-editor-action bg-success" href="<?= $popup?>" title="View voucher with Logo"><i class="fa fa-image"></i> Logo</a>
-                            <a class="btn-editor-action bg-success" href="<?= $popupQR?>" title="View voucher with QR"><i class="fa fa-qrcode"></i> QR Code</a>
+                            <button type="submit" title="<?= $_save ?>" class="btn-editor-action bg-primary" name="save"><i class="fa fa-save"></i> <?= $_save ?></button>
+                            <a class="btn-editor-action bg-success" href="<?= $popup?>" title="Logo"><i class="fa fa-image"></i> Logo</a>
+                            <a class="btn-editor-action bg-success" href="<?= $popupQR?>" title="QR Code"><i class="fa fa-qrcode"></i> QR Code</a>
                         </div>
                         
                         <div style="display: flex; gap: 14px; align-items: center;">
@@ -170,7 +170,7 @@ if (!isset($_SESSION["mikhmon"])) {
             <div class="mp-card-header">
                 <h3>Variable</h3>
             </div>
-            <div class="mp-card-body" style="padding: 24px !important;">
+            <div class="mp-card-body">
                 <textarea id="var" class="variable-box-modern" readonly disabled><?= file_get_contents('./voucher/variable.php'); ?></textarea>
             </div>
         </div>
