@@ -2,6 +2,16 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.58] - 2026-12-12
+
+### Diubah (desain ulang login tanpa border kartu)
+- **Permintaan ilham**: dari screenshot login HP v3.2.57 (form di dalam kartu putih berborder + bayangan di atas latar abu-hijau muda), ilham meminta "desain ulang, saya suka tampilan login yang tanpa border".
+- **Perubahan (`css/modern-override.css` saja, blok login v3.2.56)**: kartu form dibuang sepenuhnya — `.login-form-container` kini transparan, `border: none`, `border-radius: 0`, `box-shadow: none`, `padding: 0`. Judul, subjudul, label, input, tombol Masuk, dan footer versi langsung di atas latar abu-hijau muda `#EEF3F1` tanpa kotak putih mengelilingi form; bayangan tombol ikut dibuang (hover kini hijau lebih gelap `#12805C`), footer versi rata kiri sejajar form. Input tetap putih radius 12 dengan border tipisnya sendiri (sedikit ditegaskan) dan fokus hijau supaya field tetap terbaca di atas latar; judul desktop 30px.
+- **HP**: pita hijau gelap di atas berisi logo ubin M + MikhPay tetap; di bawahnya form bersih memenuhi lebar dengan padding samping 22px (sejajar logo pita atas), judul 28px, input radius 12, tombol hijau penuh, footer versi di bawah form tanpa kotak; posisi vertikal terpusat seperti v3.2.48/v3.2.56.
+- **Desktop**: panel kiri hijau gelap solid + kartu status kaca tetap; sisi kanan form tanpa kartu (lebar maks 400px) di atas latar abu-hijau muda, rata tengah vertikal.
+- **Tidak berubah**: perilaku login persis sama — tidak ada file PHP yang diubah (`include/login.php` utuh: field `user`/`pass`, autocomplete, CSRF, rate limit, redirect, ikon mata), label mengikuti bahasa (id: Selamat datang kembali/Nama pengguna/Kata sandi/Masuk; en: Welcome back/Username/Password/Log In), panel kiri/pita atas dan kartu status tidak disentuh.
+- **Belum teruji live**: tidak ada file PHP berubah sehingga tidak ada `php -l` yang wajib; TIDAK ada payload uji dan ronde ini TIDAK deploy. Perlu tes ilham sesudah deploy: HP — tidak ada lagi kartu/border/bayangan mengelilingi form, form memenuhi lebar dengan jarak samping nyaman dan sejajar logo, input + tombol + footer rapi, login berfungsi seperti biasa termasuk ikon mata dan pesan error bila kata sandi salah; desktop — panel kiri + kartu status tetap, form kanan tanpa kartu rata tengah vertikal, login berfungsi seperti biasa.
+
 ### [MikhPay v3.2.57] - 2026-12-12
 
 ### Diperbaiki (toggle Daftar/Geser frontpage melayang di samping kartu)

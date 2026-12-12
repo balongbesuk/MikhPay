@@ -7415,13 +7415,17 @@ td.mp-empty { padding: 28px 16px !important; }
 /* ═══ v3.2.56: login seragam bahasa desain dashboard ═══
    Mockup yang disetujui ilham: panel kiri hijau gelap solid
    #0A3527 (gradien teal + blob dibuang), logo ubin M hijau,
-   kartu status kaca radius 16; kanan latar abu-hijau muda, form
-   dalam kartu putih radius 16 bayangan lembut, label terlihat
-   Nama pengguna/Kata sandi, input putih radius 12 fokus hijau,
-   tombol hijau Masuk. HP: panel kiri jadi pita hijau gelap
-   ringkas di atas, form kartu di tengah, lebar penuh seperti
-   perbaikan v3.2.48. Garis merah pace disembunyikan khusus
-   halaman login. Perilaku login tidak berubah. */
+   kartu status kaca radius 16; kanan latar abu-hijau muda, label
+   terlihat Nama pengguna/Kata sandi, input putih radius 12 fokus
+   hijau, tombol hijau Masuk. HP: panel kiri jadi pita hijau gelap
+   ringkas di atas, lebar penuh seperti perbaikan v3.2.48. Garis
+   merah pace disembunyikan khusus halaman login. Perilaku login
+   tidak berubah.
+   v3.2.58: atas permintaan ilham ("saya suka tampilan login yang
+   tanpa border") kartu putih pembungkus form dibuang — form tanpa
+   border, tanpa bayangan, tanpa kotak putih; judul, label, input,
+   tombol, dan footer versi langsung di atas latar abu-hijau muda.
+   Input tetap putih berborder tipis sendiri supaya field terbaca. */
 body.login-page {
     background: #EEF3F1;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
@@ -7454,16 +7458,16 @@ body.login-page .pace { display: none !important; }
 .login-page-wrapper .text-green { color: #6EE7B7; }
 .login-right-panel { background: #EEF3F1; }
 .login-form-container {
-    background: #ffffff;
-    border: 1px solid rgba(10, 53, 39, 0.08);
-    border-radius: 16px;
-    box-shadow: 0 8px 24px rgba(16, 60, 45, 0.08);
-    padding: 36px;
-    max-width: 440px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    max-width: 400px;
     box-sizing: border-box;
 }
-.login-form-title { color: #10201A !important; font-size: 28px; }
-.login-form-subtitle { color: #5B6F66 !important; margin-bottom: 28px; }
+.login-form-title { color: #10201A !important; font-size: 30px; }
+.login-form-subtitle { color: #5B6F66 !important; margin-bottom: 32px; }
 .login-form-group { margin-bottom: 18px; }
 .login-field-label {
     display: block; font-size: 14px; font-weight: 700;
@@ -7479,7 +7483,7 @@ body.login-page input.login-input {
     height: 52px !important;
     padding: 0 44px 0 46px !important;
     border-radius: 12px !important;
-    border: 1px solid rgba(10, 53, 39, 0.16) !important;
+    border: 1px solid rgba(10, 53, 39, 0.18) !important;
     background: #ffffff !important;
     color: #10201A !important;
 }
@@ -7492,11 +7496,14 @@ body.login-page input.login-input {
     height: 52px !important;
     border-radius: 12px !important;
     background: #17966D !important;
-    box-shadow: 0 8px 24px rgba(23, 150, 109, 0.25) !important;
+    box-shadow: none !important;
 }
-.login-submit-btn:hover { box-shadow: 0 12px 28px rgba(23, 150, 109, 0.32) !important; }
+.login-submit-btn:hover {
+    background: #12805C !important;
+    box-shadow: none !important;
+}
 .login-form-container .bg-danger { border-radius: 12px !important; }
-.login-right-footer { margin-top: 28px; text-align: center; color: #5B6F66; }
+.login-right-footer { margin-top: 32px; text-align: left; color: #5B6F66; }
 .login-right-footer a { color: #17966D; }
 .login-right-footer a:hover { color: #12805C; }
 
@@ -7517,10 +7524,11 @@ body.login-page input.login-input {
     .login-left-desc, .login-left-stats { display: none !important; }
     .login-right-panel {
         background: #EEF3F1 !important;
-        padding: 24px 22px calc(24px + env(safe-area-inset-bottom)) !important;
+        padding: 32px 22px calc(32px + env(safe-area-inset-bottom)) !important;
     }
     .login-form-container {
-        padding: 28px 22px;
+        padding: 0;
         max-width: 400px !important;
     }
+    .login-form-title { font-size: 28px; }
 }
