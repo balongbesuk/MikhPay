@@ -7064,7 +7064,12 @@ td.mp-empty { padding: 28px 16px !important; }
    warna dari variabel tema (--bg-card/--text-main/--border-color)
    sehingga tema gelap/terang mengikuti otomatis. Panel position
    fixed di kanan atas (v3.2.51: lepas dari overflow/stacking
-   appbar dan CSS hulu, z-index di atas navigasi bawah) sehingga
+   appbar dan CSS hulu, z-index di atas navigasi bawah; v3.2.52:
+   markup panel dipindah keluar #navbar karena .navbar hulu
+   overflow:hidden + backdrop-filter .navbar kita menjadikan
+   appbar containing block keturunan fixed sehingga panel di
+   dalamnya terpotong habis — aturan overflow visible di bawah
+   pengaman kedua) sehingga
    tidak menggeser tata letak dan tidak bisa terpotong; tinggi dibatasi ruang antara appbar
    dan navigasi bawah (--mp-bottom-nav-height) dengan scroll dalam
    bila perlu, jadi tidak pernah tertutup navigasi bawah. Appbar
@@ -7080,8 +7085,12 @@ td.mp-empty { padding: 28px 16px !important; }
         background: rgba(23, 150, 109, 0.24) !important;
         box-shadow: 0 0 0 2px rgba(23, 150, 109, 0.45) !important;
     }
+    #navbar.mp-appbar { overflow: visible !important; }
     .mp-avatar-menu.is-open {
         display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
         flex-direction: column !important;
         gap: 4px !important;
         position: fixed !important;

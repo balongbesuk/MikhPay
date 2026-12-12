@@ -484,53 +484,60 @@ foreach ($fileList as $filename) {
     </a>
     <span class="mp-avatar-wrap">
       <a id="mpAvatarBtn" class="mp-appbar-avatar" href="./admin.php?id=sessions" title="<?= $_admin ?>" aria-haspopup="true" aria-expanded="false" aria-controls="mpAvatarMenu">A</a>
-      <?php /* Popup menu avatar HP (v3.2.49): ketuk ikon A membuka panel
-         ini (script inline di bawah appbar); tanpa JS tautan avatar tetap menuju
-         Pengaturan Admin seperti sebelumnya. Isinya kontrol yang sama
-         dengan blok bawah bottom sheet — pemilih router/bahasa (kelas
-         connect/slang yang sama), cermin tampilan idle timer (tanpa
-         id="timer" duplikat; nilai disalin dari #timer oleh JS,
-         hitung mundur + auto-logout tetap milik #timer/#logout asli),
-         sakelar tema .theme-toggle-btn yang sama, kartu status Token
-         GoPay yang sama, Admin (tujuan lama ikon A), dan Keluar
-         (tanpa id="logout" duplikat). */ ?>
-      <div id="mpAvatarMenu" class="mp-avatar-menu" role="menu" aria-label="<?= $_admin ?>" hidden>
-        <label class="mp-avatar-field">
-          <span class="mp-avatar-label"><?= $_router ?></span>
-          <select class="connect optfa ses mp-avatar-select" aria-label="<?= $_router ?>"><?= $mp_router_options_popup ?></select>
-        </label>
-        <label class="mp-avatar-field">
-          <span class="mp-avatar-label"><?= $language ?></span>
-          <select class="slang ses mp-avatar-select" aria-label="<?= $language ?>"><?= $mp_lang_options ?></select>
-        </label>
-        <?php if ($idleto != "disable") { ?>
-        <div class="mp-avatar-item mp-avatar-idle" title="<?= $_idle_timeout ?>">
-          <span class="mp-avatar-item-label"><i class="fa fa-clock-o"></i> <?= $_idle_timeout ?></span>
-          <span class="mp-avatar-timer-value"></span>
-        </div>
-        <?php } ?>
-        <a href="javascript:void(0)" class="theme-toggle-btn mp-avatar-item" title="<?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?>">
-          <i class="fa <?= ($theme === 'dark') ? 'fa-sun-o' : 'fa-moon-o' ?>"></i>
-          <span class="mp-menu-label"><?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?></span>
-        </a>
-        <a class="mp-avatar-item mp-avatar-gopay<?= ($mp_is_billing && $mp_billing_tab === 'tab-gopay') ? ' active' : '' ?>" href="./admin.php?id=pending-transactions&tab=tab-gopay">
-          <span class="mp-avatar-item-label"><i class="fa fa-credit-card"></i> <?= $_gopay_token ?></span>
-          <span class="mp-status-badge <?= $mp_gopay_token_state === 'active' ? 'is-ok' : ($mp_gopay_token_state === 'expired' ? 'is-bad' : 'is-off') ?>"><?= $mp_gopay_token_state === 'active' ? $_status_active : ($mp_gopay_token_state === 'expired' ? $_expired : $_not_connected) ?></span>
-        </a>
-        <a class="mp-avatar-item<?= $mp_active_key === 'admin-settings' ? ' active' : '' ?>" href="./admin.php?id=sessions">
-          <i class="fa fa-user-circle-o"></i>
-          <span class="mp-menu-label"><?= $_admin ?></span>
-        </a>
-        <a class="mp-avatar-item mp-avatar-logout" href="<?= $mp_logout_url; ?>">
-          <i class="fa fa-sign-out"></i>
-          <span class="mp-menu-label"><?= $_logout ?></span>
-        </a>
-      </div>
     </span>
   </div>
 </div>
+    <?php /* Popup menu avatar HP (v3.2.49, dipindah keluar appbar
+       v3.2.52): ketuk ikon A membuka panel ini (script inline di
+       bawah); panel SENGAJA di luar #navbar — CSS hulu mikhmon-ui
+       memberi .navbar overflow:hidden dan aturan .navbar kita
+       memberi backdrop-filter, yang menjadikan appbar containing
+       block bagi keturunan fixed, sehingga panel di dalam appbar
+       terpotong habis di bawah tinggi appbar walau handler klik
+       dan kelas is-open bekerja (bukti live v3.2.49-v3.2.51).
+       Tanpa JS tautan avatar tetap menuju
+       Pengaturan Admin seperti sebelumnya. Isinya kontrol yang sama
+       dengan blok bawah bottom sheet — pemilih router/bahasa (kelas
+       connect/slang yang sama), cermin tampilan idle timer (tanpa
+       id="timer" duplikat; nilai disalin dari #timer oleh JS,
+       hitung mundur + auto-logout tetap milik #timer/#logout asli),
+       sakelar tema .theme-toggle-btn yang sama, kartu status Token
+       GoPay yang sama, Admin (tujuan lama ikon A), dan Keluar
+       (tanpa id="logout" duplikat). */ ?>
+    <div id="mpAvatarMenu" class="mp-avatar-menu" role="menu" aria-label="<?= $_admin ?>" hidden>
+      <label class="mp-avatar-field">
+        <span class="mp-avatar-label"><?= $_router ?></span>
+        <select class="connect optfa ses mp-avatar-select" aria-label="<?= $_router ?>"><?= $mp_router_options_popup ?></select>
+      </label>
+      <label class="mp-avatar-field">
+        <span class="mp-avatar-label"><?= $language ?></span>
+        <select class="slang ses mp-avatar-select" aria-label="<?= $language ?>"><?= $mp_lang_options ?></select>
+      </label>
+      <?php if ($idleto != "disable") { ?>
+      <div class="mp-avatar-item mp-avatar-idle" title="<?= $_idle_timeout ?>">
+        <span class="mp-avatar-item-label"><i class="fa fa-clock-o"></i> <?= $_idle_timeout ?></span>
+        <span class="mp-avatar-timer-value"></span>
+      </div>
+      <?php } ?>
+      <a href="javascript:void(0)" class="theme-toggle-btn mp-avatar-item" title="<?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?>">
+        <i class="fa <?= ($theme === 'dark') ? 'fa-sun-o' : 'fa-moon-o' ?>"></i>
+        <span class="mp-menu-label"><?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?></span>
+      </a>
+      <a class="mp-avatar-item mp-avatar-gopay<?= ($mp_is_billing && $mp_billing_tab === 'tab-gopay') ? ' active' : '' ?>" href="./admin.php?id=pending-transactions&tab=tab-gopay">
+        <span class="mp-avatar-item-label"><i class="fa fa-credit-card"></i> <?= $_gopay_token ?></span>
+        <span class="mp-status-badge <?= $mp_gopay_token_state === 'active' ? 'is-ok' : ($mp_gopay_token_state === 'expired' ? 'is-bad' : 'is-off') ?>"><?= $mp_gopay_token_state === 'active' ? $_status_active : ($mp_gopay_token_state === 'expired' ? $_expired : $_not_connected) ?></span>
+      </a>
+      <a class="mp-avatar-item<?= $mp_active_key === 'admin-settings' ? ' active' : '' ?>" href="./admin.php?id=sessions">
+        <i class="fa fa-user-circle-o"></i>
+        <span class="mp-menu-label"><?= $_admin ?></span>
+      </a>
+      <a class="mp-avatar-item mp-avatar-logout" href="<?= $mp_logout_url; ?>">
+        <i class="fa fa-sign-out"></i>
+        <span class="mp-menu-label"><?= $_logout ?></span>
+      </a>
+    </div>
 <script>
-/* Popup menu avatar HP (v3.2.51): pengikat klik dipasang INLINE tepat
+/* Popup menu avatar HP (v3.2.51-v3.2.52): pengikat klik dipasang INLINE tepat
    sesudah markup appbar, bukan di js/mikhmon.js yang dimuat di dasar
    halaman sesudah script hulu (highcharts/mikhmon-ui) — bukti live
    v3.2.49: ikon A berstatus collapsed/haspopup tetapi kliknya
@@ -541,7 +548,11 @@ foreach ($fileList as $filename) {
    memastikan klik tidak ditelan handler lain dan preventDefault
    menghentikan navigasi tautan. Tanpa JS tautan avatar tetap menuju
    Pengaturan Admin. Isi popup, kontrol dipakai ulang, dan cara
-   menutupnya sama seperti v3.2.49. */
+   menutupnya sama seperti v3.2.49. v3.2.52: panel #mpAvatarMenu
+   dipindah keluar #navbar (lihat komentar markup di atas) karena
+   overflow:hidden hulu + backdrop-filter appbar memotong panel
+   fixed di dalamnya; penutup klik dokumen kini juga mengecualikan
+   klik di dalam panel itu sendiri. */
 (function() {
   if (window.__mpAvatarBound) { return; }
   window.__mpAvatarBound = true;
@@ -568,8 +579,10 @@ foreach ($fileList as $filename) {
     menu.hidden = false;
     menu.classList.add("is-open");
     btn.setAttribute("aria-expanded", "true");
-    mpSyncTimer();
-    if (timerMirror === null) { timerMirror = setInterval(mpSyncTimer, 500); }
+    try {
+      mpSyncTimer();
+      if (timerMirror === null) { timerMirror = setInterval(mpSyncTimer, 500); }
+    } catch (err) { /* cermin timer tidak boleh menggagalkan popup */ }
   }
   btn.addEventListener("click", function(e) {
     e.preventDefault();
@@ -578,7 +591,7 @@ foreach ($fileList as $filename) {
   }, true);
   document.addEventListener("click", function(e) {
     if (!mpIsAvatarOpen()) { return; }
-    if (wrap && wrap.contains(e.target)) { return; }
+    if ((wrap && wrap.contains(e.target)) || menu.contains(e.target)) { return; }
     mpCloseAvatar();
   });
   document.addEventListener("keydown", function(e) {
