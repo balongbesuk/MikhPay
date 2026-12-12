@@ -6647,3 +6647,97 @@ td.mp-empty { padding: 28px 16px !important; }
         box-sizing: border-box !important;
     }
 }
+
+/* ─── v3.2.44: tombol aksi HP rapi sejajar + konten tidak tertutup
+   navigasi bawah ───
+   Tombol: baris aksi form sesi/router adalah flex inline
+   (justify-content:flex-end + flex-wrap) berisi tombol selebar
+   intrinsiknya — Save/Connect muat sebaris, Ping + refresh ikon
+   sempit menggantung di baris kedua rata kanan, lebar tidak sama.
+   Di HP baris berkelas .mp-action-row kini grid 2 kolom
+   minmax(0,1fr) selebar kartu: Save+Connect sebaris sama lebar,
+   Ping+Refresh sebaris sama lebar, tinggi seragam 44px, jarak
+   seragam 10px. Pola sama untuk baris Save+Refresh Admin
+   (sessions.php, pembungkusnya menumpuk: versi di atas, tombol
+   grid di bawah) dan Save+Cancel/Close Quick Print
+   (listquickprint.php). Desktop tidak berubah (gaya inline lama
+   tetap yang berlaku di >768px).
+   Konten tertutup navigasi: ruang bawah #main sebelumnya angka
+   tetap 88px yang tidak terikat tinggi navigasi bawah sebenarnya
+   (item 54px + padding 8px atas + 8px bawah + safe-area = 70px +
+   safe-area), dan meta viewport belum viewport-fit=cover sehingga
+   env(safe-area-inset-bottom) selalu 0 di HP ber-gesture-bar —
+   cadangan ruangnya nyaris habis. Di Template Editor diperparah
+   textarea Variable yang disabled setinggi 50dvh: geseran sentuh
+   di atasnya tertelan scroll dalam kotak (dan tidak bisa
+   diseleksi/di-scroll normal karena disabled), halaman terasa
+   mentok dengan kartu Variable masih di belakang navigasi; kartu
+   itu juga height:100% inline. Perbaikan akarnya untuk SEMUA
+   halaman admin di HP: tinggi navigasi dijadikan variabel
+   --mp-bottom-nav-height, padding-bottom #main = tinggi navigasi
+   + 28px napas (blok ini paling akhir + spesifisitas #main, menang
+   atas aturan padding lama), html scroll-padding-bottom setara,
+   viewport-fit=cover di headhtml.php supaya safe-area nyata,
+   kartu Variable height:auto di HP, textarea Variable readonly
+   saja (tanpa disabled, tetap tidak bisa diubah dan tanpa name
+   jadi tidak terkirim) dengan overscroll-behavior:auto supaya
+   scroll berantai ke halaman sesudah isi kotak habis — sama untuk
+   area scroll CodeMirror. */
+@media (max-width: 768px) {
+    :root {
+        --mp-bottom-nav-height: calc(70px + env(safe-area-inset-bottom, 0px));
+    }
+    html {
+        scroll-padding-bottom: calc(var(--mp-bottom-nav-height) + 16px) !important;
+    }
+    #main {
+        padding-bottom: calc(var(--mp-bottom-nav-height) + 28px) !important;
+    }
+
+    /* Baris tombol aksi: grid 2 kolom sama lebar selebar kartu */
+    #main .mp-action-row {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    #main .mp-action-row > * {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        margin: 0 !important;
+        padding: 0 10px !important;
+        box-sizing: border-box !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+    }
+    /* Pembungkus versi + tombol (Admin di sessions.php): menumpuk,
+       tombol grid selebar kartu di bawah teks versi */
+    #main .mp-action-row-wrap {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Template Editor: kartu Variable tidak dikunci height:100%,
+       kotak Variable + editor bisa di-scroll dan scrollnya
+       berantai ke halaman (tidak mentok menelan geseran) */
+    #main .mp-vouchereditor .editor-col-right .mp-card {
+        height: auto !important;
+    }
+    #main .mp-vouchereditor .variable-box-modern,
+    #main .mp-vouchereditor .CodeMirror-scroll {
+        overscroll-behavior: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+}

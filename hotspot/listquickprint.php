@@ -268,7 +268,7 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
                         } ?>
                     </div>
 
-                    <div style="display: flex; gap: 8px; margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                    <div class="mp-action-row" style="display: flex; gap: 8px; margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 20px;">
                         <button type="submit" name="save" onclick="loader()" class="btn-modern-action btn-save">
                             <i class="fa fa-save"></i> <?= $_save ?>
                         </button>

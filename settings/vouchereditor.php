@@ -171,7 +171,7 @@ if (!isset($_SESSION["mikhmon"])) {
                 <h3>Variable</h3>
             </div>
             <div class="mp-card-body">
-                <textarea id="var" class="variable-box-modern" readonly disabled><?= file_get_contents('./voucher/variable.php'); ?></textarea>
+                <textarea id="var" class="variable-box-modern" readonly><?= file_get_contents('./voucher/variable.php'); ?></textarea>
             </div>
         </div>
     </div>

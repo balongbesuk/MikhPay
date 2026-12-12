@@ -188,9 +188,9 @@ if (!isset($_SESSION["mikhmon"])) {
                 </select>
               </div>
 
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 24px;">
+              <div class="mp-action-row-wrap" style="display: flex; justify-content: space-between; align-items: center; margin-top: 24px;">
                 <div id="loadV" style="font-size: 12px; color: var(--text-muted);">v<?= htmlspecialchars($_SESSION['v'] ?? '', ENT_QUOTES, 'UTF-8'); ?> </div>
-                <div style="display: flex; gap: 8px;">
+                <div class="mp-action-row" style="display: flex; gap: 8px;">
                   <button type="submit" name="save" class="btn-modern-action btn-save"><?= $_save ?></button>
                   <div class="btn-modern-action btn-reload pointer" onclick="location.reload();" title="<?= $_reload_data ?>"><i class="fa fa-refresh"></i></div>
                 </div>

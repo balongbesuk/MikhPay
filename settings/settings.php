@@ -195,7 +195,7 @@ if (!isset($_SESSION["mikhmon"])) {
                      </div>
                    </div>
 
-                   <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; flex-wrap: wrap;">
+                   <div class="mp-action-row" style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; flex-wrap: wrap;">
                      <button type="submit" name="save" class="btn-modern-action btn-save"><i class="fa fa-save"></i> <?= $_save ?></button>
                      <span class="connect pointer btn-modern-action btn-connect" id="<?= $s_session; ?>&c=settings"><i class="fa fa-link"></i> Connect</span>
                      <span class="pointer btn-modern-action btn-ping" id="ping_test"><i class="fa fa-bolt"></i> Ping</span>
