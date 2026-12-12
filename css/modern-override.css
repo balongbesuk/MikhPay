@@ -6805,3 +6805,104 @@ td.mp-empty { padding: 28px 16px !important; }
         max-height: min(42dvh, 380px) !important;
     }
 }
+
+/* ─── v3.2.46: ruang bawah HP berupa spacer in-flow, bukan padding ───
+   Bukti live sesudah v3.2.45 (viewport 360x800, Template Editor
+   di-scroll maksimum): tepi bawah kartu Variable tetap di belakang
+   navigasi bawah (tepi atas menu y≈724), padahal padding-bottom
+   #main seharusnya 70px + safe-area + 48px = ±118px.
+   Hasil telusur struktur (bukan tebakan angka):
+   - Shell: body > .wrapper (include/headhtml.php) > #navbar +
+     #sidenav + .mp-bottom-nav + #main > .main-container > konten
+     (include/menu.php membuka #main/.main-container; konten halaman
+     termasuk Template Editor berada di dalamnya). Kontainer scroll
+     HP adalah viewport/dokumen, bukan elemen dalam.
+   - Tidak ada kunci tinggi yang menelan ruang: CSS hulu
+     mikhmon-ui.{theme}.min.css (semua tema, dimuat sebelum berkas
+     ini) hanya memberi #main transition + margin; berkas ini hanya
+     memberi #main min-height:100vh + box-sizing:border-box
+     (blok v3.2.39) dan .main-container padding:0/display:block.
+     html/body/.wrapper tidak dikunci tingginya di mana pun.
+   - Cascade padding v3.2.44/v3.2.45 juga benar: blok paling akhir,
+     @media (max-width:768px), #main + !important.
+   Artinya satu-satunya yang gagal adalah mekanismenya sendiri:
+   ruang bawah SELURUHNYA digantungkan pada padding-bottom #main,
+   padahal #main adalah kotak min-height:100vh border-box dengan
+   overflow-x:clip (v3.2.41) dan induk html/body juga
+   overflow-x:clip — di browser live padding bawah kotak itu tidak
+   menambah area scroll dokumen, sehingga scroll mentok sebelum
+   tepi bawah konten melewati menu. Menambah angka padding lagi
+   tidak akan mengubah apa pun.
+   Perbaikan struktural (HP ≤768px saja, desktop tidak berubah):
+   1. Ruang bawah kini elemen spacer IN-FLOW #main::after setinggi
+      tinggi navigasi + 48px napas, sesudah .main-container.
+      Spacer adalah konten biasa: ia memanjangkan kotak #main dan
+      area scroll dokumen persis seperti kartu terakhir, jadi
+      konten terakhir halaman admin mana pun pasti bisa di-scroll
+      sampai tepi bawahnya ≥32px di atas menu (napas 48px menutup
+      selisih bila tinggi menu nyata sedikit di atas variabel).
+   2. padding-bottom #main dinolkan di HP supaya ruang tidak dobel
+      bila suatu browser menghitung padding itu.
+   3. Kunci tinggi/overflow yang bisa menelan spacer dilepas
+      eksplisit: html/body/.wrapper/#main/.main-container
+      height:auto + max-height:none, overflow-y:visible pada
+      .wrapper/#main/.main-container (overflow-x:clip #main dan
+      html/body dipertahankan, tidak ada geser horizontal baru;
+      kunci scroll body.mp-nav-open saat sheet terbuka tidak
+      disentuh karena aturan ini tidak mengatur overflow body).
+   4. Template Editor ditegaskan in-flow: baris editor block
+      (selektor lama .mp-vouchereditor .editor-row-flex tidak
+      pernah cocok karena kedua kelas ada di elemen yang sama),
+      kolom + kartu Variable height:auto tanpa max-height/overflow
+      penelan, dan scroll bersarang kotak Variable/CodeMirror
+      overscroll-behavior:auto (bukan contain) supaya sesudah isi
+      kotak habis geseran berantai ke halaman. */
+@media (max-width: 768px) {
+    html, body, .wrapper, #main, .main-container {
+        height: auto !important;
+        max-height: none !important;
+    }
+    .wrapper, #main, .main-container {
+        overflow-y: visible !important;
+    }
+    #main {
+        overflow-x: clip !important;
+        padding-bottom: 0 !important;
+    }
+    /* Spacer ruang bawah: konten in-flow sesudah .main-container,
+       setinggi navigasi bawah + 48px napas. */
+    #main::after {
+        content: "" !important;
+        display: block !important;
+        clear: both !important;
+        height: calc(var(--mp-bottom-nav-height) + 48px) !important;
+        flex: 0 0 auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        pointer-events: none !important;
+    }
+
+    /* Template Editor: baris/kolom/kartu Variable in-flow penuh,
+       scroll kotak berantai ke halaman sesudah isinya habis */
+    #main .editor-row-flex.mp-vouchereditor {
+        display: block !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+    #main .mp-vouchereditor .editor-col-left,
+    #main .mp-vouchereditor .editor-col-right {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+    #main .mp-vouchereditor .editor-col-right .mp-card {
+        height: auto !important;
+        max-height: none !important;
+    }
+    #main .mp-vouchereditor .variable-box-modern,
+    #main .mp-vouchereditor .CodeMirror-scroll {
+        overscroll-behavior: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+}
