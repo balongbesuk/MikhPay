@@ -2,6 +2,15 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.48] - 2026-12-12
+
+### Diperbaiki (tampilan HP halaman login miring ke kiri + strip kosong di kanan)
+- **Bukti live + sebabnya (`css/modern-override.css`)**: di lebar HP 360x800 halaman login admin semua elemen muat dan terbaca, tetapi tata letaknya miring ke kiri — area putih login hanya ±85% lebar layar menempel tepi kiri, ada strip kosong pucat ±50–55px (±15%) memanjang penuh di kanan; margin kiri form ±12px sedangkan jarak tepi kanan form ke tepi layar ±73px, dan vertikal berat ke atas (konten y±128–562 dari 800). Panel branding hijau gelap memang tidak tampil di HP. Sebabnya rantai lebar putus di leluhur: `body.login-page` adalah flex (aturan login lama) dan `.wrapper` (`include/headhtml.php`) adalah flex item-nya tanpa lebar pasti sehingga lebarnya shrink-to-fit mengikuti konten; di desktop hal itu tertutup `.login-page-wrapper{width:100vw}`, tetapi di HP aturan v3.2.41 mengubahnya menjadi `width:100%` — 100% dari induk yang lebarnya tak tentu — sehingga panel form (`flex:1`, padding 18px) dan form (`max-width:360px`) hanya selebar isi intrinsiknya dan sisa layar di kanan memperlihatkan latar body. Berat ke atas karena tidak ada rantai tinggi pasti `body > .wrapper > .login-page-wrapper > panel form`.
+- **Perbaikan HP-nya (blok CSS baru di akhir berkas, `@media (max-width:768px)` saja)**: rantai lebar + tinggi dikunci penuh — `body.login-page` menjadi block selebar layar, `.wrapper` dan `.login-page-wrapper` `width:100%` + `min-height:100dvh` tanpa margin; panel branding tetap disembunyikan di HP; panel form `width:100%` dengan padding kiri-kanan 22px seimbang (atas/bawah 32px + safe-area) dan isi terpusat vertikal; form `width:100%`, `max-width:400px`, `margin:0 auto`, kolom + tombol selebar form — di HP 360px form ±316px dengan margin 22px kiri dan kanan, tidak ada strip kosong dan tidak ada geser horizontal.
+- **Desktop tidak berubah**: perbaikan hanya di `@media (max-width:768px)`; tampilan desktop >768px (belah dua panel branding hijau ±55% + panel login putih ±45%, form ±400px terpusat) tidak disentuh sama sekali.
+- **Fungsi tidak berubah**: rute, action, nama field, ID/onclick/kontrak JS, CSRF, dan label terlokalisasi tidak disentuh (tidak ada kunci bahasa baru, tidak ada berkas PHP berubah); perubahan hanya blok CSS HP di akhir `css/modern-override.css` + changelog ini.
+- **Belum teruji live**: tidak ada berkas PHP berubah sehingga tidak ada `php -l` wajib ronde ini; TIDAK ada payload uji dan ronde ini TIDAK deploy. Perlu tes ilham di HP sesudah deploy: halaman login memenuhi lebar layar tanpa strip kosong di kanan, form terpusat dengan margin kiri-kanan seimbang, konten tidak berat ke atas, kolom + tombol selebar form dan bisa dipakai login seperti biasa; desktop tetap belah dua seperti sebelumnya.
+
 ### [MikhPay v3.2.47] - 2026-12-12
 
 ### Diperbaiki (Template Editor desktop: kartu Variable sempit seperti HP)

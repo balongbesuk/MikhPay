@@ -6965,3 +6965,91 @@ td.mp-empty { padding: 28px 16px !important; }
         box-sizing: border-box !important;
     }
 }
+
+/* v3.2.48: tampilan HP halaman login memenuhi layar dan terpusat.
+   Bukti live (360x800): area putih login hanya ~85% lebar layar
+   menempel tepi kiri, strip kosong pucat ~50-55px memanjang penuh
+   di kanan; margin kiri form ~12px, jarak kanan form ke tepi
+   layar ~73px; konten berat ke atas (y~128-562 dari 800).
+   Sebabnya rantai lebar putus di leluhur: body.login-page adalah
+   flex (aturan login lama) dan .wrapper (include/headhtml.php)
+   adalah flex item-nya tanpa lebar pasti, jadi lebarnya
+   shrink-to-fit mengikuti konten. Di desktop hal itu tertutup
+   .login-page-wrapper{width:100vw}; di HP aturan v3.2.41
+   mengubahnya jadi width:100% — 100% dari induk yang lebarnya
+   tak tentu, sehingga panel form (flex:1, padding 18px) dan
+   form (max-width 360px) hanya selebar isi intrinsiknya dan
+   strip sisa layar di kanan memperlihatkan latar body.
+   Vertikal berat ke atas karena tidak ada rantai tinggi pasti
+   body > .wrapper > .login-page-wrapper > panel form.
+   Perbaikan HP saja (<=768px; desktop >768px tidak disentuh):
+   rantai lebar + tinggi dikunci penuh (body block, .wrapper dan
+   .login-page-wrapper width:100% + min-height:100dvh), panel
+   branding tetap disembunyikan, panel form width:100% dengan
+   padding kiri-kanan 22px seimbang dan isi terpusat vertikal,
+   form width:100% max-width 400px margin auto — di HP 360px
+   form ~316px dengan margin 22px kiri dan kanan. */
+@media (max-width: 768px) {
+    body.login-page {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 100dvh !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow-x: clip !important;
+        overflow-y: auto !important;
+        box-sizing: border-box !important;
+    }
+    body.login-page .wrapper {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        min-height: 100dvh !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+    }
+    .login-page-wrapper {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        min-height: 100dvh !important;
+        margin: 0 !important;
+        box-sizing: border-box !important;
+    }
+    .login-left-panel {
+        display: none !important;
+    }
+    .login-right-panel {
+        flex: 1 1 auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 32px 22px calc(32px + env(safe-area-inset-bottom)) !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    .login-form-container {
+        width: 100% !important;
+        max-width: 400px !important;
+        min-width: 0 !important;
+        margin: 0 auto !important;
+        box-sizing: border-box !important;
+    }
+    .login-form-container form,
+    .login-form-group,
+    body.login-page input.login-input,
+    .login-submit-btn {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+}
