@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.57] - 2026-12-12
+
+### Diperbaiki (toggle Daftar/Geser frontpage melayang di samping kartu)
+- **Bukti + sebabnya**: screenshot ilham (desktop ~1422px) menunjukkan segmented Daftar/Geser melayang di kanan atas sejajar baris kartu pertama, hanya ~14px dari kartu 1-Hari dan badge Terpopuler, dengan jalur kosong asimetris di kanan grid. Sebabnya segmented v3.2.56 memakai `float: right` — toggle keluar dari aliran normal dan grid kartu menghindarinya, jadi baris pertama tidak memenuhi lebar kontainer. Petunjuk mode Geser ("Geser untuk melihat paket lainnya") juga tampil-hilang sebagai blok sendiri di atas kartu, mendorong kartu turun ~50-60px saat mode Geser dan melompat naik lagi saat kembali ke Daftar.
+- **Perbaikan (`frontpage.php`, `css/frontpage.css`)**: petunjuk Geser + toggle Daftar/Geser kini satu baris toolbar (`.products-toolbar`) aliran normal tepat di atas kartu paket, di bawah bar cek Order ID — petunjuk di kiri, toggle rata kanan dalam kontainer yang sama, jarak bawah 20px, tanpa `float`. Grid kartu memenuhi lebar kontainer penuh, 3 kolom sama lebar di desktop (≥1024px; di bawahnya tetap auto-fit seperti sebelumnya), sehingga badge Terpopuler berjarak aman dari kontrol mana pun. Petunjuk Geser selalu memesan tempatnya di baris toolbar (`visibility`, bukan `display`), jadi ganti Daftar/Geser tidak lagi menggeser kartu naik-turun. HP: toggle selebar kontainer di baris toolbar, petunjuk di bawahnya dengan tinggi tetap; kedua mode bekerja persis seperti sebelumnya (Daftar grid, Geser scroll horizontal + petunjuk).
+- **Tidak berubah**: isi paket, harga, alur beli, bar cek Order ID, dan bagian frontpage lain; kontrak JS toggle utuh (ID `btnGridView`/`btnCarouselView`/`carouselHint`, kelas `products-wrapper products-grid`/`products-carousel`, `localStorage` `mikhmon_vcr_layout`, default Geser di HP / Daftar di desktop).
+- **Belum teruji live**: `php -l` wajib saat deploy di VPS untuk `frontpage.php`; TIDAK ada payload uji/pesanan uji dan ronde ini TIDAK deploy. Perlu tes ilham sesudah deploy: desktop — toggle di baris sendiri di atas kartu rata kanan (tidak lagi melayang di samping kartu 1-Hari), 3 kartu sama lebar memenuhi kontainer, badge Terpopuler tidak menabrak apa pun, ganti Daftar/Geser kartu tidak melompat dan petunjuk muncul di kiri toolbar; HP — toggle rapi selebar layar di atas kartu, kedua mode berfungsi, kartu tidak melompat saat ganti mode.
+
 ### [MikhPay v3.2.56] - 2026-12-12
 
 ### Diubah (frontpage + login seragam bahasa desain dashboard)

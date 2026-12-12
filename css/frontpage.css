@@ -1708,3 +1708,49 @@ nav.bottom-nav { background: rgba(255, 255, 255, 0.96); }
     .footer-links { gap: 12px 20px; }
     .order-lookup-form { max-width: none; min-width: 0; width: 100%; }
 }
+
+/* ═══ v3.2.57: toggle Daftar/Geser di baris toolbar sendiri ═══
+   Sebab melayang: segmented v3.2.56 memakai float:right, jadi ia
+   menempel di samping baris kartu pertama dan grid menghindarinya
+   (jalur kosong asimetris di kanan, badge Terpopuler nyaris menabrak
+   toggle). Kini petunjuk Geser (kiri) + toggle (kanan) satu baris
+   toolbar aliran normal tepat di atas kartu, di bawah bar cek
+   Order ID. Petunjuk selalu memesan tempatnya (visibility, bukan
+   display) di baris yang sama, jadi ganti Daftar/Geser tidak lagi
+   mendorong kartu naik-turun. */
+.products-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin: 0 0 20px 0;
+}
+.products-toolbar .layout-toggle-container {
+    float: none; margin: 0; flex: 0 0 auto;
+}
+.products-toolbar .carousel-hint {
+    clear: none; display: block; margin: 0; text-align: left;
+    visibility: hidden;
+}
+.products-toolbar .carousel-hint.show { visibility: visible; }
+
+/* Grid memenuhi lebar kontainer penuh: 3 kolom sama lebar di desktop
+   (tanpa float yang dihindari, tidak ada lagi jalur kosong kanan;
+   badge Terpopuler yang menonjol 10px ke atas tetap berjarak 10px
+   dari toolbar di atasnya). */
+.products-wrapper.products-grid { width: 100%; }
+@media (min-width: 1024px) {
+    .products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 767px) {
+    /* HP: toggle selebar kontainer di baris toolbar, petunjuk Geser
+       di bawahnya dengan tinggi tetap (tempat selalu dipesan) supaya
+       kartu tidak melompat saat ganti mode dan tidak menabrak badge. */
+    .products-toolbar {
+        flex-direction: column; align-items: stretch; gap: 10px;
+    }
+    .products-toolbar .layout-toggle-container {
+        order: 1; display: flex; width: 100%;
+    }
+    .products-toolbar .carousel-hint {
+        order: 2; text-align: center; min-height: 18px;
+    }
+}

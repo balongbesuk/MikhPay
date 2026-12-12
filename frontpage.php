@@ -1355,16 +1355,21 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 localStorage.removeItem('active_snap_token');
             </script>
         <?php else: ?>
-            <!-- Layout Switcher Buttons -->
-            <div class="layout-toggle-container">
-                <button type="button" id="btnGridView" class="layout-toggle">
-                    <i class="fa fa-th"></i> Daftar
-                </button>
-                <button type="button" id="btnCarouselView" class="layout-toggle">
-                    <i class="fa fa-columns"></i> Geser
-                </button>
+            <!-- Toolbar paket: petunjuk Geser (kiri) + Layout Switcher
+                 Daftar/Geser (kanan) dalam satu baris aliran normal tepat
+                 di atas kartu (v3.2.57; dulu toggle float:right melayang
+                 di samping baris kartu pertama). -->
+            <div class="products-toolbar">
+                <div class="carousel-hint" id="carouselHint">&larr; Geser untuk melihat paket lainnya &rarr;</div>
+                <div class="layout-toggle-container">
+                    <button type="button" id="btnGridView" class="layout-toggle">
+                        <i class="fa fa-th"></i> Daftar
+                    </button>
+                    <button type="button" id="btnCarouselView" class="layout-toggle">
+                        <i class="fa fa-columns"></i> Geser
+                    </button>
+                </div>
             </div>
-            <div class="carousel-hint" id="carouselHint">&larr; Geser untuk melihat paket lainnya &rarr;</div>
             <!-- Grid / Carousel Produk -->
             <div class="products-wrapper products-grid">
                 <?php if ($router_online && !empty($profiles)): ?>
