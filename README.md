@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="img/logo.png" alt="MikhPay Logo" width="300" style="border-radius: 24px;" />
+  <img width="1820" height="934" alt="image" src="https://github.com/user-attachments/assets/ab430d25-b86c-40d9-8f73-7d1801fe3650" />
 </p>
 
 # MikhPay - Modernized with REST API & QRIS Mandiri
