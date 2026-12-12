@@ -434,6 +434,45 @@ if($idleto != "disable"){
    v3.2.40: di HP #sidenav jadi bottom sheet slide-up dari bawah
    (bukan drawer kiri). Kontrak JS dipertahankan: select.connect, select.slang,
    .theme-toggle-btn, #timer, #logout, #sidenav, #mpNavScrim. */ ?>
+<?php /* v3.2.49: status Token GoPay + URL logout + opsi pemilih
+   router/bahasa dihitung SEKALI di sini dan dipakai bersama oleh popup
+   avatar HP (di bawah) dan blok bawah sidebar/bottom sheet — satu
+   sumber, perilaku identik. Opsi router versi sidebar membawa
+   id="MikhmonSession" (dibaca trafficmonitor.php); versi popup TANPA
+   id itu supaya tidak ada ID duplikat di DOM. Pemilih popup memakai
+   kelas yang sama persis (select.connect / select.slang) sehingga
+   pengikat change yang ada di bawah file ini berlaku untuk keduanya. */
+$mp_gopay_token_state = 'off';
+if (class_exists('App\\Models\\AppSettings')) {
+  $mp_settings = new \App\Models\AppSettings();
+  if ((string)$mp_settings->get('gopay_access_token', '') !== '') {
+    $mp_gopay_token_state = ($mp_settings->get('gopay_token_status', 'active') === 'expired') ? 'expired' : 'active';
+  }
+}
+$mp_logout_url = (isset($id) && $id !== '') ? './admin.php?id=logout' : './?hotspot=logout&session=' . (isset($session) ? $session : '');
+$mp_router_options_popup = '<option value="' . $session . '">' . (!empty($hotspotname) ? $hotspotname : $_choose_router) . '</option>';
+$mp_router_options_sidebar = '<option id="MikhmonSession" value="' . $session . '">' . (!empty($hotspotname) ? $hotspotname : $_choose_router) . '</option>';
+if (isset($data) && is_array($data)) {
+  foreach (array_keys($data) as $sesname) {
+    if ($sesname == "" || $sesname == "mikhmon") {
+      continue;
+    }
+    $mp_router_option = '<option value="' . $sesname . '">' . $sesname . ($sesname == $session ? ' &#x2666;' : '') . '</option>';
+    $mp_router_options_popup .= $mp_router_option;
+    $mp_router_options_sidebar .= $mp_router_option;
+  }
+}
+$mp_lang_options = '<option> ' . $language . '</option>';
+$fileList = glob('lang/*');
+foreach ($fileList as $filename) {
+  if (is_file($filename)) {
+    $filename = substr(explode("/", $filename)[1], 0, -4);
+    if ($filename == "isocodelang") {} else {
+      $mp_lang_options .= '<option value="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '&setlang=' . $filename . '">' . $isocodelang[$filename] . '</option>';
+    }
+  }
+}
+?>
 <div id="navbar" class="navbar mp-appbar">
   <a class="mp-appbar-brand" href="./?session=<?= $session; ?>">
     <span class="mp-logo-mark">M</span>
@@ -443,7 +482,51 @@ if($idleto != "disable"){
     <a href="javascript:void(0)" title="<?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?>" class="theme-toggle-btn mp-appbar-btn">
       <i class="fa <?= ($theme === 'dark') ? 'fa-sun-o' : 'fa-moon-o' ?>"></i>
     </a>
-    <a class="mp-appbar-avatar" href="./admin.php?id=sessions" title="<?= $_admin ?>">A</a>
+    <span class="mp-avatar-wrap">
+      <a id="mpAvatarBtn" class="mp-appbar-avatar" href="./admin.php?id=sessions" title="<?= $_admin ?>" aria-haspopup="true" aria-expanded="false" aria-controls="mpAvatarMenu">A</a>
+      <?php /* Popup menu avatar HP (v3.2.49): ketuk ikon A membuka panel
+         ini (js/mikhmon.js); tanpa JS tautan avatar tetap menuju
+         Pengaturan Admin seperti sebelumnya. Isinya kontrol yang sama
+         dengan blok bawah bottom sheet — pemilih router/bahasa (kelas
+         connect/slang yang sama), cermin tampilan idle timer (tanpa
+         id="timer" duplikat; nilai disalin dari #timer oleh JS,
+         hitung mundur + auto-logout tetap milik #timer/#logout asli),
+         sakelar tema .theme-toggle-btn yang sama, kartu status Token
+         GoPay yang sama, Admin (tujuan lama ikon A), dan Keluar
+         (tanpa id="logout" duplikat). */ ?>
+      <div id="mpAvatarMenu" class="mp-avatar-menu" role="menu" aria-label="<?= $_admin ?>" hidden>
+        <label class="mp-avatar-field">
+          <span class="mp-avatar-label"><?= $_router ?></span>
+          <select class="connect optfa ses mp-avatar-select" aria-label="<?= $_router ?>"><?= $mp_router_options_popup ?></select>
+        </label>
+        <label class="mp-avatar-field">
+          <span class="mp-avatar-label"><?= $language ?></span>
+          <select class="slang ses mp-avatar-select" aria-label="<?= $language ?>"><?= $mp_lang_options ?></select>
+        </label>
+        <?php if ($idleto != "disable") { ?>
+        <div class="mp-avatar-item mp-avatar-idle" title="<?= $_idle_timeout ?>">
+          <span class="mp-avatar-item-label"><i class="fa fa-clock-o"></i> <?= $_idle_timeout ?></span>
+          <span class="mp-avatar-timer-value"></span>
+        </div>
+        <?php } ?>
+        <a href="javascript:void(0)" class="theme-toggle-btn mp-avatar-item" title="<?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?>">
+          <i class="fa <?= ($theme === 'dark') ? 'fa-sun-o' : 'fa-moon-o' ?>"></i>
+          <span class="mp-menu-label"><?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?></span>
+        </a>
+        <a class="mp-avatar-item mp-avatar-gopay<?= ($mp_is_billing && $mp_billing_tab === 'tab-gopay') ? ' active' : '' ?>" href="./admin.php?id=pending-transactions&tab=tab-gopay">
+          <span class="mp-avatar-item-label"><i class="fa fa-credit-card"></i> <?= $_gopay_token ?></span>
+          <span class="mp-status-badge <?= $mp_gopay_token_state === 'active' ? 'is-ok' : ($mp_gopay_token_state === 'expired' ? 'is-bad' : 'is-off') ?>"><?= $mp_gopay_token_state === 'active' ? $_status_active : ($mp_gopay_token_state === 'expired' ? $_expired : $_not_connected) ?></span>
+        </a>
+        <a class="mp-avatar-item<?= $mp_active_key === 'admin-settings' ? ' active' : '' ?>" href="./admin.php?id=sessions">
+          <i class="fa fa-user-circle-o"></i>
+          <span class="mp-menu-label"><?= $_admin ?></span>
+        </a>
+        <a class="mp-avatar-item mp-avatar-logout" href="<?= $mp_logout_url; ?>">
+          <i class="fa fa-sign-out"></i>
+          <span class="mp-menu-label"><?= $_logout ?></span>
+        </a>
+      </div>
+    </span>
   </div>
 </div>
 
@@ -468,49 +551,13 @@ if($idleto != "disable"){
 <?php /* Blok bawah sidebar: pemilih router + bahasa + idle timer (dulu di
    topbar lama), tombol Mode gelap/terang (mekanisme tema yang sama,
    .theme-toggle-btn -> stheme), kartu status Token GoPay dari
-   AppSettings (tanpa nilai token), Admin, dan Keluar. */
-$mp_gopay_token_state = 'off';
-if (class_exists('App\\Models\\AppSettings')) {
-  $mp_settings = new \App\Models\AppSettings();
-  if ((string)$mp_settings->get('gopay_access_token', '') !== '') {
-    $mp_gopay_token_state = ($mp_settings->get('gopay_token_status', 'active') === 'expired') ? 'expired' : 'active';
-  }
-}
-$mp_logout_url = (isset($id) && $id !== '') ? './admin.php?id=logout' : './?hotspot=logout&session=' . (isset($session) ? $session : '');
-?>
+   AppSettings (tanpa nilai token), Admin, dan Keluar. Status token,
+   URL logout, dan opsi pemilih dihitung sekali sebelum appbar
+   (v3.2.49, dipakai bersama popup avatar HP). */ ?>
 <div class="mp-sidebar-bottom">
   <div class="mp-sidebar-tools">
-    <select class="connect optfa ses mp-sidebar-select" aria-label="<?= $_router ?>">
-      <option id="MikhmonSession" value="<?= $session; ?>"><?= !empty($hotspotname) ? $hotspotname : $_choose_router; ?></option>
-      <?php
-      if (isset($data) && is_array($data)) {
-        foreach (array_keys($data) as $sesname) {
-          if ($sesname == "" || $sesname == "mikhmon") {
-            continue;
-          }
-          if ($sesname == $session) {
-            echo '<option value="' . $sesname . '">'.$sesname. ' &#x2666;</option>';
-          } else {
-            echo '<option value="' . $sesname . '">'.$sesname. '</option>';
-          }
-        }
-      }
-      ?>
-    </select>
-    <select class="slang ses mp-sidebar-select" aria-label="<?= $language ?>">
-      <option> <?= $language ?></option>
-      <?php
-        $fileList = glob('lang/*');
-        foreach($fileList as $filename){
-          if(is_file($filename)){
-            $filename = substr(explode("/",$filename)[1],0,-4);
-            if($filename == "isocodelang"){}else{
-              echo '<option value="'.htmlspecialchars($url, ENT_QUOTES, 'UTF-8').'&setlang=' . $filename . '">'. $isocodelang[$filename]. '</option>';
-           }
-          }
-        }
-      ?>
-    </select>
+    <select class="connect optfa ses mp-sidebar-select" aria-label="<?= $_router ?>"><?= $mp_router_options_sidebar ?></select>
+    <select class="slang ses mp-sidebar-select" aria-label="<?= $language ?>"><?= $mp_lang_options ?></select>
     <span class="mp-sidebar-idle" title="<?= $_idle_timeout ?>" style="<?= $didleto; ?>"><i class="fa fa-clock-o"></i> <span id="timer"></span></span>
   </div>
   <a href="javascript:void(0)" class="theme-toggle-btn mp-sidebar-theme" title="<?= ($theme === 'dark') ? $_light_mode : $_dark_mode ?>">
