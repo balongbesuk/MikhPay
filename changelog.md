@@ -2,6 +2,15 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.55] - 2026-12-12
+
+### Diubah (blok bawah sidebar tidak lengket, ikut scroll)
+- **Keputusan ilham**: sesudah melihat blok bawah sidebar yang pinned di v3.2.54 (pemilih router/bahasa berlabel, timer, Mode Gelap/Terang, Akun Admin, Keluar), ilham memilih "Tidak usah lengket, ikut scroll saja".
+- **Desktop (`css/modern-override.css`)**: mekanisme pinned v3.2.54 dibalik — `#sidenav` kembali scroll utuh satu kolom (`overflow-y:auto`), nav menu tidak lagi daerah scroll sendiri (`flex:0 0 auto`, `overflow:visible`, tinggi mengikuti isi), dan blok bawah mengalir sesudah menu dengan margin tetap (bukan `margin-top:auto` yang mendorongnya ke dasar), jadi blok itu muncul saat sidebar digeser sampai bawah. Anak sidebar tidak menyusut (`flex:0 0 auto`) supaya konten yang lebih tinggi dari viewport membuat sidebar scroll, bukan item terpotong; scrollbar tipis pindah dari nav ke `#sidenav`.
+- **HP**: bottom sheet "Lainnya" konsisten — isi sheet scroll utuh dan blok bawah ikut scroll bersama menu, tidak lengket di dasar sheet. Supaya tombol tutup tetap terjangkau saat sheet digeser sampai bawah, hanya pegangan seret + tombol tutup (`.mp-sheet-grab`) yang `sticky` di puncak sheet dengan latar solid sewarna puncak gradien sidebar; seret-untuk-menutup, scrim, Escape, dan navigasi bawah HP tidak berubah.
+- **Tidak berubah**: isi + urutan blok bawah (pemilih router berlabel, pemilih bahasa berlabel, timer idle netral dengan oranye hanya di bawah 1 menit, Mode Gelap/Terang, Akun Admin, Keluar merah terpisah), struktur menu v3.2.54, akordeon satu grup, zona bahaya Reboot/Shutdown, badge antrean, dan popup avatar A (markup + script inline utuh). `include/menu.php` hanya komentar blok bawah yang diperbarui; tidak ada kunci bahasa baru dan tidak ada perubahan JS.
+- **Belum teruji live**: `php -l` wajib saat deploy di VPS untuk `include/menu.php` (satu-satunya file PHP yang berubah, hanya komentar); TIDAK ada payload uji dan ronde ini TIDAK deploy. Perlu tes ilham sesudah deploy: desktop — geser sidebar sampai bawah, blok bawah muncul sesudah menu dan ikut bergerak saat sidebar di-scroll (tidak menempel di dasar), pemilih router/bahasa berlabel berfungsi, timer netral lalu oranye di bawah 1 menit, Mode Gelap/Terang, Akun Admin, Keluar merah terpisah; HP — buka sheet "Lainnya", geser isi sheet sampai bawah, blok bawah ikut scroll, tombol tutup tetap terlihat di puncak sheet dan berfungsi, seret pegangan menutup sheet, navigasi bawah + badge antrean dan popup avatar A tetap seperti sebelumnya.
+
 ### [MikhPay v3.2.54] - 2026-12-12
 
 ### Diubah (restruktur menu sidebar: Pembayaran, Laporan, Jaringan, Log, Pengaturan)

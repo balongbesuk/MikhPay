@@ -711,8 +711,10 @@ foreach ((array)$fileList as $mp_lang_file) {
   <nav class="mp-sidebar-nav">
 <?php mp_menu_render_sidebar($MP_MENU, $mp_active_key, $mp_is_billing, $mp_billing_tab); ?>
   </nav>
-<?php /* Blok bawah sidebar v3.2.54 (pinned di dasar lewat CSS flex:
-   nav menu scroll sendiri, blok ini selalu terlihat): pemilih router
+<?php /* Blok bawah sidebar v3.2.54, tidak lengket sejak v3.2.55
+   (keputusan ilham "ikut scroll saja": blok ini mengalir sesudah
+   menu dan ikut scroll bersama sidebar/bottom sheet, muncul saat
+   digeser sampai bawah): pemilih router
    + bahasa BERLABEL, idle timer netral (oranye hanya <1 menit,
    js/mikhmon.js), Mode Gelap/Terang (.theme-toggle-btn -> stheme),
    Akun Admin, dan Keluar terpisah jarak + tint merah. Token GoPay

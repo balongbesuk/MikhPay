@@ -7343,3 +7343,71 @@ td.mp-empty { padding: 28px 16px !important; }
         font-size: 16px !important;
     }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   v3.2.55 — Blok bawah sidebar tidak lengket (keputusan ilham:
+   "Tidak usah lengket, ikut scroll saja"). Membalik mekanisme
+   pinned v3.2.54: #sidenav kembali scroll utuh satu kolom
+   (brand, chip router, nav menu, lalu blok bawah mengalir
+   sesudah menu dan muncul saat sidebar digeser sampai bawah);
+   nav tidak lagi scroll sendiri terpisah dari blok bawah.
+   Isi + urutan blok bawah tidak berubah (pemilih router/bahasa
+   berlabel, timer netral/oranye <1 menit, Mode Gelap/Terang,
+   Akun Admin, Keluar merah terpisah). Struktur menu v3.2.54,
+   akordeon, zona bahaya, badge antrean, popup avatar HP utuh.
+   HP: bottom sheet "Lainnya" ikut scroll utuh dengan cara yang
+   sama; hanya pegangan seret + tombol tutup yang sticky di
+   puncak sheet supaya tombol tutup tetap terjangkau saat isi
+   sheet digeser sampai bawah (blok bawahnya sendiri tidak
+   lengket). Navigasi bawah HP tidak berubah. */
+#sidenav {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(255, 255, 255, 0.22) transparent !important;
+}
+#sidenav::-webkit-scrollbar { width: 5px !important; }
+#sidenav::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.22) !important;
+    border-radius: 999px !important;
+}
+/* Anak sidebar tidak menyusut: konten lebih tinggi dari viewport
+   membuat #sidenav scroll, bukan item terpotong. */
+#sidenav > * { flex: 0 0 auto !important; }
+/* Nav mengalir biasa sesudah chip router, bukan daerah scroll
+   sendiri: flex-grow 0, tinggi mengikuti isi, overflow tampak. */
+#sidenav .mp-sidebar-nav {
+    flex: 0 0 auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    overscroll-behavior: auto !important;
+    padding-right: 0 !important;
+}
+/* Blok bawah mengalir sesudah menu (margin tetap, BUKAN auto yang
+   mendorongnya menempel ke dasar) dan ikut scroll sidebar. */
+#sidenav .mp-sidebar-bottom {
+    margin-top: 14px !important;
+}
+@media (max-width: 768px) {
+    /* Bottom sheet: isi sheet scroll utuh, blok bawah ikut scroll
+       bersama menu (tidak lengket di dasar sheet). */
+    #sidenav {
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+    }
+    #sidenav .mp-sidebar-bottom {
+        margin-top: 14px !important;
+    }
+    /* Pegangan seret + tombol tutup tetap terjangkau: sticky di
+       puncak sheet saat isi digeser. Latar solid sewarna puncak
+       gradien sidebar supaya isi yang lewat di bawahnya tidak
+       tembus; seret-untuk-menutup (js/mikhmon.js) tidak berubah. */
+    #sidenav .mp-sheet-grab {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 5 !important;
+        background: #0d3527 !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
+}
