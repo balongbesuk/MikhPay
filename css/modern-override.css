@@ -6741,3 +6741,67 @@ td.mp-empty { padding: 28px 16px !important; }
         -webkit-overflow-scrolling: touch !important;
     }
 }
+
+/* ─── v3.2.45: konten bawah HP tidak tertutup menu (lanjutan) ───
+   Sesudah v3.2.44 kartu Variable di Template Editor masih mentok
+   tertutup navigasi bawah di HP ilham. Dua sebab dari kode:
+   1. Tinggi navigasi sebenarnya LEBIH dari variabelnya. Item
+      .mp-bottom-item ber-min-height 54px + padding vertikal 12px
+      tanpa box-sizing:border-box (tidak ada aturan global * di
+      file ini), jadi tingginya 66px, bukan 54px; ditambah padding
+      navigasi 8px atas + 8px bawah + safe-area, tinggi nyata
+      navigasi ±82px + safe-area, sedangkan --mp-bottom-nav-height
+      mengasumsikan 70px + safe-area. Napas 28px v3.2.44 terkikis
+      jadi ±16px — dan hilang sama sekali bila line-height ikon/
+      label warisan membuat item lebih tinggi lagi.
+   2. Kotak Variable setinggi 50dvh mendominasi layar bawah:
+      geseran sentuh di atasnya tertelan scroll dalam kotak,
+      halaman terasa mentok padahal belum sampai bawah.
+   Perbaikan pastinya (HP ≤768px saja, desktop tidak berubah):
+   - Tinggi navigasi DIKUNCI persis sebesar variabelnya
+     (box-sizing:border-box + height), item dikunci 54px
+     border-box dengan line-height rapat, jadi angka variabel
+     kini benar-benar tinggi nyata menu di semua HP.
+   - padding-bottom #main = tinggi navigasi + 48px napas
+     (target ≥32px di atas menu terpenuhi dengan cadangan),
+     scroll-padding-bottom html setara + 40px.
+   - Kotak Variable di HP diperkecil ke min(42dvh, 380px) supaya
+     tidak menelan seluruh area geser layar bawah; isinya tetap
+     bisa di-scroll dan scrollnya berantai ke halaman.
+   Cache: css/modern-override.css + js/mikhmon.js sudah ber-
+   penanda filemtime sejak lama; v3.2.45 menambahkan penanda
+   yang sama ke sisa aset admin yang belum berversi (font-
+   awesome, mikhmon-ui, pace, jquery di headhtml.php; editor
+   CodeMirror di vouchereditor.php; pusher + chart di Billing;
+   highcharts di index.php + resumereport.php) supaya tiap
+   deploy langsung terasa di HP tanpa refresh paksa. */
+@media (max-width: 768px) {
+    :root {
+        --mp-bottom-nav-height: calc(70px + env(safe-area-inset-bottom, 0px));
+    }
+    html {
+        scroll-padding-bottom: calc(var(--mp-bottom-nav-height) + 40px) !important;
+    }
+    .mp-bottom-nav {
+        box-sizing: border-box !important;
+        height: var(--mp-bottom-nav-height) !important;
+    }
+    .mp-bottom-item {
+        box-sizing: border-box !important;
+        height: 54px !important;
+        min-height: 54px !important;
+        line-height: 1.15 !important;
+    }
+    .mp-bottom-item i { line-height: 1 !important; }
+    .mp-bottom-item span { line-height: 1.15 !important; }
+    #main {
+        padding-bottom: calc(var(--mp-bottom-nav-height) + 48px) !important;
+    }
+
+    /* Template Editor: kotak Variable tidak mendominasi layar
+       bawah HP (scroll halaman tidak tertelan kotak) */
+    #main .mp-vouchereditor .variable-box-modern {
+        height: min(42dvh, 380px) !important;
+        max-height: min(42dvh, 380px) !important;
+    }
+}

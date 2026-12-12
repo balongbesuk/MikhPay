@@ -616,8 +616,8 @@ elseif ($ppp == "edit-profile") {
 </div>
 </div>
 </div>
-<script src="./js/highcharts/highcharts.js"></script>
-<script src="./js/highcharts/themes/hc.<?= $theme; ?>.js"></script>
+<script src="./js/highcharts/highcharts.js?v=<?= @filemtime(__DIR__ . '/js/highcharts/highcharts.js') ?: 1 ?>"></script>
+<script src="./js/highcharts/themes/hc.<?= $theme; ?>.js?v=<?= @filemtime(__DIR__ . '/js/highcharts/themes/hc.' . $theme . '.js') ?: 1 ?>"></script>
 <script src="./js/mikhmon-ui.<?= $theme; ?>.min.js?v=<?= @filemtime(__DIR__ . '/js/mikhmon-ui.' . $theme . '.min.js') ?: 1 ?>"></script>
 <script src="./js/mikhmon.js?v=<?= @filemtime(__DIR__ . '/js/mikhmon.js') ?: 1 ?>"></script>
 

@@ -86,8 +86,8 @@ if (!isset($_SESSION["mikhmon"])) {
 }
 ?>
 <!-- Create a simple CodeMirror instance -->
-<link rel="stylesheet" href="./css/editor.min.css">
-<script src="./js/editor.min.js"></script>	
+<link rel="stylesheet" href="./css/editor.min.css?v=<?= @filemtime(__DIR__ . '/../css/editor.min.css') ?: 1 ?>">
+<script src="./js/editor.min.js?v=<?= @filemtime(__DIR__ . '/../js/editor.min.js') ?: 1 ?>"></script>	
 
 
 <div class="editor-row-flex mp-vouchereditor">

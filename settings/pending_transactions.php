@@ -1517,7 +1517,7 @@ uasort($profileSales, function($a, $b) {
 
 <?php if (!empty($ws_app_key)): ?>
     <!-- S10 (v3.2.27): sama seperti frontpage.php — Pusher di-self-host. -->
-    <script src="js/pusher.min.js"></script>
+    <script src="js/pusher.min.js?v=<?= @filemtime(__DIR__ . '/../js/pusher.min.js') ?: 1 ?>"></script>
 <?php endif; ?>
 
 <script>
@@ -1679,7 +1679,7 @@ function loadChartJsAndRender() {
     // new Chart()/destroy() tidak berubah). Fallback offline di bawah
     // ("Chart.js tidak termuat." + daftar teks) dipertahankan.
     var script = document.createElement('script');
-    script.src = "js/chart.min.js";
+    script.src = "js/chart.min.js?v=<?= @filemtime(__DIR__ . '/../js/chart.min.js') ?: 1 ?>";
     script.onload = function() {
         clearTimeout(timeout);
         renderCharts();

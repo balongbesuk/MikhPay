@@ -80,8 +80,8 @@ if ($currency == in_array($currency, $cekindo['indo'])) {
               <div class="mp-card-body">
                 <div class="row">
 
-                  <script src="./js/highcharts/highcharts.js"></script>
-                  <script src="./js/highcharts/themes/hc.<?= $theme; ?>.js"></script>
+                  <script src="./js/highcharts/highcharts.js?v=<?= @filemtime(__DIR__ . '/../js/highcharts/highcharts.js') ?: 1 ?>"></script>
+                  <script src="./js/highcharts/themes/hc.<?= $theme; ?>.js?v=<?= @filemtime(__DIR__ . '/../js/highcharts/themes/hc.' . $theme . '.js') ?: 1 ?>"></script>
 
 
 <div class="col-12" id="container"></div>
