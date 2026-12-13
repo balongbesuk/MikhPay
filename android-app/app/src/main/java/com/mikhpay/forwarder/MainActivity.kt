@@ -953,6 +953,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
+     * Sesi GoBiz mati: refresh terakhir gagal karena sesi kedaluwarsa
+     * (status yang disimpan GobizTokenManager saat silent refresh timeout).
+     * Token di server bisa masih aktif, tapi tanpa login ulang token itu
+     * akan mati dan tidak bisa diperbarui — keadaan bahaya, kartu merah.
+     * Sesudah login/refresh sukses status berubah "Sukses diperbarui",
+     * jadi kartu otomatis kembali hijau.
+     */
+    private fun isSessionDeadRefresh(): Boolean {
+        val lastStatus = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
+            .getString(GobizTokenManager.KEY_LAST_REFRESH_STATUS, "") ?: ""
+        return lastStatus.contains("Sesi GoBiz kedaluwarsa")
+    }
+
+    /**
      * H1: atur baris status GoPay (titik + teks + visibilitas Sync) dan
      * BORDER kartu token: kedaluwarsa/mati = merah jelas, belum terhubung
      * = kuning, aktif = seperti biasa — di kartu Beranda dan tab GoBiz,
@@ -1026,7 +1040,9 @@ class MainActivity : AppCompatActivity() {
                     setGopayStatus(
                         R.drawable.circle_red,
                         "${getString(R.string.gopay_offline)}\n${refreshStatusLine()}",
-                        TokenCardState.NOT_CONNECTED,
+                        // Sesi mati tetap bahaya walau server tak menjawab.
+                        if (isSessionDeadRefresh()) TokenCardState.EXPIRED
+                        else TokenCardState.NOT_CONNECTED,
                         true
                     )
                 }
@@ -1087,7 +1103,20 @@ class MainActivity : AppCompatActivity() {
                                 } else {
                                     getString(R.string.gopay_active, refreshNote)
                                 }
-                                setGopayStatus(R.drawable.circle_green, label, TokenCardState.ACTIVE, false)
+                                if (isSessionDeadRefresh()) {
+                                    // Token server masih aktif, tapi sesi GoBiz mati:
+                                    // refresh gagal dan token tidak bisa diperbarui
+                                    // tanpa login ulang. Kartu merah + masuk daftar
+                                    // Perlu Diperbaiki, bukan hijau "Semua Jalan".
+                                    setGopayStatus(
+                                        R.drawable.circle_red,
+                                        "$label\n${getString(R.string.gopay_session_dead)}",
+                                        TokenCardState.EXPIRED,
+                                        true
+                                    )
+                                } else {
+                                    setGopayStatus(R.drawable.circle_green, label, TokenCardState.ACTIVE, false)
+                                }
                             }
                         } catch (e: Exception) {
                             // ignore parse errors

@@ -14,6 +14,8 @@
     <color name="mp_input_bg">#0F2A20</color>
     <color name="mp_tab_bg">#10281F</color>
     <color name="mp_danger">#FF8A80</color>
+    <!-- Latar kartu token kedaluwarsa/sesi mati: merah gelap, teks putih. -->
+    <color name="mp_danger_card">#8C1D18</color>
     <color name="mp_danger_bg">#3A1D1D</color>
     <color name="mp_warn">#FFD54F</color>
     <color name="mp_warn_bg">#38300F</color>

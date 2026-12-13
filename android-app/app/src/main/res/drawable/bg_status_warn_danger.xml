@@ -3,5 +3,5 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/mp_warn_bg" />
     <corners android:radius="16dp" />
-    <stroke android:width="2dp" android:color="@color/mp_danger" />
+    <stroke android:width="3dp" android:color="@color/mp_danger" />
 </shape>

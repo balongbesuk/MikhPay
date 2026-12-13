@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Kartu status token tab GoBiz saat kedaluwarsa/mati: hijau + border merah tebal. -->
+<!-- Kartu status token tab GoBiz saat kedaluwarsa/sesi mati: latar merah
+     penuh + border merah tebal, teks putih tetap terbaca, kedua mode.
+     Sebelumnya latar hijau + border merah 3dp — kalah oleh hijaunya. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/mp_primary" />
+    <solid android:color="@color/mp_danger_card" />
     <corners android:radius="16dp" />
     <stroke android:width="3dp" android:color="@color/mp_danger" />
 </shape>

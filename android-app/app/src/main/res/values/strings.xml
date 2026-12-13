@@ -105,6 +105,7 @@
     <string name="gopay_expired_refreshing">GoPay Token: Kedaluwarsa — memperbarui…</string>
     <string name="gopay_refresh_failed">GoPay Token: Gagal diperbarui — %1$s. Ketuk Sync untuk login ulang.</string>
     <string name="gopay_active">GoPay Token: Aktif%1$s</string>
+    <string name="gopay_session_dead">Sesi GoBiz kedaluwarsa — login ulang agar token bisa diperbarui.</string>
     <string name="gopay_merchant_active">GoPay: %1$s%2$s</string>
     <string name="refresh_line">Terakhir diperbarui: %1$s • %2$s</string>
     <string name="refresh_never">belum pernah</string>
