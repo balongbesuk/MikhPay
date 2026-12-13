@@ -2,6 +2,15 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.61] - 2026-12-13
+
+### Diperbaiki (pencarian Daftar Pengguna hanya melihat 50 baris pertama)
+- **Sebabnya**: dari laporan ilham — mencari "mulyadi" di Daftar Pengguna tidak ketemu, baru muncul sesudah filter Profil diganti Rumahan. Daftar pengguna dipaginasi 50 baris per halaman di server (`hotspot/users.php`), tetapi kotak cari lama hanya menyaring baris yang sudah tampil di browser (JS `#filterTable`). Pengguna urutan di atas 50 tidak ada di halaman, jadi tidak pernah ketemu; profil sempit di bawah 50 baru ketemu.
+- **Perbaikan (`hotspot/users.php`)**: pencarian kini **server-side sebelum paginasi** — parameter `q` menyaring seluruh daftar hasil filter profil/komentar/kedaluwarsa pada nama, komentar, profil, dan MAC address (tidak peka huruf besar/kecil), lalu jumlah dan paginasi dihitung dari hasil saring. Kotak cari menjadi form GET (Enter atau tombol Cari) yang mempertahankan filter profil/komentar dan sesi, mereset ke halaman 1, menampilkan kembali kata kunci ter-escape, dan ada tombol × untuk mengosongkan pencarian. JS `filterTable` halaman lain tidak diubah; di Users id kotak cari diganti supaya hasil server tidak disaring ulang di browser.
+- **Dropdown Profil**: opsi pertama kini bernilai URL `profile=all` (sebelumnya tanpa nilai, memilihnya ulang nyasar ke halaman tidak ada), profil aktif tampil terpilih, nama profil di-`urlencode` + `htmlspecialchars`, dan kata kunci pencarian ikut terbawa saat berganti profil/komentar. Pilihan dropdown komentar diambil dari daftar sebelum pencarian supaya tidak ikut menyempit.
+- **Hasil kosong**: mencari tanpa hasil kini menampilkan baris kosong "Tidak ada hasil untuk pencarian atau filter ini" apa adanya — redirect paksa ke `profile=all` tidak lagi jalan saat pencarian/filter aktif (dan tidak berputar saat semua profil memang kosong). Parameter `profile` kosong diperlakukan sebagai tampilkan semua, tidak lagi query `?profile=` kosong ke router.
+- **Belum teruji live**: `php -l` wajib saat deploy di VPS untuk `hotspot/users.php`; TIDAK ada payload uji dan ronde ini TIDAK deploy. Perlu tes ilham sesudah deploy: cari nama pengguna urutan jauh di filter Tampilkan semua (ketemu), cari di dalam profil tertentu, kosongkan pencarian (daftar penuh kembali), cari kata yang tidak ada (baris kosong tampil, tidak mental), dropdown Profil menunjukkan profil aktif, tampilan HP tidak overflow.
+
 ### [MikhPay v3.2.60] - 2026-12-12
 
 ### Diubah (ganti nama Mikhmon menjadi MikhPay di seluruh tampilan)

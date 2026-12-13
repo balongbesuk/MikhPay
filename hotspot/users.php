@@ -26,7 +26,15 @@ if (!isset($_SESSION["mikhmon"])) {
 
   $proplist = array(".proplist" => ".id,server,name,password,profile,mac-address,uptime,bytes-in,bytes-out,comment");
 
-  if ($prof == "all") {
+  // Pencarian server-side (sebelum paginasi) — kotak cari lama hanya menyaring
+  // 50 baris halaman aktif di browser, pengguna urutan >50 tidak pernah ketemu.
+  $search = isset($_GET['q']) ? trim((string)$_GET['q']) : "";
+  // Profil kosong = tampilkan semua, jangan query ?profile= kosong ke router.
+  if ($prof == "" && $comm == "") {
+    $prof = "all";
+  }
+
+  if ($prof == "all" || $prof == "") {
     $getuser = $API->comm("/ip/hotspot/user/print", $proplist);
     $TotalReg = count($getuser);
     $counttuser = $TotalReg;
@@ -68,6 +76,21 @@ if (!isset($_SESSION["mikhmon"])) {
     $counttuser = $TotalReg;
     
   }
+  // Daftar komentar dropdown diambil dari daftar sebelum pencarian,
+  // supaya pilihan komentar tidak ikut menyempit saat mencari.
+  $users_for_comment = is_array($getuser) ? $getuser : array();
+  if ($search !== "" && is_array($getuser)) {
+    $getuser = array_values(array_filter($getuser, function ($usr) use ($search) {
+      foreach (array('name', 'comment', 'profile', 'mac-address') as $field) {
+        if (isset($usr[$field]) && stripos((string)$usr[$field], $search) !== false) {
+          return true;
+        }
+      }
+      return false;
+    }));
+    $TotalReg = count($getuser);
+    $counttuser = $TotalReg;
+  }
   // Pagination: 50 baris per halaman (render sekaligus memberatkan HP admin).
   $users_per_page = 50;
   $users_page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
@@ -87,7 +110,9 @@ if (!isset($_SESSION["mikhmon"])) {
 <div class="mp-card-header" style="padding: 16px 24px !important;">
     <div class="header-actions-wrapper">
         <h3 style="margin: 0;"><i class="fa fa-users"></i> <?= $_users ?>
-            <?php if ($counttuser == 0) {
+            <?php if ($counttuser == 0 && $search === "" && $comm == "" && $exp != "1" && $prof != "all") {
+              // Profil tertentu kosong: kembali ke semua. Saat mencari/filter
+              // aktif hasil kosong ditampilkan apa adanya, tidak mental.
               echo "<script>window.location='./?hotspot=users&profile=all&session=" . $session . "</script>";
             } ?>
             <small id="loader" style="display: none;" ><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></small>
@@ -104,30 +129,51 @@ if (!isset($_SESSION["mikhmon"])) {
 <div class="mp-card-body">
   <div class="filter-row-flex">
     <div class="filter-inputs-group">
-      <input id="filterTable" type="text" class="filter-control-modern" placeholder="<?= $_search ?>">
+      <form method="get" action="./" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <input type="hidden" name="hotspot" value="users">
+        <?php if ($comm != "") { ?>
+        <input type="hidden" name="comment" value="<?= htmlspecialchars($comm, ENT_QUOTES, 'UTF-8'); ?>">
+        <?php } else { ?>
+        <input type="hidden" name="profile" value="<?= htmlspecialchars($prof != "" ? $prof : "all", ENT_QUOTES, 'UTF-8'); ?>">
+        <?php } ?>
+        <?php if ($exp == "1") { ?>
+        <input type="hidden" name="exp" value="1">
+        <?php } ?>
+        <input type="hidden" name="session" value="<?= htmlspecialchars($session, ENT_QUOTES, 'UTF-8'); ?>">
+        <input id="searchUsers" name="q" type="text" class="filter-control-modern" placeholder="<?= $_search ?>" value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8'); ?>">
+        <button type="submit" class="btn-modern-filter-action btn-secondary" title="<?= $_search ?>"><i class="fa fa-search"></i> <?= $_search ?></button>
+        <?php if ($search !== "") {
+          $clear_qs = array('hotspot' => 'users', 'session' => $session);
+          if ($comm != "") { $clear_qs['comment'] = $comm; } else { $clear_qs['profile'] = ($prof != "" ? $prof : "all"); }
+          if ($exp == "1") { $clear_qs['exp'] = "1"; }
+        ?>
+        <a href="./?<?= htmlspecialchars(http_build_query($clear_qs), ENT_QUOTES, 'UTF-8'); ?>" class="btn-modern-filter-action btn-secondary" title="<?= $_show_all ?>">&times;</a>
+        <?php } ?>
+      </form>
       
       <select class="filter-control-modern" onchange="location = this.value; loader()" title="<?= $_filter ?>: <?= $_profile ?>">
-        <option><?= $_profile ?> </option>
-        <option value="./?hotspot=users&profile=all&session=<?= $session; ?>"><?= $_show_all ?></option>
+        <option value="./?hotspot=users&profile=all&session=<?= $session; ?><?= $search !== "" ? "&q=" . urlencode($search) : ""; ?>"><?= $_profile ?> </option>
+        <option value="./?hotspot=users&profile=all&session=<?= $session; ?><?= $search !== "" ? "&q=" . urlencode($search) : ""; ?>"<?= ($prof == "all" || $prof == "") && $comm == "" ? " selected" : ""; ?>><?= $_show_all ?></option>
         <?php
         for ($i = 0; $i < $TotalReg2; $i++) {
           $profile = $getprofile[$i];
-          echo "<option value='./?hotspot=users&profile=" . $profile['name'] . "&session=" . $session . "'>" . $profile['name'] . "</option>";
+          $pname = $profile['name'];
+          echo "<option value='./?hotspot=users&profile=" . urlencode($pname) . "&session=" . $session . ($search !== "" ? "&q=" . urlencode($search) : "") . "'" . ($prof === $pname ? " selected" : "") . ">" . htmlspecialchars($pname, ENT_QUOTES, 'UTF-8') . "</option>";
         }
         ?>
       </select>
 
-      <select class="filter-control-modern" id="comment" name="comment" onchange="location = './?hotspot=users&comment='+ this.value +'&session=<?= $session;?>';">
+      <select class="filter-control-modern" id="comment" name="comment" onchange="location = './?hotspot=users&comment='+ encodeURIComponent(this.value) +'&session=<?= $session;?><?= $search !== "" ? "&q=" . urlencode($search) : ""; ?>';">
         <?php
         if ($comm != "") {
         } else {
           echo "<option value=''>".$_comment."</option>";
         }
         $acomment_arr = array();
-        $TotalReg = count($getuser);
-        for ($i = 0; $i < $TotalReg; $i++) {
-          $ucomment = $getuser[$i]['comment'];
-          $uprofile = $getuser[$i]['profile'];
+        $comment_total = count($users_for_comment);
+        for ($i = 0; $i < $comment_total; $i++) {
+          $ucomment = $users_for_comment[$i]['comment'];
+          $uprofile = $users_for_comment[$i]['profile'];
           
           $group_comment = $ucomment;
           if (strpos($ucomment, "QRIS-") !== false) {
@@ -153,7 +199,7 @@ if (!isset($_SESSION["mikhmon"])) {
         foreach ($comments as $tcomment => $value) {
           $clean_comment = explode("#", $tcomment)[0];
           $uprof = explode("#", $tcomment)[1];
-          echo "<option value='" . $clean_comment . "' >". $clean_comment." ".$uprof. " [".$value. "]</option>";
+          echo "<option value='" . htmlspecialchars($clean_comment, ENT_QUOTES, 'UTF-8') . "'" . ($comm === $clean_comment ? " selected" : "") . ">". htmlspecialchars($clean_comment, ENT_QUOTES, 'UTF-8')." ".htmlspecialchars($uprof, ENT_QUOTES, 'UTF-8'). " [".$value. "]</option>";
         }
         ?>
       </select>
@@ -285,7 +331,7 @@ for ($i = $users_offset; $i < $users_end; $i++) {
 }
 ?>
   </tr>
-<?php if (empty($users_page_rows) && $TotalReg == 0): ?>
+<?php if ($TotalReg == 0): ?>
   <tr><td colspan="10" class="mp-empty mp-empty-sm"><i class="fa fa-users"></i><strong><?= $_empty_title ?></strong><span><?= $_empty_search_desc ?></span></td></tr>
 <?php endif; ?>
   </tbody>
