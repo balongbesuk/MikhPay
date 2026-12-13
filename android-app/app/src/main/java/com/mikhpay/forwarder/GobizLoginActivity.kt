@@ -130,9 +130,11 @@ class GobizLoginActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             cookieManager.setAcceptThirdPartyCookies(webView, false)
         }
-        // Clear old access_token cookies so re-login does not immediately re-submit an expired token
-        cookieManager.setCookie(targetUrl, "access_token=; Max-Age=0; path=/")
-        cookieManager.setCookie("https://app.gobiz.co.id", "access_token=; Max-Age=0; path=/")
+        // JANGAN hapus access_token saat layar login dibuka: menghapusnya
+        // sebelum token pengganti terbukti ada me-logout sesi yang masih
+        // hidup (Sync Ulang langsung mendarat di halaman login). Token
+        // lama tidak akan terkirim ulang karena penangkapan mensyaratkan
+        // token != token lama; login ulang sungguhan mencetak token baru.
 
         webView.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
@@ -376,6 +378,8 @@ class GobizLoginActivity : AppCompatActivity() {
                                     putBoolean(GobizTokenManager.KEY_GOBIZ_SESSION_ACTIVE, true)
                                     putString(GobizTokenManager.KEY_LAST_REFRESH_STATUS, "Login manual sukses")
                                     putInt(GobizTokenManager.KEY_REFRESH_FAIL_COUNT, 0)
+                                    putLong(GobizTokenManager.KEY_LAST_FAIL_TIME, 0L)
+                                    putLong(GobizTokenManager.KEY_LAST_ALIVE_CHECK_TIME, 0L)
                                     // Episode kegagalan selesai: reset anti-spam
                                     // notifikasi token mati.
                                     putLong(GobizTokenManager.KEY_LAST_TOKEN_DEAD_NOTIF_TIME, 0L)

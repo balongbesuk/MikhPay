@@ -106,6 +106,7 @@
     <string name="gopay_refresh_failed">GoPay Token: Gagal diperbarui — %1$s. Ketuk Sync untuk login ulang.</string>
     <string name="gopay_active">GoPay Token: Aktif%1$s</string>
     <string name="gopay_session_dead">Sesi GoBiz kedaluwarsa — login ulang agar token bisa diperbarui.</string>
+    <string name="gopay_session_alive_no_rotation">Sesi GoBiz hidup, token belum berotasi — dicoba lagi siklus berikutnya.</string>
     <string name="gopay_refresh_offline">Refresh token gagal (portal lambat/offline) — akan dicoba lagi otomatis.</string>
     <string name="gopay_merchant_active">GoPay: %1$s%2$s</string>
     <string name="refresh_line">Terakhir diperbarui: %1$s • %2$s</string>

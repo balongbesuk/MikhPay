@@ -41,6 +41,21 @@ object GobizTokenManager {
     // Kegagalan silent refresh berturut-turut (timeout). Notifikasi token
     // mati hanya sesudah 2x beruntun; sukses/login manual mereset ke 0.
     const val KEY_REFRESH_FAIL_COUNT = "gobiz_refresh_fail_count"
+    // Diagnostik percobaan refresh terakhir (TANPA nilai token): jam
+    // percobaan, kategori URL akhir, keadaan token terlihat, ada/tidaknya
+    // refresh_token. Ditampilkan ringkas di tab GoBiz.
+    const val KEY_LAST_ATTEMPT_TIME = "gobiz_last_attempt_time"
+    const val KEY_DIAG_URL_CATEGORY = "gobiz_diag_url_category"
+    const val KEY_DIAG_TOKEN_STATE = "gobiz_diag_token_state"
+    const val KEY_DIAG_REFRESH_PRESENT = "gobiz_diag_refresh_present"
+    // Jeda antar-kegagalan: sesudah gagal, pemicu mana pun (alarm/Handler/
+    // onResume) tidak mencoba lagi sebelum jeda ini lewat, agar 2 kegagalan
+    // beruntun benar-benar terpisah waktu — bukan 3 menit kemudian.
+    // Sync Ulang paksa pengguna (force) dikecualikan.
+    const val KEY_LAST_FAIL_TIME = "gobiz_last_fail_time"
+    // Terakhir terbukti sesi hidup tapi token belum berotasi: percobaan
+    // berikutnya menunggu siklus refresh berikut, bukan tiap pemicu.
+    const val KEY_LAST_ALIVE_CHECK_TIME = "gobiz_last_alive_check_time"
     const val REFRESH_REMINDER_NOTIFICATION_ID = 1002
     private const val TOKEN_DEAD_CHANNEL_ID = "mikhpay_token_channel"
     const val KEY_LAST_ACCESS_TOKEN = "last_gobiz_access_token"
@@ -64,6 +79,14 @@ object GobizTokenManager {
     // Token sendiri baru kedaluwarsa ~24 jam, jadi pengingat ini datang
     // jauh sebelum verifikasi GoPay benar-benar gagal.
     private const val REFRESH_REMINDER_THRESHOLD_MS = 5 * 60 * 60 * 1000L
+
+    // Jeda wajib sesudah kegagalan refresh sebelum percobaan berikutnya.
+    private const val FAIL_RETRY_GAP_MS = 45 * 60 * 1000L
+
+    // Jendela polling penangkapan token: 24 detik NYATA sejak portal
+    // dimuat, dihitung dari waktu berlalu — bukan jumlah panggilan polling.
+    private const val POLL_WINDOW_MS = 24_000L
+    private const val POLL_INTERVAL_MS = 2_000L
     const val GOBIZ_PORTAL_URL = "https://portal.gofoodmerchant.co.id/"
     const val GOBIZ_USER_AGENT = "Mozilla/5.0 (Linux; Android 12; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36"
 
@@ -138,6 +161,25 @@ object GobizTokenManager {
             return
         }
 
+        if (!force) {
+            val nowMs = System.currentTimeMillis()
+            // Sesi terbukti hidup tapi token belum berotasi pada siklus ini:
+            // tunggu siklus refresh berikut, jangan memuat portal tiap pemicu.
+            val lastAliveCheck = sharedPref.getLong(KEY_LAST_ALIVE_CHECK_TIME, 0L)
+            if (lastAliveCheck > 0L && nowMs - lastAliveCheck < REFRESH_INTERVAL_MS) {
+                Log.d(TAG, "Sesi GoBiz hidup, token belum berotasi; menunggu siklus berikutnya.")
+                onResult?.invoke(false, "Sesi hidup, token belum berotasi")
+                return
+            }
+            // Jeda antar-kegagalan 45 menit untuk semua pemicu otomatis.
+            val lastFail = sharedPref.getLong(KEY_LAST_FAIL_TIME, 0L)
+            if (lastFail > 0L && nowMs - lastFail < FAIL_RETRY_GAP_MS) {
+                Log.d(TAG, "Refresh gagal baru-baru ini; menunggu jeda antar-kegagalan.")
+                onResult?.invoke(false, "Menunggu jeda sesudah kegagalan refresh")
+                return
+            }
+        }
+
         if (isRefreshing) {
             Log.d(TAG, "Silent refresh sedang berlangsung...")
             onResult?.invoke(false, "Proses refresh sedang berjalan")
@@ -183,64 +225,119 @@ object GobizTokenManager {
                 cookieManager.setAcceptThirdPartyCookies(webView, false)
 
                 val oldToken = SecurePrefs.getLastGobizToken(appContext)
-                // Clear stale access_token cookie so GoBiz SPA mints a new one from session/refresh cookies
-                cookieManager.setCookie(GOBIZ_PORTAL_URL, "access_token=; Max-Age=0; path=/")
-                cookieManager.setCookie("https://app.gobiz.co.id", "access_token=; Max-Age=0; path=/")
+                // JANGAN hapus access_token (cookie/storage) sebelum token
+                // pengganti terbukti tertangkap. Cara lama menghapus cookie
+                // dulu; bila penangkapan gagal, sesi tertinggal logout
+                // (login 19:37, sesi hilang 21:40, Sync Ulang mendarat di
+                // halaman login). Portal dimuat apa adanya: SPA merotasi
+                // token bila memang waktunya, dan token yang terbaca
+                // dibandingkan dengan token lama tanpa merusak sesi.
 
                 var tokenCaptured = false
+                var finished = false
+                var sawSameToken = false
+                var sawAnyToken = false
+                var sawRefreshToken = false
+                var extractInFlight = false
                 // URL akhir WebView (hanya di memori, tidak ditulis ke log —
                 // H-06) untuk membedakan sebab gagal: redirect ke halaman
                 // login = sesi mati sungguhan; tetap di portal tapi token
                 // tidak muncul = lambat/offline.
                 var lastFinalUrl: String? = null
 
-                // Polling helper untuk memeriksa cookies & localStorage berkala selama halaman memuat
+                appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit().putLong(KEY_LAST_ATTEMPT_TIME, System.currentTimeMillis()).apply()
+
+                // SATU rantai polling saja, dijadwalkan dari sini; onPageFinished
+                // TIDAK menambah rantai. Batasnya waktu berlalu nyata
+                // (POLL_WINDOW_MS sejak portal dimuat), bukan jumlah panggilan,
+                // jadi redirect SPA berkali-kali tidak menghabiskan percobaan
+                // dalam hitungan detik.
                 timeoutHandler = Handler(Looper.getMainLooper())
-                var attempts = 0
-                val maxAttempts = 12 // 12 x 2s = 24 detik maksimal
+                val pollStartElapsed = SystemClock.elapsedRealtime()
+
+                fun finishOutcome() {
+                    if (finished || tokenCaptured || !isRefreshing) return
+                    finished = true
+                    // Flush cookie juga pada jalur gagal: bila SPA sempat
+                    // merotasi refresh token saat portal dimuat, hasil
+                    // rotasinya tidak hilang saat proses dimatikan.
+                    cookieManager.flush()
+                    val sessionDead = isLoginUrl(lastFinalUrl)
+                    val urlCategory = if (sessionDead) "login" else "portal"
+                    val tokenState = when {
+                        sawSameToken -> "sama"
+                        sawAnyToken -> "baru"
+                        else -> "tidak ada"
+                    }
+                    if (sawSameToken && !sessionDead) {
+                        // Token sama + halaman portal = sesi HIDUP, token
+                        // belum berotasi. Bukan kegagalan: jangan vonis mati,
+                        // jangan upload token lama seolah segar (waktu sukses
+                        // tidak diperbarui palsu), coba lagi siklus berikut.
+                        with(appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()) {
+                            putLong(KEY_LAST_ALIVE_CHECK_TIME, System.currentTimeMillis())
+                            putInt(KEY_REFRESH_FAIL_COUNT, 0)
+                            putString(KEY_LAST_REFRESH_STATUS, "Sesi hidup, token belum berotasi — dicoba lagi siklus berikutnya")
+                            apply()
+                        }
+                        saveDiag(appContext, urlCategory, tokenState, sawRefreshToken)
+                        Log.i(TAG, "Sesi GoBiz hidup, token belum berotasi; menunggu siklus berikutnya.")
+                        cleanup(false, "Sesi hidup, token belum berotasi", onResult)
+                        return
+                    }
+                    val failCount = recordRefreshFailure(appContext, sessionDead)
+                    saveDiag(appContext, urlCategory, tokenState, sawRefreshToken)
+                    Log.w(TAG, "Timeout Silent Refresh: token baru tidak muncul dalam 24 detik (sesiMati=$sessionDead, gagalBeruntun=$failCount).")
+                    // Retry sebelum vonis: kegagalan pertama bisa offline/
+                    // lambat sesaat. Percobaan berikutnya terpisah jeda
+                    // FAIL_RETRY_GAP_MS; notifikasi token mati hanya sesudah
+                    // 2 kegagalan berturut-turut yang terpisah jeda itu.
+                    if (failCount >= 2) {
+                        notifyTokenDead(appContext)
+                    }
+                    cleanup(
+                        false,
+                        if (sessionDead) "Sesi GoBiz kedaluwarsa" else "Portal GoBiz lambat/offline",
+                        onResult
+                    )
+                }
 
                 checkCookieRunnable = object : Runnable {
                     override fun run() {
-                        if (tokenCaptured || !isRefreshing) return
-
-                        extractTokensFromWebView(webView, cookieManager) { token, refreshToken ->
-                            if (tokenCaptured || !isRefreshing) return@extractTokensFromWebView
-                            if (token.length > 20 && (token != oldToken || refreshToken.length > 15)) {
-                                tokenCaptured = true
-                                cookieManager.flush()
-                                Log.i(TAG, "Token GoBiz berhasil tertangkap secara silent!")
-                                uploadRefreshedToken(appContext, webhookUrl, apiKey, token, refreshToken, onResult)
-                            }
+                        if (tokenCaptured || finished || !isRefreshing) return
+                        if (extractInFlight) {
+                            // Ekstraksi sebelumnya belum kembali; tetap satu
+                            // rantai, cek lagi sebentar lagi.
+                            timeoutHandler?.postDelayed(this, 500L)
+                            return
                         }
-
-                        attempts++
-                        if (!tokenCaptured) {
-                            if (attempts < maxAttempts) {
-                                timeoutHandler?.postDelayed(this, 2000L)
-                            } else {
-                                // Flush cookie juga pada jalur gagal: bila SPA
-                                // sempat merotasi refresh token saat portal
-                                // dimuat, hasil rotasinya tidak hilang saat
-                                // proses dimatikan.
-                                cookieManager.flush()
-                                val sessionDead = isLoginUrl(lastFinalUrl)
-                                val failCount = recordRefreshFailure(appContext, sessionDead)
-                                Log.w(TAG, "Timeout Silent Refresh: token tidak muncul dalam 24 detik (sesiMati=$sessionDead, gagalBeruntun=$failCount).")
-                                // Retry sebelum vonis: kegagalan pertama bisa
-                                // offline/lambat sesaat — alarm per jam
-                                // berikutnya mencoba lagi (gerbang interval
-                                // memakai waktu sukses terakhir, sudah lewat).
-                                // Notifikasi token mati hanya sesudah 2
-                                // kegagalan berturut-turut; anti-spam 6 jam di
-                                // dalam notifyTokenDead tetap berlaku.
-                                if (failCount >= 2) {
-                                    notifyTokenDead(appContext)
+                        extractInFlight = true
+                        extractTokensFromWebView(webView, cookieManager) { token, refreshToken ->
+                            extractInFlight = false
+                            if (tokenCaptured || finished || !isRefreshing) return@extractTokensFromWebView
+                            if (refreshToken.length > 15) sawRefreshToken = true
+                            if (token.length > 20) {
+                                sawAnyToken = true
+                                if (token != oldToken) {
+                                    // Token pengganti terbukti tertangkap:
+                                    // baru sekarang upload + flush.
+                                    tokenCaptured = true
+                                    cookieManager.flush()
+                                    saveDiag(appContext, if (isLoginUrl(lastFinalUrl)) "login" else "portal", "baru", sawRefreshToken)
+                                    Log.i(TAG, "Token GoBiz baru berhasil tertangkap secara silent!")
+                                    uploadRefreshedToken(appContext, webhookUrl, apiKey, token, refreshToken, onResult)
+                                    return@extractTokensFromWebView
                                 }
-                                cleanup(
-                                    false,
-                                    if (sessionDead) "Sesi GoBiz kedaluwarsa" else "Portal GoBiz lambat/offline",
-                                    onResult
-                                )
+                                // Token sama dengan lama: sesi mungkin hidup,
+                                // beri SPA waktu penuh jendela polling untuk
+                                // merotasi sebelum menyimpulkan.
+                                sawSameToken = true
+                            }
+                            if (SystemClock.elapsedRealtime() - pollStartElapsed >= POLL_WINDOW_MS) {
+                                finishOutcome()
+                            } else {
+                                timeoutHandler?.postDelayed(this, POLL_INTERVAL_MS)
                             }
                         }
                     }
@@ -250,12 +347,16 @@ object GobizTokenManager {
                     override fun onPageFinished(view: WebView?, url: String?) {
                         // H-06: URL halaman tidak ditulis ke log; hanya
                         // disimpan di memori untuk vonis sebab gagal.
+                        // TIDAK menjalankan polling dari sini — rantai
+                        // polling tunggal sudah berjalan terjadwal.
                         lastFinalUrl = url
                         Log.d(TAG, "Headless WebView selesai memuat halaman GoBiz.")
-                        // Segera cek cookies saat page finish
-                        checkCookieRunnable?.run()
                     }
                 }
+
+                // Pengaman: bila callback ekstraksi tidak pernah kembali,
+                // vonis tetap jatuh sesudah jendela polling + tenggang.
+                timeoutHandler?.postDelayed({ finishOutcome() }, POLL_WINDOW_MS + 4_000L)
 
                 // Mulai muat URL GoBiz
                 webView.loadUrl(GOBIZ_PORTAL_URL)
@@ -335,6 +436,8 @@ object GobizTokenManager {
                                 putLong(KEY_LAST_TOKEN_DEAD_NOTIF_TIME, 0L)
                                 putLong(KEY_LAST_REFRESH_REMINDER_NOTIF_TIME, 0L)
                                 putInt(KEY_REFRESH_FAIL_COUNT, 0)
+                                putLong(KEY_LAST_FAIL_TIME, 0L)
+                                putLong(KEY_LAST_ALIVE_CHECK_TIME, 0L)
                                 apply()
                             }
                             // Token akses disimpan terenkripsi (K-01); bila enkripsi gagal,
@@ -372,7 +475,7 @@ object GobizTokenManager {
 
     private fun destroyHeadlessWebView() {
         try {
-            checkCookieRunnable?.let { timeoutHandler?.removeCallbacks(it) }
+            timeoutHandler?.removeCallbacksAndMessages(null)
             timeoutHandler = null
             checkCookieRunnable = null
 
@@ -611,10 +714,21 @@ object GobizTokenManager {
         }
         with(sharedPref.edit()) {
             putInt(KEY_REFRESH_FAIL_COUNT, failCount)
+            putLong(KEY_LAST_FAIL_TIME, System.currentTimeMillis())
             putString(KEY_LAST_REFRESH_STATUS, status)
             apply()
         }
         return failCount
+    }
+
+    /** Simpan diagnostik percobaan terakhir TANPA nilai token. */
+    private fun saveDiag(context: Context, urlCategory: String, tokenState: String, refreshPresent: Boolean) {
+        with(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()) {
+            putString(KEY_DIAG_URL_CATEGORY, urlCategory)
+            putString(KEY_DIAG_TOKEN_STATE, tokenState)
+            putBoolean(KEY_DIAG_REFRESH_PRESENT, refreshPresent)
+            apply()
+        }
     }
 
     private fun saveRefreshStatus(context: Context, status: String) {
