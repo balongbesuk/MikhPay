@@ -38,19 +38,32 @@ object GobizTokenManager {
     const val KEY_LAST_TOKEN_DEAD_NOTIF_TIME = "last_token_dead_notif_time"
     const val TOKEN_DEAD_NOTIFICATION_ID = 1001
     const val KEY_LAST_REFRESH_REMINDER_NOTIF_TIME = "last_refresh_reminder_notif_time"
+    // Kegagalan silent refresh berturut-turut (timeout). Notifikasi token
+    // mati hanya sesudah 2x beruntun; sukses/login manual mereset ke 0.
+    const val KEY_REFRESH_FAIL_COUNT = "gobiz_refresh_fail_count"
     const val REFRESH_REMINDER_NOTIFICATION_ID = 1002
     private const val TOKEN_DEAD_CHANNEL_ID = "mikhpay_token_channel"
     const val KEY_LAST_ACCESS_TOKEN = "last_gobiz_access_token"
 
-    // Interval refresh otomatis: 6 jam (sebelum token 24 jam kedaluwarsa)
-    private const val REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000L
+    // Interval refresh otomatis: 2 jam. Umur SESI GoBiz terbukti hanya
+    // ~6 jam (login 06:08 gagal refresh 12:08; login 12:44 gagal 19:10),
+    // jadi interval 6 jam selalu datang sesudah sesi lewat umur dan tidak
+    // pernah ada kesempatan refresh saat sesi masih hidup. Percobaan tiap
+    // 2 jam datang selagi sesi hidup; bila refresh berhasil memperpanjang
+    // sesi, sesi bisa terjaga terus. Jangan di bawah 2 jam (pola bot).
+    private const val REFRESH_INTERVAL_MS = 2 * 60 * 60 * 1000L
+
+    // Anti-spam notifikasi token mati + pengingat: TETAP 6 jam, terpisah
+    // dari interval refresh — interval yang lebih rapat tidak boleh membuat
+    // notifikasi ikut 3x lebih sering.
+    private const val NOTIF_ANTI_SPAM_MS = 6 * 60 * 60 * 1000L
 
     // Pengingat membuka aplikasi: tampil bila refresh sukses terakhir sudah
-    // lebih dari 7 jam lalu (jadwal refresh 6 jam + tenggang 1 jam untuk
-    // alarm tidak eksak / refresh diam yang mungkin sedang berjalan).
+    // lebih dari 5 jam lalu (2 siklus refresh 2 jam lewat + tenggang 1 jam
+    // untuk alarm tidak eksak / refresh diam yang mungkin sedang berjalan).
     // Token sendiri baru kedaluwarsa ~24 jam, jadi pengingat ini datang
     // jauh sebelum verifikasi GoPay benar-benar gagal.
-    private const val REFRESH_REMINDER_THRESHOLD_MS = 7 * 60 * 60 * 1000L
+    private const val REFRESH_REMINDER_THRESHOLD_MS = 5 * 60 * 60 * 1000L
     const val GOBIZ_PORTAL_URL = "https://portal.gofoodmerchant.co.id/"
     const val GOBIZ_USER_AGENT = "Mozilla/5.0 (Linux; Android 12; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36"
 
@@ -86,7 +99,7 @@ object GobizTokenManager {
     private var checkCookieRunnable: Runnable? = null
 
     /**
-     * Checks if silent refresh is needed based on elapsed time (> 6 jam) or force flag.
+     * Checks if silent refresh is needed based on elapsed time (> 2 jam) or force flag.
      */
     fun checkAndSilentRefresh(context: Context, force: Boolean = false, onResult: ((Boolean, String) -> Unit)? = null) {
         val sharedPref = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -175,6 +188,11 @@ object GobizTokenManager {
                 cookieManager.setCookie("https://app.gobiz.co.id", "access_token=; Max-Age=0; path=/")
 
                 var tokenCaptured = false
+                // URL akhir WebView (hanya di memori, tidak ditulis ke log —
+                // H-06) untuk membedakan sebab gagal: redirect ke halaman
+                // login = sesi mati sungguhan; tetap di portal tapi token
+                // tidak muncul = lambat/offline.
+                var lastFinalUrl: String? = null
 
                 // Polling helper untuk memeriksa cookies & localStorage berkala selama halaman memuat
                 timeoutHandler = Handler(Looper.getMainLooper())
@@ -200,13 +218,29 @@ object GobizTokenManager {
                             if (attempts < maxAttempts) {
                                 timeoutHandler?.postDelayed(this, 2000L)
                             } else {
-                                Log.w(TAG, "Timeout Silent Refresh: Tidak menemukan access_token setelah 24 detik.")
-                                saveRefreshStatus(appContext, "Gagal: Sesi GoBiz kedaluwarsa atau offline.")
-                                // Sesi mati (atau offline berkepanjangan): beri tahu
-                                // pengguna lewat notifikasi agar login ulang manual.
-                                // Anti-spam di dalam notifyTokenDead (maks. 1 per 6 jam).
-                                notifyTokenDead(appContext)
-                                cleanup(false, "Timeout atau sesi kedaluwarsa", onResult)
+                                // Flush cookie juga pada jalur gagal: bila SPA
+                                // sempat merotasi refresh token saat portal
+                                // dimuat, hasil rotasinya tidak hilang saat
+                                // proses dimatikan.
+                                cookieManager.flush()
+                                val sessionDead = isLoginUrl(lastFinalUrl)
+                                val failCount = recordRefreshFailure(appContext, sessionDead)
+                                Log.w(TAG, "Timeout Silent Refresh: token tidak muncul dalam 24 detik (sesiMati=$sessionDead, gagalBeruntun=$failCount).")
+                                // Retry sebelum vonis: kegagalan pertama bisa
+                                // offline/lambat sesaat — alarm per jam
+                                // berikutnya mencoba lagi (gerbang interval
+                                // memakai waktu sukses terakhir, sudah lewat).
+                                // Notifikasi token mati hanya sesudah 2
+                                // kegagalan berturut-turut; anti-spam 6 jam di
+                                // dalam notifyTokenDead tetap berlaku.
+                                if (failCount >= 2) {
+                                    notifyTokenDead(appContext)
+                                }
+                                cleanup(
+                                    false,
+                                    if (sessionDead) "Sesi GoBiz kedaluwarsa" else "Portal GoBiz lambat/offline",
+                                    onResult
+                                )
                             }
                         }
                     }
@@ -214,7 +248,9 @@ object GobizTokenManager {
 
                 webView.webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, url: String?) {
-                        // H-06: URL halaman tidak ditulis ke log.
+                        // H-06: URL halaman tidak ditulis ke log; hanya
+                        // disimpan di memori untuk vonis sebab gagal.
+                        lastFinalUrl = url
                         Log.d(TAG, "Headless WebView selesai memuat halaman GoBiz.")
                         // Segera cek cookies saat page finish
                         checkCookieRunnable?.run()
@@ -298,6 +334,7 @@ object GobizTokenManager {
                                 // notifikasi token mati.
                                 putLong(KEY_LAST_TOKEN_DEAD_NOTIF_TIME, 0L)
                                 putLong(KEY_LAST_REFRESH_REMINDER_NOTIF_TIME, 0L)
+                                putInt(KEY_REFRESH_FAIL_COUNT, 0)
                                 apply()
                             }
                             // Token akses disimpan terenkripsi (K-01); bila enkripsi gagal,
@@ -368,7 +405,7 @@ object GobizTokenManager {
             val sharedPref = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val now = System.currentTimeMillis()
             val lastNotif = sharedPref.getLong(KEY_LAST_TOKEN_DEAD_NOTIF_TIME, 0L)
-            if (now - lastNotif < REFRESH_INTERVAL_MS) {
+            if (now - lastNotif < NOTIF_ANTI_SPAM_MS) {
                 Log.d(TAG, "Notifikasi token mati dilewati (anti-spam, terakhir < 6 jam lalu).")
                 return
             }
@@ -488,7 +525,7 @@ object GobizTokenManager {
                 return
             }
             val lastReminder = sharedPref.getLong(KEY_LAST_REFRESH_REMINDER_NOTIF_TIME, 0L)
-            if (now - lastReminder < REFRESH_INTERVAL_MS) {
+            if (now - lastReminder < NOTIF_ANTI_SPAM_MS) {
                 Log.d(TAG, "Pengingat refresh dilewati (anti-spam, terakhir < 6 jam lalu).")
                 return
             }
@@ -545,6 +582,39 @@ object GobizTokenManager {
         } catch (_: Exception) {
             // Abaikan: notifikasi mungkin sudah tidak ada.
         }
+    }
+
+    /** true bila URL akhir adalah halaman login GoBiz (sesi mati sungguhan). */
+    private fun isLoginUrl(url: String?): Boolean {
+        if (url.isNullOrEmpty()) return false
+        val path = try {
+            java.net.URI(url).path?.lowercase() ?: return false
+        } catch (_: Exception) {
+            return false
+        }
+        return path.contains("login")
+    }
+
+    /**
+     * Catat satu kegagalan silent refresh (timeout) dan status jujurnya.
+     * Mengembalikan jumlah kegagalan berturut-turut; sukses refresh/login
+     * manual mereset hitungan. Sebab dibedakan di teks status: sesi mati
+     * (redirect login) vs portal lambat/offline (tetap di portal).
+     */
+    private fun recordRefreshFailure(context: Context, sessionDead: Boolean): Int {
+        val sharedPref = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val failCount = sharedPref.getInt(KEY_REFRESH_FAIL_COUNT, 0) + 1
+        val status = if (sessionDead) {
+            "Gagal: Sesi GoBiz kedaluwarsa — login ulang agar token bisa diperbarui. (gagal beruntun ke-$failCount)"
+        } else {
+            "Gagal: Portal GoBiz lambat/offline — dicoba lagi pada pemeriksaan berikutnya. (gagal beruntun ke-$failCount)"
+        }
+        with(sharedPref.edit()) {
+            putInt(KEY_REFRESH_FAIL_COUNT, failCount)
+            putString(KEY_LAST_REFRESH_STATUS, status)
+            apply()
+        }
+        return failCount
     }
 
     private fun saveRefreshStatus(context: Context, status: String) {

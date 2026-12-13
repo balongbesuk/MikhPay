@@ -375,6 +375,7 @@ class GobizLoginActivity : AppCompatActivity() {
                                     putLong(GobizTokenManager.KEY_LAST_REFRESH_TIME, System.currentTimeMillis())
                                     putBoolean(GobizTokenManager.KEY_GOBIZ_SESSION_ACTIVE, true)
                                     putString(GobizTokenManager.KEY_LAST_REFRESH_STATUS, "Login manual sukses")
+                                    putInt(GobizTokenManager.KEY_REFRESH_FAIL_COUNT, 0)
                                     // Episode kegagalan selesai: reset anti-spam
                                     // notifikasi token mati.
                                     putLong(GobizTokenManager.KEY_LAST_TOKEN_DEAD_NOTIF_TIME, 0L)

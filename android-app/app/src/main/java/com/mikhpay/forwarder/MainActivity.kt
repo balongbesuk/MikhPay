@@ -966,6 +966,23 @@ class MainActivity : AppCompatActivity() {
         return lastStatus.contains("Sesi GoBiz kedaluwarsa")
     }
 
+    /** Kegagalan refresh berturut-turut (direset sukses/login manual). */
+    private fun refreshFailCount(): Int =
+        getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
+            .getInt(GobizTokenManager.KEY_REFRESH_FAIL_COUNT, 0)
+
+    /**
+     * Refresh terakhir gagal karena portal lambat/offline (bukan sesi
+     * mati): kartu kuning + Perlu Diperbaiki, bukan merah dan bukan hijau
+     * "Semua Jalan" — status tetap jujur walau token server masih aktif.
+     * Merah hanya untuk sesi mati atau 2 kegagalan berturut-turut.
+     */
+    private fun isOfflineRefreshFailure(): Boolean {
+        val lastStatus = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
+            .getString(GobizTokenManager.KEY_LAST_REFRESH_STATUS, "") ?: ""
+        return lastStatus.contains("Portal GoBiz lambat/offline")
+    }
+
     /**
      * H1: atur baris status GoPay (titik + teks + visibilitas Sync) dan
      * BORDER kartu token: kedaluwarsa/mati = merah jelas, belum terhubung
@@ -1040,8 +1057,9 @@ class MainActivity : AppCompatActivity() {
                     setGopayStatus(
                         R.drawable.circle_red,
                         "${getString(R.string.gopay_offline)}\n${refreshStatusLine()}",
-                        // Sesi mati tetap bahaya walau server tak menjawab.
-                        if (isSessionDeadRefresh()) TokenCardState.EXPIRED
+                        // Sesi mati / 2 gagal beruntun tetap bahaya walau
+                        // server tak menjawab.
+                        if (isSessionDeadRefresh() || refreshFailCount() >= 2) TokenCardState.EXPIRED
                         else TokenCardState.NOT_CONNECTED,
                         true
                     )
@@ -1103,15 +1121,26 @@ class MainActivity : AppCompatActivity() {
                                 } else {
                                     getString(R.string.gopay_active, refreshNote)
                                 }
-                                if (isSessionDeadRefresh()) {
-                                    // Token server masih aktif, tapi sesi GoBiz mati:
-                                    // refresh gagal dan token tidak bisa diperbarui
-                                    // tanpa login ulang. Kartu merah + masuk daftar
-                                    // Perlu Diperbaiki, bukan hijau "Semua Jalan".
+                                if (isSessionDeadRefresh() || refreshFailCount() >= 2) {
+                                    // Token server masih aktif, tapi sesi GoBiz mati
+                                    // (atau refresh gagal 2x beruntun): token tidak
+                                    // bisa diperbarui tanpa login ulang. Kartu merah
+                                    // + masuk daftar Perlu Diperbaiki, bukan hijau
+                                    // "Semua Jalan".
                                     setGopayStatus(
                                         R.drawable.circle_red,
                                         "$label\n${getString(R.string.gopay_session_dead)}",
                                         TokenCardState.EXPIRED,
+                                        true
+                                    )
+                                } else if (isOfflineRefreshFailure()) {
+                                    // Gagal pertama karena lambat/offline: kuning +
+                                    // Perlu Diperbaiki, akan dicoba lagi alarm
+                                    // berikutnya — bukan merah, bukan Semua Jalan.
+                                    setGopayStatus(
+                                        R.drawable.circle_red,
+                                        "$label\n${getString(R.string.gopay_refresh_offline)}",
+                                        TokenCardState.NOT_CONNECTED,
                                         true
                                     )
                                 } else {

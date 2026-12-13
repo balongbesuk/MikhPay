@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * jalur refresh berkala lain (Handler per jam di MikhPayListenerService) mati
  * bersama proses/service-nya, jadi semalaman tidak ada percobaan refresh sama
  * sekali dan yang muncul hanya notifikasi pengingat — padahal alarmnya sendiri
- * terbukti jalan. checkAndSilentRefresh sudah menjaga interval 6 jam, jadi
+ * terbukti jalan. checkAndSilentRefresh sudah menjaga interval 2 jam, jadi
  * percobaan dari alarm per jam tidak akan refresh lebih sering dari jadwal.
  *
  * goAsync() menahan proses selama refresh berjalan (polling cookie maks.
@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * walau callback refresh tidak pernah datang (mis. race isRefreshing).
  *
  * Bila refresh gagal / belum waktunya, pemeriksaan pengingat lama tetap jalan:
- * notifikasi hanya muncul bila refresh sukses terakhir sudah > 7 jam.
+ * notifikasi hanya muncul bila refresh sukses terakhir sudah > 5 jam.
  *
  * Receiver TIDAK diekspor (exported=false di manifest): hanya alarm aplikasi
  * sendiri yang bisa memicunya.
@@ -54,7 +54,7 @@ class RefreshReminderReceiver : BroadcastReceiver() {
             GobizTokenManager.checkAndSilentRefresh(context) { success, _ ->
                 if (!success) {
                     // Refresh gagal atau belum waktunya: pengingat lama
-                    // memutuskan sendiri perlu notifikasi atau tidak (> 7 jam).
+                    // memutuskan sendiri perlu notifikasi atau tidak (> 5 jam).
                     GobizTokenManager.checkRefreshReminder(context)
                 }
                 finishOnce()
