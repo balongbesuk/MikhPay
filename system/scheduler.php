@@ -49,7 +49,7 @@ echo "</th>";
 </div>
 <div class="mp-card-body">	   
 <div class="w-6">
-    <input id="filterTable" type="text" class="form-control" placeholder="Search..">
+    <input id="filterTable" type="text" class="form-control" placeholder="<?= isset($_search) ? $_search : 'Search..' ?>">
   </div>
 <div class="mp-table-wrap">   	   
 <table id="dataTable" class="mp-table">
@@ -101,6 +101,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 		echo "</tr>";
 	}
 	?>
+  <?php if ($TotalReg == 0): ?><tr><td colspan="8" class="mp-empty mp-empty-sm"><i class="fa fa-clock-o"></i><strong><?= isset($_empty_title) ? $_empty_title : 'No data yet' ?></strong><span><?= isset($_empty_desc) ? $_empty_desc : 'Data will appear here once available.' ?></span></td></tr><?php endif; ?>
   </tbody>
 </table>
 </div>

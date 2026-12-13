@@ -72,7 +72,7 @@ if (!isset($_SESSION["mikhmon"])) {
 	}
 
 	if ($prefix != "") {
-		$fprefix = "-prefix-[" . $prefix . "]";
+		$fprefix = "-prefix-[" . preg_replace('/[^A-Za-z0-9._-]/', '_', $prefix) . "]";
 	} else {
 		$fprefix = "";
 	}
@@ -214,12 +214,12 @@ $(document).ready(function(){
 <div class="col-12">
 <div class="mp-card">
 <div class="mp-card-header">
-	<h3><i class=" fa fa-money"></i> <?= $_selling_report ?> <?= ucfirst($idhr) . ucfirst(substr($idbl,0,3).' '.substr($idbl,3,5));	if ($prefix != "") {echo " prefix [" . $prefix . "]";} ?> <small id="loader" style="display: none;" ><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></small></h3>
+	<h3><i class=" fa fa-money"></i> <?= $_selling_report ?> <?= ucfirst($idhr) . ucfirst(substr($idbl,0,3).' '.substr($idbl,3,5));	if ($prefix != "") {echo " prefix [" . htmlspecialchars($prefix, ENT_QUOTES, 'UTF-8') . "]";} ?> <small id="loader" style="display: none;" ><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></small></h3>
 </div>
 <div class="mp-card-body">
 	<div class="filter-row-flex">
 		<div class="filter-inputs-group">	   
-		  <input id="filterTable" type="text" class="filter-control-modern" style="flex: 1; min-width: 120px;" placeholder="<?= $_search ?>">
+		  <input id="filterTable" type="text" class="filter-control-modern" style="flex: 1; min-width: 120px;" placeholder="<?= $_search ?>" value="<?= htmlspecialchars($prefix, ENT_QUOTES, 'UTF-8'); ?>">
 		  <button name="help" class="btn-modern-filter-action btn-secondary" onclick="location.href='#help';" title="<?= $_help ?>"><i class="fa fa-question"></i> <?= $_help ?></button>
 		  <button class="btn-modern-filter-action btn-secondary" onclick="exportTableToCSV('report-mikhpay-<?= $filedownload . $fprefix; ?>.csv')" title="Download selling report"><i class="fa fa-download"></i> CSV</button>
 		  <button class="btn-modern-filter-action btn-secondary" onclick="location.href='./?report=selling&session=<?= $session; ?>';" title="<?= $_reload_data ?>"><i class="fa fa-search"></i> <?= $_all ?></button>
@@ -234,67 +234,39 @@ $(document).ready(function(){
 		<div class="filter-dates-group">  
 			<select class="filter-control-modern" style="width: 75px;" title="<?= $_days ?>" id="D">
         			<?php
-										$day = explode("/", $idhr)[1];
-										if ($day != "") {
-											echo "<option value='" . $day . "'>" . $day . "</option>";
-										}
-										echo "<option value=''>".$_day."</option>";
-
-										for ($x = 1; $x <= 31; $x++) {
-											if (strlen($x) == 1) {
-												$x = "0" . $x;
-											} else {
-												$x = $x;
-											}
-											echo "<option value='" . $x . "'>" . $x . "</option>";
-										}
-										?>
+									$day = explode("/", $idhr)[1];
+									// Opsi dibangun sekali, nilai aktif terpilih (selected).
+									echo "<option value=''".($day == "" ? " selected" : "").">".$_day."</option>";
+									for ($x = 1; $x <= 31; $x++) {
+										$xd = sprintf("%02d", $x);
+										echo "<option value='".$xd."'".($day === $xd ? " selected" : "").">".$xd."</option>";
+									}
+									?>
     		</select>
 			
 			<select class="filter-control-modern" style="width: 120px;" title="<?= $_month ?>" id="M">
         			<?php
-										$idbls = array(1 => "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec");
-										$idblf = $mp_month_names;
-										$month = explode("/", $idhr)[0];
-										$month1 = substr($idbl, 0, 3);
-
-										if ($month != "") {
-											$fm = array_search($month, $idbls);
-											echo "<option value='" . $month . "'>" . $idblf[$fm] . "</option>";
-										} elseif ($month1 != "") {
-											$fm = array_search($month1, $idbls);
-											echo "<option value=" . $month1 . ">" . $idblf[$fm] . "</option>";
-										} else {
-											echo "<option value=" . $idbls[date("n")] . ">" . $idblf[date("n")] . "</option>";
-										}
-										for ($x = 1; $x <= 12; $x++) {
-											echo "<option value='" . $idbls[$x] . "''>" . $idblf[$x] . "</option>";
-										}
-										?>
+									$idbls = array(1 => "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec");
+									$idblf = $mp_month_names;
+									$month = explode("/", $idhr)[0];
+									$month1 = substr($idbl, 0, 3);
+									$active_month = $month != "" ? $month : ($month1 != "" ? $month1 : $idbls[date("n")]);
+									for ($x = 1; $x <= 12; $x++) {
+										echo "<option value='".$idbls[$x]."'".($active_month === $idbls[$x] ? " selected" : "").">".$idblf[$x]."</option>";
+									}
+									?>
     		</select>
 			
 			<select class="filter-control-modern" style="width: 90px;" title="<?= $_year ?>" id="Y">
         			<?php
-										$year = explode("/", $idhr)[2];
-										$year1 = substr($idbl, 3, 4);
-
-										if ($year != "") {
-											echo "<option>" . $year . "</option>";
-										} elseif ($year1 != "") {
-											echo "<option>" . $year1 . "</option>";
-										}
-										// Tahun berjalan hanya ditambahkan bila belum tampil di atas (hindari opsi duplikat).
-										if ($year != date("Y") && $year1 != date("Y")) {
-											echo "<option>" . date("Y") . "</option>";
-										}
-
-										for ($Y = 2018; $Y <= date("Y"); $Y++) {
-											if ($Y == date("Y") || $Y == $year || $Y == $year1) {
-											} else {
-												echo "<option value='" . $Y . "''>" . $Y . "</option>";
-											}
-										}
-										?>
+									$year = explode("/", $idhr)[2];
+									$year1 = substr($idbl, 3, 4);
+									$active_year = $year != "" ? $year : ($year1 != "" ? $year1 : date("Y"));
+									$year_start = min(2018, (int)$active_year);
+									for ($Y = $year_start; $Y <= date("Y"); $Y++) {
+										echo "<option value='".$Y."'".((string)$active_year === (string)$Y ? " selected" : "").">".$Y."</option>";
+									}
+									?>
     		</select>
             
 			<button class="btn-modern-filter-action btn-accent" onclick="filterR(); loader();" title="<?= $_filter ?>"><i class="fa fa-search"></i> <?= $_filter ?></button>
@@ -307,9 +279,9 @@ $(document).ready(function(){
 					var X = document.getElementById('filterTable').value;
 
 					if(D !== ""){
-						window.location='./?report=selling&idhr='+M+'/'+D+'/'+Y+'&prefix='+X+'&session=<?= $session; ?>';
+						window.location='./?report=selling&idhr='+M+'/'+D+'/'+Y+'&prefix='+encodeURIComponent(X)+'&session=<?= $session; ?>';
 					}else if(D === ""){
-						window.location='./?report=selling&idbl='+M+Y+'&prefix='+X+'&session=<?= $session; ?>';
+						window.location='./?report=selling&idbl='+M+Y+'&prefix='+encodeURIComponent(X)+'&session=<?= $session; ?>';
 					}
 				}
 			</script>
@@ -339,6 +311,7 @@ $(document).ready(function(){
 				for ($i = 0; $i < $TotalReg; $i++) {
 					$getname = explode("-|-", $getData[$i]['name']);
 					if (substr($getname[2], 0, strlen($prefix)) == $prefix) {
+						$mpSellingShown++;
 						echo "<tr>";
 						echo "<td>";
 						$tgl = $getname[0];
@@ -405,7 +378,7 @@ $(document).ready(function(){
 					
 			}
 
-			if ($TotalReg == 0) { echo '<tr><td colspan="7" class="mp-empty mp-empty-sm"><i class="fa fa-money"></i><strong>'.$_empty_title.'</strong><span>'.$_empty_search_desc.'</span></td></tr>'; }
+			if ($TotalReg == 0 || ($prefix != "" && $mpSellingShown == 0)) { echo '<tr><td colspan="7" class="mp-empty mp-empty-sm"><i class="fa fa-money"></i><strong>'.$_empty_title.'</strong><span>'.$_empty_search_desc.'</span></td></tr>'; }
 			?>
 			</tbody>
 			</table>

@@ -854,7 +854,7 @@ echo '
   $(document).ready(function(){
     var interval = "' . ($areload * 1000) . '";
     setInterval(function() {
-    safeLoad("#reloadHotspotActive", "./hotspot/hotspotactive.php?server=' . $serveractive . '&session=' . $session . '&_t=" + new Date().getTime(), "#reloadHotspotActive"); }, interval);})
+    safeLoad("#reloadHotspotActive", "./hotspot/hotspotactive.php?server=' . $serveractive . '&session=' . $session . '&_t=" + new Date().getTime(), "#reloadHotspotActive", function(){ if (window.mpRestoreTableFilter) window.mpRestoreTableFilter(); }); }, interval);})
 </script>
 ';
 } elseif ($hotspot == "active" && $serveractive == "") {
@@ -862,7 +862,7 @@ echo '
   $(document).ready(function(){
     var interval = "' . ($areload * 1000) . '";
     setInterval(function() {
-    safeLoad("#reloadHotspotActive", "./hotspot/hotspotactive.php?session=' . $session . '&_t=" + new Date().getTime(), "#reloadHotspotActive"); }, interval);})
+    safeLoad("#reloadHotspotActive", "./hotspot/hotspotactive.php?session=' . $session . '&_t=" + new Date().getTime(), "#reloadHotspotActive", function(){ if (window.mpRestoreTableFilter) window.mpRestoreTableFilter(); }); }, interval);})
 </script>
 ';
 } elseif ($userprofile == "add" || substr($userprofile, 0, 1) == "*" || $userprofile != "") {
@@ -887,19 +887,63 @@ $(document).ready(function(){
 });
 </script>";
 
-} elseif (in_array($hotspot, $pagehotspot) || in_array($ppp, $pageppp) || in_array($report, $pagereport) || $sys == "scheduler") {
+}
+// Handler kotak cari client: blok mandiri (bukan elseif) supaya Hotspot
+// Active yang sudah tertangkap cabang reload di atas tetap ikut.
+if (in_array($hotspot, $pagehotspot) || $hotspot == "active" || in_array($ppp, $pageppp) || in_array($report, $pagereport) || $sys == "scheduler") {
+  $mp_empty_title_js = isset($_empty_title) ? $_empty_title : "No data yet";
+  $mp_empty_search_js = isset($_empty_search_desc) ? $_empty_search_desc : "No results for this search or filter.";
 echo '
 <script>
 $(document).ready(function(){
   makeAllSortable();
-  $("#filterTable").on("keyup", function() {
-    var value = $(this).val().toLowerCase();
-    $("#dataTable tbody tr").filter(function() {
-      $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+  // Handler bersama kotak cari client: delegasi supaya tetap jalan sesudah
+  // fragment dimuat ulang (Hotspot Active). Baris kosong mp-empty tidak
+  // ikut disaring; bila semua baris data tersembunyi tampil baris
+  // "tidak ada hasil" berkartu mp-empty, bukan tabel melompong.
+  window.mpApplyTableFilter = function(input) {
+    var value = ($(input).val() || "").toLowerCase();
+    var $card = $(input).closest(".mp-card");
+    var $table = $card.find("table").first();
+    if (!$table.length) { $table = $("#dataTable, #tFilter").first(); }
+    var $rows = $table.find("tbody tr").filter(function() {
+      return !$(this).find("td.mp-empty").length && !$(this).hasClass("mp-no-result");
     });
+    var visible = 0;
+    $rows.each(function() {
+      var show = $(this).text().toLowerCase().indexOf(value) > -1;
+      $(this).toggle(show);
+      if (show) visible++;
+    });
+    var $noResult = $table.find("tbody tr.mp-no-result");
+    if (value !== "" && $rows.length && visible === 0) {
+      if (!$noResult.length) {
+        var cols = $table.find("thead th").length || 1;
+        $noResult = $("<tr class=\"mp-no-result\"><td colspan=\"" + cols + "\" class=\"mp-empty mp-empty-sm\"><i class=\"fa fa-search\"></i><strong></strong><span></span></td></tr>");
+        $noResult.find("strong").text(' . json_encode($mp_empty_title_js) . ');
+        $noResult.find("span").text(' . json_encode($mp_empty_search_js) . ');
+        $table.find("tbody").append($noResult);
+      }
+      $noResult.show();
+    } else {
+      $noResult.hide();
+    }
+  };
+  $(document).on("keyup input", "#filterTable", function() {
+    window.mpFilterValue = $(this).val();
+    window.mpApplyTableFilter(this);
   });
+  // Sesudah fragment Hotspot Active dimuat ulang, pulihkan kata kunci cari.
+  window.mpRestoreTableFilter = function() {
+    if (!window.mpFilterValue) return;
+    var $restored = $("#filterTable");
+    if ($restored.length && !$restored.val()) {
+      $restored.val(window.mpFilterValue);
+      window.mpApplyTableFilter($restored[0]);
+    }
+  };
+  window.mpRestoreTableFilter();
 });
-
 </script>
 ';
 }

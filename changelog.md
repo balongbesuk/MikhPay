@@ -2,6 +2,17 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.62] - 2026-12-13
+
+### Diperbaiki (catatan kecil audit filter/pencarian)
+- **Handler cari bersama (`index.php`)**: kotak cari client `#filterTable` kini delegasi dan mencari tabel di kartu yang sama. Baris kosong `mp-empty` tidak ikut disaring; bila semua baris data tersembunyi hasil cari, tampil baris "tidak ada hasil" berkartu `mp-empty` berbahasa mengikuti lokalisasi, bukan tabel melompong. Blok handler kini mandiri (bukan `elseif`) supaya Hotspot Active yang tertangkap cabang reload tetap ikut.
+- **Hotspot Active (`hotspot/hotspotactive.php`)**: kini punya kotak cari seperti menu lain; kata kunci dipulihkan dan saringan diterapkan ulang sesudah fragment dimuat ulang berkala, jadi pencarian tidak hilang tiap reload.
+- **Scheduler (`system/scheduler.php`)**: baris kosong `mp-empty` saat data nol; placeholder cari mengikuti bahasa. Hotspot Log diperiksa — baris kosongnya sudah ada dan kini juga tidak ikut tersaring oleh handler bersama.
+- **Dropdown tanggal Selling/User Log (`report/selling.php`, `report/userlog.php`)**: opsi hari/bulan/tahun dibangun sekali tanpa duplikat, nilai aktif terpilih (`selected`), kutip berlebih `value='x''` diperbaiki.
+- **Parameter `prefix` Selling dipakai sungguhan** (bukan dihapus): isi kotak cari menjadi prefix awal nama pengguna saat tombol Filter tanggal ditekan — kini kotak cari terisi kembali nilai prefix aktif, prefix di-`encodeURIComponent` di URL, ditampilkan ter-escape di judul (sebelumnya mentah), nama berkas CSV disanitasi, dan hasil saring prefix kosong menampilkan baris kosong. Batas 50 Riwayat Transaksi disengaja, tidak diubah.
+- **Folder `ppp/` diverifikasi, tidak diubah**: folder itu tidak ada di staging maupun repo remote, dan tidak ada item menu PPP yang tampil ke pengguna (hanya kunci judul lama di `include/menu.php`); membuka URL `?ppp=...` manual akan gagal include. Menghapus/menambah folder PPP butuh keputusan terpisah.
+- **Belum teruji live**: `php -l` wajib saat deploy di VPS untuk `index.php`, `hotspot/hotspotactive.php`, `system/scheduler.php`, `report/selling.php`, `report/userlog.php`; TIDAK ada payload uji dan ronde ini TIDAK deploy. Perlu tes ilham sesudah deploy: cari kata tak ada di Hosts/Cookies/Scheduler (baris tidak ada hasil tampil), kotak cari Hotspot Active bekerja dan bertahan sesudah reload berkala, dropdown tanggal Selling/User Log menunjukkan tanggal aktif tanpa duplikat, filter Selling dengan kata di kotak cari menyaring prefix dan tampil di judul.
+
 ### [MikhPay v3.2.61] - 2026-12-13
 
 ### Diperbaiki (pencarian Daftar Pengguna hanya melihat 50 baris pertama)

@@ -113,64 +113,39 @@ if (!isset($_SESSION["mikhmon"])) {
 		<div class="filter-dates-group">  
 			<select class="filter-control-modern" style="width: 75px;" title="<?= $_day ?>" id="D">
         			<?php
-										$day = explode("/", $idhr)[1];
-										if ($day != "") {
-											echo "<option value='" . $day . "'>" . $day . "</option>";
-										}
-										echo "<option value=''>".$_day."</option>";
-
-										for ($x = 1; $x <= 31; $x++) {
-											if (strlen($x) == 1) {
-												$x = "0" . $x;
-											} else {
-												$x = $x;
-											}
-											echo "<option value='" . $x . "'>" . $x . "</option>";
-										}
-										?> 
+									$day = explode("/", $idhr)[1];
+									// Opsi dibangun sekali, nilai aktif terpilih (selected).
+									echo "<option value=''".($day == "" ? " selected" : "").">".$_day."</option>";
+									for ($x = 1; $x <= 31; $x++) {
+										$xd = sprintf("%02d", $x);
+										echo "<option value='".$xd."'".($day === $xd ? " selected" : "").">".$xd."</option>";
+									}
+									?>
     		</select>
 			
 			<select class="filter-control-modern" style="width: 120px;" title="<?= $_month ?>" id="M">
-        			<?php 
-										$idbls = array(1 => "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec");
-										$idblf = $mp_month_names;
-										$month = explode("/", $idhr)[0];
-										$month1 = substr($idbl, 0, 3);
-
-										if ($month != "") {
-											$fm = array_search($month, $idbls);
-											echo "<option value='" . $month . "'>" . $idblf[$fm] . "</option>";
-										} elseif ($month1 != "") {
-											$fm = array_search($month1, $idbls);
-											echo "<option value=" . $month1 . ">" . $idblf[$fm] . "</option>";
-										} else {
-											echo "<option value=" . $idbls[date("n")] . ">" . $idblf[date("n")] . "</option>";
-										}
-										for ($x = 1; $x <= 12; $x++) {
-											echo "<option value='" . $idbls[$x] . "''>" . $idblf[$x] . "</option>";
-										}
-										?> 
+        			<?php
+									$idbls = array(1 => "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec");
+									$idblf = $mp_month_names;
+									$month = explode("/", $idhr)[0];
+									$month1 = substr($idbl, 0, 3);
+									$active_month = $month != "" ? $month : ($month1 != "" ? $month1 : $idbls[date("n")]);
+									for ($x = 1; $x <= 12; $x++) {
+										echo "<option value='".$idbls[$x]."'".($active_month === $idbls[$x] ? " selected" : "").">".$idblf[$x]."</option>";
+									}
+									?>
     		</select>
 			
 			<select class="filter-control-modern" style="width: 90px;" title="<?= $_year ?>" id="Y">
-        			<?php 
-										$year = explode("/", $idhr)[2];
-										$year1 = substr($idbl, 3, 4);
-
-										if ($year != "") {
-											echo "<option>" . $year . "</option>";
-										} elseif ($year1 != "") {
-											echo "<option>" . $year1 . "</option>";
-										} else {
-											echo "<option>" . date("Y") . "</option>";
-										}
-										for ($Y = 2018; $Y <= date("Y"); $Y++) {
-											if ($Y == date("Y")) {
-											} else {
-												echo "<option value='" . $Y . "''>" . $Y . "</option>";
-											}
-										}
-										?> 
+        			<?php
+									$year = explode("/", $idhr)[2];
+									$year1 = substr($idbl, 3, 4);
+									$active_year = $year != "" ? $year : ($year1 != "" ? $year1 : date("Y"));
+									$year_start = min(2018, (int)$active_year);
+									for ($Y = $year_start; $Y <= date("Y"); $Y++) {
+										echo "<option value='".$Y."'".((string)$active_year === (string)$Y ? " selected" : "").">".$Y."</option>";
+									}
+									?>
     		</select>
             
 			<button class="btn-modern-filter-action btn-accent" onclick="filterR();" title="<?= $_filter ?>"><i class="fa fa-search"></i> <?= $_filter ?></button>

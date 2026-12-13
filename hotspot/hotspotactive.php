@@ -78,6 +78,9 @@ if (!isset($_SESSION["mikhmon"])) {
 				?>			</h3>
         </div>
          <div class="mp-card-body">
+<div style="max-width: 350px; margin-bottom: 10px;">
+    <input id="filterTable" type="text" class="form-control" placeholder="<?= isset($_search) ? $_search : 'Search' ?>">
+</div>
 <div class="mp-table-wrap">
 <table id="tFilter" class="mp-table">
   <thead>
