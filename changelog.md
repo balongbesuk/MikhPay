@@ -2,6 +2,13 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.63] - 2026-12-13
+
+### Diperbaiki (submenu sidebar kurang menjorok)
+- **Laporan ilham**: submenu (Daftar Pengguna/Tambah Pengguna/Pengguna Aktif di bawah Pengguna Hotspot, dan grup lain) terlihat hampir sejajar menu induknya. Sebabnya indentasi daun memang disetel sejajar kepala grup sejak v3.2.54: padding wadah 5px + padding daun 7px = ikon daun di 12px, sama dengan ikon induk di 12px.
+- **Perbaikan (`css/modern-override.css`)**: wadah submenu (`#sidenav .dropdown-container`) kini menjorok `margin-left: 16px` dengan garis pemandu kiri halus `border-left: 2px solid rgba(255,255,255,0.16)`. Ikon daun kini di 30px (16 + 2 + 5 + 7) dan labelnya 18px lebih menjorok dari induk, konsisten untuk semua grup MENU/SISTEM karena satu aturan bersama. Sidebar desktop dan bottom sheet HP memakai `#sidenav` yang sama, jadi keduanya ikut; struktur menu/akordeon tidak berubah, sidebar tetap hijau gelap di mode terang/gelap sehingga garis pemandu tetap terbaca, dan lebar tersisa cukup untuk label terpanjang.
+- **Belum teruji live**: ronde ini TIDAK deploy. Perlu tes ilham sesudah deploy: submenu semua grup terlihat menjorok dari induknya di desktop dan sheet HP, daun aktif hijau tetap rapi di dalam wadah, label panjang (mis. Pengaturan & Cadangan) tidak terpotong.
+
 ### [MikhPay v3.2.62] - 2026-12-13
 
 ### Diperbaiki (catatan kecil audit filter/pencarian)
