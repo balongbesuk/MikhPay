@@ -36,6 +36,13 @@ Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 - **Border kartu token (permintaan ilham)**: token **kedaluwarsa/mati → border merah jelas** di kartu token Beranda, kartu status tab GoBiz, dan kartu "Perlu Diperbaiki"; token **belum terhubung** (termasuk server tidak terjangkau) → border kuning; token aktif tetap seperti sebelumnya. Warna mengikuti mode terang/gelap (`mp_danger`/`mp_warn`).
 - **Belum teruji di HP**: tidak ada build APK di ronde ini; perlu tes ilham — notifikasi token tidak lagi muncul di Riwayat, Simulasi tetap tercatat, label status baru tampil benar, border merah saat token kedaluwarsa dan kuning saat belum terhubung di kedua mode, Uji Pola hasil sama seperti sebelumnya.
 
+### Diperbaiki (Android: alarm per jam kini mencoba silent refresh, bukan hanya mengingatkan)
+- **Akar masalah auto-refresh tidak jalan semalaman**: refresh berkala hanya dijadwalkan Handler per jam di dalam Notification Listener Service — bila prosesnya dimatikan penghemat baterai, jadwal itu ikut mati. Alarm per jam yang terbukti jalan (notifikasi pengingat 01:43) ternyata hanya disuruh mengingatkan, tidak pernah disuruh mencoba refresh sendiri, jadi semalaman kemungkinan besar tidak ada percobaan refresh sama sekali, bukan sesinya yang menolak.
+- **Perbaikan (`RefreshReminderReceiver.kt`)**: receiver alarm kini **mencoba silent refresh dulu** lewat `checkAndSilentRefresh` yang sama — interval 6 jam tetap dijaga di dalam `GobizTokenManager`, jadi alarm per jam tidak membuat refresh lebih sering dari jadwal. Proses ditahan dengan `goAsync()` selama refresh berjalan, dengan pengaman 45 detik agar `PendingResult` selalu di-finish walau callback tidak pernah datang.
+- **Pengingat lama tetap ada**: notifikasi "Token GoPay perlu di-refresh" hanya muncul bila refresh dari alarm gagal/belum waktunya **dan** refresh sukses terakhir sudah lewat 7 jam; anti-spam notifikasi tidak dilonggarkan. Sesi GoBiz mati tetap jalur lama: notifikasi token mati + login dengan email terisi otomatis, tanpa password/OTP otomatis.
+- **Tidak berubah**: logika token selain jalur pemicu refresh ini tidak disentuh; interval 6 jam dan ambang pengingat 7 jam sama.
+- **Belum teruji di HP**: tidak ada build APK di ronde ini; perlu tes ilham — login pagi, lalu lihat apakah sekitar 6 jam kemudian ada upload token tanpa aplikasi disentuh; bila sesi mati, notifikasi pengingat/token mati tetap muncul seperti sebelumnya.
+
 ### [MikhPay v3.2.59] - 2026-12-12
 
 ### Diperbaiki (ganti bahasa dari halaman router)
