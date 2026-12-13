@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.64] - 2026-12-13
+
+### Dihapus (jalur PPP mati warisan upstream)
+- **Temuan audit + cek mentahan**: audit filter semua menu menemukan folder `ppp/` tidak ada di MikhPay dan URL manual `?ppp=...` gagal include. Dicek ke sumber awal laksa19/mikhmonv3 atas permintaan ilham: fitur PPP ternyata **sudah mati sejak di mentahannya** — folder `ppp/` juga tidak ada di upstream, 7 file tampilannya (daftar User PPP, tambah/edit secret, Profil PPP, PPP Aktif) dan file prosesnya tidak pernah ikut ter-upload, menu PPP tidak tampil; yang tersisa hanya rujukan routing dan string bahasa. Jadi MikhPay tidak kehilangan fitur apa pun dari upstream, dan ilham memutuskan jalur matinya dihapus (bukan dibangun ulang).
+- **Perubahan (`index.php`, `include/menu.php`)**: routing PPP dihapus seluruhnya — variabel GET `ppp`/`secret`/`enable-pppsecret`/`disable-pppsecret`/`remove-pppsecret`/`remove-pprofile`/`remove-pactive`, daftar halaman `$pageppp`, cabang include `ppp/*.php` dan `process/psecret.php`/`removepprofile.php`/`removepactive.php`, serta kunci aktif/judul `ppp-*` di menu. URL `?ppp=...` kini jatuh ke dashboard seperti URL tak dikenal lain, bukan halaman rusak. Menu dan perilaku lain tidak berubah.
+- **Sengaja dipertahankan**: string bahasa PPP (`$_ppp_secrets`/`$_ppp_profiles`/`$_ppp_active` di `lang/*.php`) dibiarkan, jadi bila suatu hari pengelolaan akun PPPoE dibangun sebagai fitur baru, tidak mulai dari nol.
+- **Belum teruji live**: `php -l` wajib saat deploy di VPS untuk `index.php` dan `include/menu.php`; ronde ini TIDAK deploy. Perlu tes ilham sesudah deploy: dashboard dan menu lain seperti biasa, membuka `?ppp=secrets` manual jatuh ke dashboard tanpa error.
+
 ### [MikhPay v3.2.63] - 2026-12-13
 
 ### Diperbaiki (submenu sidebar kurang menjorok)

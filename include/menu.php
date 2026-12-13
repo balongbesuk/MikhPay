@@ -80,12 +80,6 @@ function mp_menu_active($c) {
     return 'hotspot-log';
   } elseif ($c['report'] == "userlog") {
     return 'user-log';
-  } elseif ($c['ppp'] == "secrets" || $c['ppp'] == "addsecret" || $c['enablesecr'] != "" || $c['disablesecr'] != "" || $c['removesecr'] != "" || $c['secretbyname'] != "") {
-    return 'ppp-secrets';
-  } elseif ($c['ppp'] == "profiles" || $c['removepprofile'] != "" || $c['ppp'] == "add-profile" || $c['ppp'] == "edit-profile") {
-    return 'ppp-profiles';
-  } elseif ($c['ppp'] == "active" || $c['removepactive'] != "") {
-    return 'ppp-active';
   } elseif ($c['sys'] == "scheduler" || $c['enablesch'] != "" || $c['disablesch'] != "" || $c['removesch'] != "") {
     return 'scheduler';
   } elseif ($c['report'] == "selling" || $c['report'] == "resume-report") {
@@ -400,13 +394,6 @@ if (!isset($_SESSION["mikhmon"])) {
     'enablesch' => isset($enablesch) ? $enablesch : '',
     'disablesch' => isset($disablesch) ? $disablesch : '',
     'removesch' => isset($removesch) ? $removesch : '',
-    'enablesecr' => isset($enablesecr) ? $enablesecr : '',
-    'disablesecr' => isset($disablesecr) ? $disablesecr : '',
-    'removesecr' => isset($removesecr) ? $removesecr : '',
-    'secretbyname' => isset($secretbyname) ? $secretbyname : '',
-    'removepprofile' => isset($removepprofile) ? $removepprofile : '',
-    'removepactive' => isset($removepactive) ? $removepactive : '',
-    'ppp' => isset($ppp) ? $ppp : '',
     'sys' => isset($sys) ? $sys : '',
     'report' => isset($report) ? $report : '',
     'minterface' => isset($minterface) ? $minterface : '',
@@ -419,7 +406,7 @@ if (!isset($_SESSION["mikhmon"])) {
   $mp_active_key = mp_menu_active($mp_ctx);
 
   // --- Judul halaman di navbar (#cpage): sama seperti rantai lama.
-  // Kunci tanpa item menu (ppp-*) tetap mengatur judul, tanpa highlight.
+  // Kunci tanpa item menu tetap mengatur judul, tanpa highlight.
   $mp_titles = array(
     'home' => $_dashboard,
     'quickprint' => $_quick_print,
@@ -440,9 +427,6 @@ if (!isset($_SESSION["mikhmon"])) {
     'cookies' => $_hotspot_cookies,
     'hotspot-log' => $_hotspot_log,
     'user-log' => $_user_log,
-    'ppp-secrets' => $_ppp_secrets,
-    'ppp-profiles' => $_ppp_profiles,
-    'ppp-active' => $_ppp_active,
     'scheduler' => $_system_scheduler,
     'selling' => $_report,
     'vouchers' => $_vouchers,

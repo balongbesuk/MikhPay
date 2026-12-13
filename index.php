@@ -176,13 +176,6 @@ if (!isset($_SESSION["mikhmon"]) || $is_portal_request) {
   $removesch = $_GET['remove-scheduler'];
   $macbinding = $_GET['mac'];
   $ipbinding = $_GET['addr'];
-  $ppp = $_GET['ppp'];
-  $secretbyname = $_GET['secret'];
-  $enablesecr = $_GET['enable-pppsecret'];
-  $disablesecr = $_GET['disable-pppsecret'];
-  $removesecr = $_GET['remove-pppsecret'];
-  $removepprofile = $_GET['remove-pprofile'];
-  $removepactive = $_GET['remove-pactive'];
   $srv = $_GET['srv'];
   $prof = $_GET['profile'];
   $comm = $_GET['comment'];
@@ -193,7 +186,6 @@ if (!isset($_SESSION["mikhmon"]) || $is_portal_request) {
 
 
   $pagehotspot = array('users','hosts','ipbinding','cookies','log','dhcp-leases');
-  $pageppp = array('secrets','profiles','active',);
   $pagereport = array('userlog','selling');
 
   // Aksi ubah-state (hapus/aktifkan/nonaktifkan/reset) hanya boleh lewat POST
@@ -210,8 +202,8 @@ if (!isset($_SESSION["mikhmon"]) || $is_portal_request) {
     || $removeuserprofile != "" || $resethotspotuser != "" || $removehotspotuserbycomment != ""
     || $removeexpiredhotspotuser != "" || $enablehotspotuser != "" || $disablehotspotuser != ""
     || $enableipbinding != "" || $disableipbinding != "" || $enablesch != "" || $disablesch != ""
-    || $removesch != "" || $enablesecr != "" || $disablesecr != "" || $removesecr != ""
-    || $removepprofile != "" || $removepactive != "" || $removereport != "" || $macbinding != ""
+    || $removesch != ""
+    || $removereport != "" || $macbinding != ""
     || (isset($_GET['remove']) && isset($_GET['qpid']));
   if ($isStateChanging) {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
@@ -531,62 +523,6 @@ elseif ($report == "export") {
     include_once('./process/removereport.php');
   }
 
-// ppp secret
-  elseif ($ppp == "secrets") {
-    include_once('./ppp/pppsecrets.php');
-  }
-
-// ppp addsecret
-  elseif ($ppp == "addsecret") {
-    include_once('./ppp/addsecret.php');
-  }
-
-// ppp secretbyname
-  elseif ($secretbyname != "") {
-    include_once('./ppp/secretbyname.php');
-  }
-
-// remove enable disable secret
-  elseif ($removesecr != "" || $enablesecr != "" || $disablesecr != "") {
-    echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
-
-    include_once('./process/psecret.php');
-  }
-
-
-// ppp profile
-  elseif ($ppp == "profiles") {
-    include_once('./ppp/pppprofile.php');
-  }
-
-// add ppp profile
-  elseif ($ppp == "add-profile") {
-    include_once('./ppp/addpppprofile.php');
-  }
-
-// add ppp profile
-elseif ($ppp == "edit-profile") {
-  include_once('./ppp/profilebyname.php');
-}
-// remove enable disable profile
-  elseif ($removepprofile != "") {
-    echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
-
-    include_once('./process/removepprofile.php');
-  }
-
-// ppp active connection
-  elseif ($ppp == "active") {
-    include_once('./ppp/pppactive.php');
-  }
-
-// remove ppp active connection
-  elseif ($removepactive != "") {
-    echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
-
-    include_once('./process/removepactive.php');
-  }
-
 // sys scheduler
   elseif ($sys == "scheduler") {
     include_once('./system/scheduler.php');
@@ -890,7 +826,7 @@ $(document).ready(function(){
 }
 // Handler kotak cari client: blok mandiri (bukan elseif) supaya Hotspot
 // Active yang sudah tertangkap cabang reload di atas tetap ikut.
-if (in_array($hotspot, $pagehotspot) || $hotspot == "active" || in_array($ppp, $pageppp) || in_array($report, $pagereport) || $sys == "scheduler") {
+if (in_array($hotspot, $pagehotspot) || $hotspot == "active" || in_array($report, $pagereport) || $sys == "scheduler") {
   $mp_empty_title_js = isset($_empty_title) ? $_empty_title : "No data yet";
   $mp_empty_search_js = isset($_empty_search_desc) ? $_empty_search_desc : "No results for this search or filter.";
 echo '
