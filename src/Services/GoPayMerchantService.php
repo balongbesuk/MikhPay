@@ -475,7 +475,11 @@ class GoPayMerchantService {
             }
         }
 
-        $phone = preg_replace('/[^0-9]/', '', (string)$this->settings->get('gopay_phone', ''));
+        // Normalisasi ke format nasional (8...): nomor tersimpan bisa
+        // +62.../62.../08..., sedangkan payload terdokumentasi memakai
+        // phone_number nasional + country_code '62' terpisah. Mengirim
+        // 62... bersama country_code membuat kode negara ganda.
+        $phone = $this->normalizeNationalPhone((string)$this->settings->get('gopay_phone', ''));
         $data = ['refresh_token' => $refreshToken];
         if (!empty($phone)) {
             $data['phone_number'] = $phone;
@@ -502,13 +506,17 @@ class GoPayMerchantService {
         ];
 
         // Maksimal dua host dalam satu percobaan, tanpa retry agresif.
+        // HTTP code kedua host dicatat terpisah agar penolakan host
+        // pertama tidak tertimpa host terakhir.
         $hosts = ['https://api.gobiz.co.id/goid/token', 'https://portal.gofoodmerchant.co.id/goid/token'];
         $lastCode = 0;
+        $hostCodes = [];
         $lastCategory = 'tidak_diketahui';
         foreach ($hosts as $url) {
             $resp = $this->makeHttpRequest($url, 'POST', $payload, $headers);
             $lastCode = (int)($resp['code'] ?? 0);
             $hostLabel = (strpos($url, 'portal.') !== false) ? 'portal' : 'api';
+            $hostCodes[$hostLabel] = $lastCode;
 
             $newAccess = '';
             $newRefresh = '';
@@ -533,7 +541,7 @@ class GoPayMerchantService {
                 $this->settings->set('gopay_token_updated_at', time());
                 $this->settings->set('gopay_token_alert_sent', 0);
                 $this->settings->set('gopay_refresh_last_fail_at', 0);
-                $this->logRefreshAttempt('sukses', $lastCode, 'host_' . $hostLabel . (empty($phone) ? '_tanpa_nomor' : ''));
+                $this->logRefreshAttempt('sukses', $lastCode, 'host_' . $hostLabel . (empty($phone) ? '_tanpa_nomor' : ''), $hostCodes);
                 if (function_exists('writeAppLog')) {
                     writeAppLog('GOPAY_AUTH', 'Silent Auto-Refresh Token GoPay sukses diperbarui di background.');
                 }
@@ -553,18 +561,48 @@ class GoPayMerchantService {
         }
 
         $this->settings->set('gopay_refresh_last_fail_at', time());
-        $this->logRefreshAttempt('gagal', $lastCode, $lastCategory);
+        $this->logRefreshAttempt('gagal', $lastCode, $lastCategory, $hostCodes);
         return false;
     }
 
     /**
+     * Normalisasi nomor Indonesia ke format nasional (8...).
+     * +62812... / 62812... / 0812... / 812... -> 812...
+     * Kosong/tidak masuk akal -> '' (diperlakukan tanpa nomor).
+     */
+    private function normalizeNationalPhone($raw) {
+        $digits = preg_replace('/[^0-9]/', '', (string)$raw);
+        if ($digits === '') {
+            return '';
+        }
+        if (substr($digits, 0, 2) === '62') {
+            $digits = substr($digits, 2);
+        }
+        $digits = ltrim($digits, '0');
+        // Nomor nasional Indonesia mulai 8 dan panjang wajar 9-13 digit.
+        if ($digits === '' || $digits[0] !== '8' || strlen($digits) < 9 || strlen($digits) > 13) {
+            return '';
+        }
+        return $digits;
+    }
+
+    /**
      * Catat percobaan refresh: hasil, HTTP code, kategori singkat.
+     * $hostCodes: ['api' => code, 'portal' => code] dicatat terpisah.
      * Tidak pernah mencatat nilai token, body respons, atau nomor HP.
      */
-    private function logRefreshAttempt($result, $httpCode, $category) {
+    private function logRefreshAttempt($result, $httpCode, $category, $hostCodes = []) {
         if (function_exists('writeAppLog')) {
+            $detail = 'HTTP ' . (int)$httpCode;
+            if (!empty($hostCodes)) {
+                $parts = [];
+                foreach ($hostCodes as $label => $code) {
+                    $parts[] = $label . '=' . (int)$code;
+                }
+                $detail .= ' (' . implode(', ', $parts) . ')';
+            }
             writeAppLog('GOPAY_REFRESH', 'Percobaan refresh token GoPay: ' . $result
-                . ' (HTTP ' . (int)$httpCode . ', ' . $category . ').');
+                . ' (' . $detail . ', ' . $category . ').');
         }
     }
 

@@ -2,6 +2,15 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.66] - 2026-12-14
+
+### Diperbaiki (format nomor payload refresh GoPay — kode negara ganda)
+- **Bukti live v3.2.65**: percobaan refresh aktif pertama 14 Des 16:15 gagal kategori `ditolak_host_portal` tanpa suffix `_tanpa_nomor` (nomor HP terisi di setting), kedua host menolak. Hipotesis: nomor tersimpan berawalan +62/62, sedangkan payload mengirim `phone_number` digit 62... bersama `country_code: 62` terpisah — kode negara ganda. Bentuk terdokumentasi publik dan payload OTP di kode yang sama memakai nomor nasional tanpa 62. Ilham login email + kode OTP, jadi akun tetap terikat nomor HP.
+- **Normalisasi nomor nasional** (`normalizeNationalPhone()`): +62812.../62812.../0812.../812... semuanya jadi 812... sebelum dikirim, `country_code` tetap `62`. Nomor kosong/tidak masuk akal diperlakukan tanpa nomor (kategori `_tanpa_nomor`, tetap dicoba seperti sebelumnya, tidak gagal diam).
+- **Log kedua host terpisah**: baris `GOPAY_REFRESH` kini mencatat HTTP code host api dan portal sendiri-sendiri (mis. `api=400, portal=401`) — sebelumnya code host pertama tertimpa host terakhir. Tetap tanpa body respons, nilai token, atau nomor HP.
+- **Jeda dipertahankan**: jeda 1 jam sesudah gagal dan pemicu heartbeat >5 jam tidak berubah; kode baru tidak mereset jeda dari kegagalan 16:15, jadi percobaan pertama payload baru jatuh sesudah ~17:15.
+- **Belum terbukti**: ini hipotesis format, bukan kepastian — pembuktiannya percobaan berikutnya sesudah deploy, dibaca dari baris `GOPAY_REFRESH` (sukses, atau HTTP code kedua host bila masih ditolak). Ronde ini TIDAK deploy dan TIDAK build APK; `php -l` wajib saat deploy di VPS.
+
 ### [MikhPay v3.2.65] - 2026-12-14
 
 ### Diperbaiki (refresh aktif token GoPay di server gagal diam-diam)
