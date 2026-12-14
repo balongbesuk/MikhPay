@@ -399,6 +399,20 @@ class GoPayMerchantService {
             return false;
         }
 
+        // Refresh proaktif: token berumur >5 jam + refresh_token ada -> coba
+        // perbarui walau antrean kosong, sebelum token sempat kedaluwarsa.
+        // Maksimal sekali per siklus heartbeat (15 menit) dan jeda kegagalan
+        // di dalam tryRefreshAccessToken(true) mencegah percobaan rapat.
+        $lastUpdated = (int)$this->settings->get('gopay_token_updated_at', 0);
+        if ($lastUpdated > 0 && (time() - $lastUpdated) >= 18000
+            && !empty($this->settings->get('gopay_refresh_token', ''))) {
+            if ($this->tryRefreshAccessToken(true)) {
+                return true;
+            }
+            // Gagal refresh bukan vonis mati: token lama mungkin masih valid,
+            // lanjutkan pemeriksaan kesehatan di bawah apa adanya.
+        }
+
         $uniqueId = $this->getUniqueId();
         $headers = [
             'Accept: application/json, text/plain, */*',
@@ -435,25 +449,45 @@ class GoPayMerchantService {
     }
 
     /**
-     * Coba perbarui token sesi GoPay secara otomatis di background menggunakan refresh_token
+     * Coba perbarui token sesi GoPay secara otomatis di background menggunakan refresh_token.
+     *
+     * Kepemilikan refresh ada di server: refresh_token dari aplikasi Android
+     * disimpan di setting gopay_refresh_token dan dirotasi di sini. Setiap
+     * percobaan dicatat (hasil + HTTP code + kategori) tanpa nilai token,
+     * body respons, atau nomor HP. Payload mengikuti bentuk terdokumentasi
+     * publik portal GoBiz (client_id go-biz-web-new); fallback consumer lama
+     * dengan client_secret tertanam TIDAK lagi dipakai untuk sesi portal.
+     *
+     * @param bool $proactive true bila dipicu heartbeat/umur token: kegagalan
+     *                        diberi jeda 1 jam agar tidak memicu pembatasan akun.
      */
-    public function tryRefreshAccessToken() {
+    public function tryRefreshAccessToken($proactive = false) {
         $refreshToken = $this->settings->get('gopay_refresh_token', '');
         if (empty($refreshToken)) {
+            $this->logRefreshAttempt('gagal', 0, 'refresh_token_kosong');
             return false;
         }
 
-        $uniqueId = $this->getUniqueId();
-        $gobizPayload = [
-            'client_id' => 'go-biz-web-dashboard',
+        if ($proactive) {
+            $lastFail = (int)$this->settings->get('gopay_refresh_last_fail_at', 0);
+            if ($lastFail > 0 && (time() - $lastFail) < 3600) {
+                return false;
+            }
+        }
+
+        $phone = preg_replace('/[^0-9]/', '', (string)$this->settings->get('gopay_phone', ''));
+        $data = ['refresh_token' => $refreshToken];
+        if (!empty($phone)) {
+            $data['phone_number'] = $phone;
+            $data['country_code'] = '62';
+        }
+        $payload = [
+            'client_id' => 'go-biz-web-new',
             'grant_type' => 'refresh_token',
-            'data' => [
-                'refresh_token' => $refreshToken,
-                'user_type' => 'merchant'
-            ]
+            'data' => $data
         ];
 
-        $gobizHeaders = [
+        $headers = [
             'Content-Type: application/json',
             'Accept: application/json, text/plain, */*',
             'Authentication-Type: go-id',
@@ -462,42 +496,35 @@ class GoPayMerchantService {
             'X-AppVersion: platform-v3.131.0-93e290ae',
             'X-Platform: Web',
             'X-User-Type: merchant',
-            'x-appId: go-biz-web-dashboard',
-            'x-uniqueid: ' . $uniqueId,
+            'x-appId: go-biz-web-new',
+            'x-uniqueid: ' . $this->getUniqueId(),
             'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36'
         ];
 
-        // 1. Endpoint resmi GoID untuk portal GoBiz Web Dashboard
-        $resp = $this->makeHttpRequest('https://api.gobiz.co.id/goid/token', 'POST', $gobizPayload, $gobizHeaders);
+        // Maksimal dua host dalam satu percobaan, tanpa retry agresif.
+        $hosts = ['https://api.gobiz.co.id/goid/token', 'https://portal.gofoodmerchant.co.id/goid/token'];
+        $lastCode = 0;
+        $lastCategory = 'tidak_diketahui';
+        foreach ($hosts as $url) {
+            $resp = $this->makeHttpRequest($url, 'POST', $payload, $headers);
+            $lastCode = (int)($resp['code'] ?? 0);
+            $hostLabel = (strpos($url, 'portal.') !== false) ? 'portal' : 'api';
 
-        // 2. Fallback ke Gojek Consumer Auth jika sebelumnya login via mode OTP aplikasi
-        if (!$resp['success'] || empty($resp['data'])) {
-            $otpPayload = [
-                'client_id' => 'gojek:cons:android',
-                'client_secret' => '83415d06-ec4e-11e6-a41b-6c40088ab51e',
-                'grant_type' => 'refresh_token',
-                'refresh_token' => $refreshToken,
-                'data' => [
-                    'refresh_token' => $refreshToken
-                ]
-            ];
-            $resp = $this->makeHttpRequest('https://api.gojekapi.com/v3/auth/token', 'POST', $otpPayload, $gobizHeaders);
-        }
-
-        if ($resp['success'] && !empty($resp['data'])) {
-            $data = $resp['data'];
             $newAccess = '';
             $newRefresh = '';
-
-            if (isset($data['data']['access_token'])) {
-                $newAccess = $data['data']['access_token'];
-                $newRefresh = isset($data['data']['refresh_token']) ? $data['data']['refresh_token'] : '';
-            } elseif (isset($data['access_token'])) {
-                $newAccess = $data['access_token'];
-                $newRefresh = isset($data['refresh_token']) ? $data['refresh_token'] : '';
+            if (!empty($resp['success']) && !empty($resp['data']) && is_array($resp['data'])) {
+                $body = $resp['data'];
+                if (isset($body['data']['access_token'])) {
+                    $newAccess = (string)$body['data']['access_token'];
+                    $newRefresh = isset($body['data']['refresh_token']) ? (string)$body['data']['refresh_token'] : '';
+                } elseif (isset($body['access_token'])) {
+                    $newAccess = (string)$body['access_token'];
+                    $newRefresh = isset($body['refresh_token']) ? (string)$body['refresh_token'] : '';
+                }
             }
 
             if (!empty($newAccess)) {
+                // Respons lengkap saja yang menimpa token tersimpan.
                 $this->settings->set('gopay_access_token', $newAccess);
                 if (!empty($newRefresh)) {
                     $this->settings->set('gopay_refresh_token', $newRefresh);
@@ -505,14 +532,40 @@ class GoPayMerchantService {
                 $this->settings->set('gopay_token_status', 'active');
                 $this->settings->set('gopay_token_updated_at', time());
                 $this->settings->set('gopay_token_alert_sent', 0);
+                $this->settings->set('gopay_refresh_last_fail_at', 0);
+                $this->logRefreshAttempt('sukses', $lastCode, 'host_' . $hostLabel . (empty($phone) ? '_tanpa_nomor' : ''));
                 if (function_exists('writeAppLog')) {
                     writeAppLog('GOPAY_AUTH', 'Silent Auto-Refresh Token GoPay sukses diperbarui di background.');
                 }
                 return true;
             }
+
+            if ($lastCode === 0) {
+                $lastCategory = 'koneksi_gagal_host_' . $hostLabel;
+            } elseif (!empty($resp['success'])) {
+                $lastCategory = 'respons_tidak_lengkap_host_' . $hostLabel;
+            } else {
+                $lastCategory = 'ditolak_host_' . $hostLabel;
+            }
+            if (empty($phone)) {
+                $lastCategory .= '_tanpa_nomor';
+            }
         }
 
+        $this->settings->set('gopay_refresh_last_fail_at', time());
+        $this->logRefreshAttempt('gagal', $lastCode, $lastCategory);
         return false;
+    }
+
+    /**
+     * Catat percobaan refresh: hasil, HTTP code, kategori singkat.
+     * Tidak pernah mencatat nilai token, body respons, atau nomor HP.
+     */
+    private function logRefreshAttempt($result, $httpCode, $category) {
+        if (function_exists('writeAppLog')) {
+            writeAppLog('GOPAY_REFRESH', 'Percobaan refresh token GoPay: ' . $result
+                . ' (HTTP ' . (int)$httpCode . ', ' . $category . ').');
+        }
     }
 
     /**
@@ -572,7 +625,7 @@ class GoPayMerchantService {
         // Proactive refresh setiap 5 jam jika refresh_token tersedia agar sesi tidak sempat expired
         $lastUpdated = (int)$this->settings->get('gopay_token_updated_at', 0);
         if ($lastUpdated > 0 && (time() - $lastUpdated) >= 18000 && !empty($this->settings->get('gopay_refresh_token', ''))) {
-            if ($this->tryRefreshAccessToken()) {
+            if ($this->tryRefreshAccessToken(true)) {
                 $token = $this->settings->get('gopay_access_token', $token);
             }
         }

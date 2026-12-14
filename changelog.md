@@ -2,6 +2,17 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.65] - 2026-12-14
+
+### Diperbaiki (refresh aktif token GoPay di server gagal diam-diam)
+- **Bukti ilham**: login manual 13 Des 22:46, sesi GoBiz hidup 14 Des 08:30 dengan token belum berotasi, lalu kedaluwarsa 14 Des 16:01 (~17 jam) — token tidak pernah berotasi sendiri. Penyelidikan: refresh aktif sebenarnya sudah ada di server (`GoPayMerchantService::tryRefreshAccessToken()`, refresh_token dikirim aplikasi Android ke setting `gopay_refresh_token`), tetapi kegagalannya tidak dicatat sama sekali, payload-nya bentuk lama (`client_id go-biz-web-dashboard`, tanpa nomor HP), dan pemicu proaktif >5 jam hanya jalan bila ada order pending — heartbeat antrean kosong hanya mencoba refresh sesudah kena 401.
+- **Log setiap percobaan**: hasil sukses/gagal, HTTP code, dan kategori singkat (host yang menjawab, koneksi gagal, respons tidak lengkap, tanpa nomor) dicatat sebagai `GOPAY_REFRESH` — tanpa nilai token, body respons, atau nomor HP. Log sukses `GOPAY_AUTH` yang lama dipertahankan.
+- **Payload bentuk terdokumentasi publik**: `client_id go-biz-web-new`, `data {refresh_token, phone_number, country_code 62}` bila nomor tersedia di setting; nomor kosong tetap dicoba tanpa nomor dan kategorinya dicatat, tidak gagal diam. Maksimal dua host dalam satu percobaan (`api.gobiz.co.id` lalu `portal.gofoodmerchant.co.id`), tanpa retry agresif. Fallback consumer lama dengan client_secret tertanam tidak lagi dipakai untuk sesi portal.
+- **Pemicu proaktif di heartbeat**: `checkTokenHealth()` kini mencoba refresh bila token berumur >5 jam dan refresh_token ada, walau antrean kosong — maksimal sekali per siklus heartbeat 15 menit, kegagalan diberi jeda 1 jam sebelum percobaan proaktif berikutnya agar tidak memicu pembatasan akun. Gagal refresh bukan vonis mati: pemeriksaan kesehatan token lama tetap jalan apa adanya. Pemicu proaktif di `getRecentTransactions()` memakai jeda yang sama; jalur pemulihan sesudah 401 tidak terhalang jeda.
+- **Rotasi aman**: access token + refresh token baru + `gopay_token_updated_at` hanya disimpan bila respons memuat access token; respons tidak lengkap tidak menimpa token tersimpan.
+- **Catatan tampilan HP**: kepemilikan refresh kini di server, jadi kartu token di aplikasi Android bisa merah (sesi WebView HP kedaluwarsa) walau token di server masih hidup hasil rotasi server — status server yang jadi patokan, bukan kartu HP. Android tidak diubah ronde ini.
+- **Belum teruji live**: `php -l` wajib saat deploy di VPS untuk `src/Services/GoPayMerchantService.php`; ronde ini TIDAK deploy dan TIDAK build APK. Tes sesudah deploy: login GoBiz manual sekali, jangan sentuh aplikasi, sesudah >5 jam log server menunjukkan `Silent Auto-Refresh ... sukses` dan `gopay_token_updated_at` bergerak tanpa upload dari HP; bila ditolak, baris `GOPAY_REFRESH` menunjukkan HTTP code + kategorinya.
+
 ### [MikhPay v3.2.64] - 2026-12-13
 
 ### Diperbaiki (Android: silent refresh GoBiz merusak sesi sendiri)
