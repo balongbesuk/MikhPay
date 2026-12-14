@@ -477,11 +477,13 @@ class GoPayMerchantService {
 
         // Payload persis portal (bundle publik portal.gofoodmerchant.co.id,
         // chunk auth): {client_id, grant_type, data:{refresh_token}} TANPA
-        // phone_number/country_code. Bukti live: varian dengan nomor
-        // ditolak (bersarang_plus62=400, datar_plus62=401 pada 18:32);
-        // nomor di payload adalah kandidat penyebabnya. Nilai client_id
-        // dan host runtime portal tidak tertulis di bundle, jadi
-        // client_id/host yang sudah dipakai dipertahankan.
+        // phone_number/country_code, header rD() portal lengkap
+        // (Authentication-Type go-id, X-UniqueId UUID per percobaan,
+        // X-PhoneMake/Model, x-DeviceOS Web, Accept-Language,
+        // X-User-Locale, X-AppVersion). Bukti live: varian dengan nomor
+        // ditolak (18:32), payload tanpa nomor pun 400 (19:32), dan
+        // konfigurasi runtime portal terkonfirmasi host/client_id sama
+        // dengan kode ini — sisa beda kandidatnya header lengkap ini.
         $variants = [
             'portal_tanpa_nomor' => [
                 'client_id' => 'go-biz-web-new',
@@ -494,6 +496,9 @@ class GoPayMerchantService {
             'Content-Type: application/json',
             'Accept: application/json, text/plain, */*',
             'Authentication-Type: go-id',
+            'X-UniqueId: ' . $this->randomUuid(),
+            'X-PhoneMake: Web',
+            'X-PhoneModel: Chrome',
             'x-DeviceOS: Web',
             'Accept-Language: id',
             'X-User-Locale: id-ID',
@@ -503,7 +508,6 @@ class GoPayMerchantService {
             'X-Platform: Web',
             'X-User-Type: merchant',
             'x-appId: go-biz-web-new',
-            'x-uniqueid: ' . $this->getUniqueId(),
             'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36'
         ];
 
@@ -566,6 +570,17 @@ class GoPayMerchantService {
         $this->settings->set('gopay_refresh_last_fail_at', time());
         $this->logRefreshAttempt('gagal', $lastCode, $lastCategory, $variantCodes, $variantErrors);
         return false;
+    }
+
+    /**
+     * UUID v4 acak untuk header X-UniqueId per percobaan refresh,
+     * mengikuti header portal (jalur gobiz/goid menambah X-UniqueId).
+     */
+    private function randomUuid() {
+        $bytes = random_bytes(16);
+        $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+        $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
+        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
     }
 
     /**

@@ -2,6 +2,13 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.70] - 2026-12-14
+
+### Diperbaiki (header refresh GoPay dilengkapi persis portal)
+- **Bukti live**: payload `portal_tanpa_nomor` v3.2.69 percobaan 19:32 tetap ditolak HTTP 400 tanpa kode error tercatat; konfigurasi runtime portal terkonfirmasi host api + `client_id` sama persis dengan kode yang dipakai, jadi payload/host/client_id sudah benar semua.
+- **Perubahan**: header jalur refresh dilengkapi mengikuti header portal — `X-UniqueId` UUID acak baru per percobaan (menggantikan `x-uniqueid` lama yang tetap), `X-PhoneMake: Web`, `X-PhoneModel: Chrome`; header v3.2.69 lain (`Authentication-Type: go-id`, `x-DeviceOS: Web`, `Accept-Language`, `X-User-Locale`, `X-AppVersion`) dipertahankan.
+- **Tidak berubah**: payload tanpa nomor, satu panggilan per percobaan, host api saja, log `GOPAY_REFRESH` + kode error tersanitasi, jeda 1 jam sesudah gagal (dari kegagalan 19:32, percobaan berikutnya ~20:32; deploy tidak mereset jeda), penyimpanan rotasi saat sukses. Belum terbukti sampai percobaan berikutnya terbaca; login manual sebelum token kedaluwarsa ~22:46 tetap cadangan. Ronde ini TIDAK build APK; `php -l` wajib saat deploy di VPS.
+
 ### [MikhPay v3.2.69] - 2026-12-14
 
 ### Diperbaiki (payload refresh GoPay persis portal: tanpa nomor HP)
