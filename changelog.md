@@ -2,6 +2,13 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.68] - 2026-12-14
+
+### Diperbaiki (log gagal refresh GoPay kehilangan rincian per varian)
+- **Bug v3.2.67**: jalur gagal `tryRefreshAccessToken()` memanggil `logRefreshAttempt()` dengan variabel `$hostCodes` yang tidak pernah diisi (yang terisi `$variantCodes`), jadi baris `GOPAY_REFRESH` saat gagal tidak akan menunjukkan HTTP code tiap varian (`bersarang_plus62` vs `datar_plus62`). Refresh-nya sendiri tidak terpengaruh, yang hilang hanya rincian lognya. Kini variabel yang benar yang dicatat.
+- **Kode error singkat tersanitasi**: respons penolakan kini juga dicatat kode error pendeknya per varian (`err[varian:kode]`) — hanya identifier pendek dari field `error_code`/`error`/`code`/`status` (allowlist karakter, maks 48 char, tanpa rentetan digit panjang); pesan bebas, nilai token, body respons, dan nomor HP tetap tidak pernah dicatat. Penolakan berikutnya terbaca sebabnya, bukan cuma HTTP 400.
+- **Tidak berubah**: urutan varian, host api saja, maks 2 panggilan per percobaan, jeda 1 jam sesudah gagal (deploy tidak mereset jeda dari kegagalan 17:30, percobaan varian berikutnya ~18:30), dan penyimpanan rotasi saat sukses. Ronde ini TIDAK build APK; `php -l` wajib saat deploy di VPS.
+
 ### [MikhPay v3.2.67] - 2026-12-14
 
 ### Diperbaiki (varian payload refresh GoPay: country_code '+62' + struktur datar)

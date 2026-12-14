@@ -524,11 +524,16 @@ class GoPayMerchantService {
         $url = 'https://api.gobiz.co.id/goid/token';
         $lastCode = 0;
         $variantCodes = [];
+        $variantErrors = [];
         $lastCategory = 'tidak_diketahui';
         foreach ($variants as $variantLabel => $payload) {
             $resp = $this->makeHttpRequest($url, 'POST', $payload, $headers);
             $lastCode = (int)($resp['code'] ?? 0);
             $variantCodes[$variantLabel] = $lastCode;
+            $errCode = $this->extractSanitizedErrorCode($resp['data'] ?? null);
+            if ($errCode !== '') {
+                $variantErrors[$variantLabel] = $errCode;
+            }
 
             $newAccess = '';
             $newRefresh = '';
@@ -573,7 +578,7 @@ class GoPayMerchantService {
         }
 
         $this->settings->set('gopay_refresh_last_fail_at', time());
-        $this->logRefreshAttempt('gagal', $lastCode, $lastCategory, $hostCodes);
+        $this->logRefreshAttempt('gagal', $lastCode, $lastCategory, $variantCodes, $variantErrors);
         return false;
     }
 
@@ -599,11 +604,50 @@ class GoPayMerchantService {
     }
 
     /**
+     * Ambil kode error singkat dari body respons untuk log diagnostik.
+     * Hanya field kode pendek (error/error_code/code/status) yang lolos
+     * allowlist karakter; pesan bebas, token, dan nomor TIDAK dicatat.
+     */
+    private function extractSanitizedErrorCode($data) {
+        if (!is_array($data)) {
+            return '';
+        }
+        $candidates = [];
+        foreach (['error_code', 'error', 'code', 'status'] as $key) {
+            if (isset($data[$key]) && is_string($data[$key])) {
+                $candidates[] = $data[$key];
+            }
+        }
+        if (isset($data['errors']) && is_array($data['errors'])) {
+            foreach ($data['errors'] as $e) {
+                if (is_array($e)) {
+                    foreach (['code', 'error_code', 'error'] as $key) {
+                        if (isset($e[$key]) && is_string($e[$key])) {
+                            $candidates[] = $e[$key];
+                        }
+                    }
+                }
+            }
+        }
+        foreach ($candidates as $c) {
+            $c = trim($c);
+            // Hanya identifier pendek: huruf/angka/underscore/strip/titik,
+            // maks 48 char, tanpa rentetan digit panjang (nomor/token).
+            if ($c !== '' && strlen($c) <= 48
+                && preg_match('/^[A-Za-z0-9_.\-]+$/', $c)
+                && !preg_match('/[0-9]{6,}/', $c)) {
+                return $c;
+            }
+        }
+        return '';
+    }
+
+    /**
      * Catat percobaan refresh: hasil, HTTP code, kategori singkat.
      * $hostCodes: label varian/host => HTTP code, dicatat terpisah.
      * Tidak pernah mencatat nilai token, body respons, atau nomor HP.
      */
-    private function logRefreshAttempt($result, $httpCode, $category, $hostCodes = []) {
+    private function logRefreshAttempt($result, $httpCode, $category, $hostCodes = [], $errorCodes = []) {
         if (function_exists('writeAppLog')) {
             $detail = 'HTTP ' . (int)$httpCode;
             if (!empty($hostCodes)) {
@@ -612,6 +656,13 @@ class GoPayMerchantService {
                     $parts[] = $label . '=' . (int)$code;
                 }
                 $detail .= ' (' . implode(', ', $parts) . ')';
+            }
+            if (!empty($errorCodes)) {
+                $errParts = [];
+                foreach ($errorCodes as $label => $err) {
+                    $errParts[] = $label . ':' . $err;
+                }
+                $detail .= ' err[' . implode(', ', $errParts) . ']';
             }
             writeAppLog('GOPAY_REFRESH', 'Percobaan refresh token GoPay: ' . $result
                 . ' (' . $detail . ', ' . $category . ').');
