@@ -293,9 +293,8 @@ object GobizTokenManager {
                     // lambat sesaat. Percobaan berikutnya terpisah jeda
                     // FAIL_RETRY_GAP_MS; notifikasi token mati hanya sesudah
                     // 2 kegagalan berturut-turut yang terpisah jeda itu.
-                    if (failCount >= 2) {
-                        notifyTokenDead(appContext)
-                    }
+                    // Server memperbarui token sendiri: sesi HP mati tidak
+                    // lagi memicu notifikasi mendesak login.
                     cleanup(
                         false,
                         if (sessionDead) "Sesi GoBiz kedaluwarsa" else "Portal GoBiz lambat/offline",
@@ -504,57 +503,10 @@ object GobizTokenManager {
      * ditulis — status di layar utama tetap menjadi penanda.
      */
     fun notifyTokenDead(context: Context) {
-        try {
-            val sharedPref = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val now = System.currentTimeMillis()
-            val lastNotif = sharedPref.getLong(KEY_LAST_TOKEN_DEAD_NOTIF_TIME, 0L)
-            if (now - lastNotif < NOTIF_ANTI_SPAM_MS) {
-                Log.d(TAG, "Notifikasi token mati dilewati (anti-spam, terakhir < 6 jam lalu).")
-                return
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                Log.d(TAG, "Notifikasi token mati dilewati: izin notifikasi belum diberikan.")
-                return
-            }
-
-            val notificationManager =
-                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val channel = NotificationChannel(
-                    TOKEN_DEAD_CHANNEL_ID,
-                    context.getString(R.string.notif_token_channel_name),
-                    NotificationManager.IMPORTANCE_DEFAULT
-                )
-                notificationManager.createNotificationChannel(channel)
-            }
-
-            val loginIntent = Intent(context, GobizLoginActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            val pendingIntent = PendingIntent.getActivity(
-                context,
-                TOKEN_DEAD_NOTIFICATION_ID,
-                loginIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-
-            val notification = NotificationCompat.Builder(context, TOKEN_DEAD_CHANNEL_ID)
-                .setContentTitle(context.getString(R.string.notif_token_dead_title))
-                .setContentText(context.getString(R.string.notif_token_dead_text))
-                .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.notif_token_dead_text)))
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentIntent(pendingIntent)
-                .setAutoCancel(true)
-                .build()
-
-            notificationManager.notify(TOKEN_DEAD_NOTIFICATION_ID, notification)
-            sharedPref.edit().putLong(KEY_LAST_TOKEN_DEAD_NOTIF_TIME, now).apply()
-        } catch (e: Exception) {
-            // Notifikasi gagal tidak boleh mengganggu alur refresh.
-            Log.e(TAG, "Gagal menampilkan notifikasi token mati: ${e.message}")
-        }
+        // Server active refresh terbukti (2026-12-14): sesi GoBiz HP mati
+        // bukan darurat, tidak ada notifikasi mendesak login. Login manual
+        // hanya perlu bila server memberi peringatan token benar-benar mati.
+        cancelTokenDeadNotification(context)
     }
 
     /** Hapus notifikasi token mati (sesudah refresh/login sukses). */
@@ -617,63 +569,8 @@ object GobizTokenManager {
      * ditolak: tidak crash, penanda tidak ditulis.
      */
     fun checkRefreshReminder(context: Context) {
-        try {
-            val sharedPref = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val lastRefreshTime = sharedPref.getLong(KEY_LAST_REFRESH_TIME, 0L)
-            if (lastRefreshTime == 0L) {
-                return
-            }
-            val now = System.currentTimeMillis()
-            if (now - lastRefreshTime < REFRESH_REMINDER_THRESHOLD_MS) {
-                return
-            }
-            val lastReminder = sharedPref.getLong(KEY_LAST_REFRESH_REMINDER_NOTIF_TIME, 0L)
-            if (now - lastReminder < NOTIF_ANTI_SPAM_MS) {
-                Log.d(TAG, "Pengingat refresh dilewati (anti-spam, terakhir < 6 jam lalu).")
-                return
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                Log.d(TAG, "Pengingat refresh dilewati: izin notifikasi belum diberikan.")
-                return
-            }
-
-            val notificationManager =
-                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val channel = NotificationChannel(
-                    TOKEN_DEAD_CHANNEL_ID,
-                    context.getString(R.string.notif_token_channel_name),
-                    NotificationManager.IMPORTANCE_DEFAULT
-                )
-                notificationManager.createNotificationChannel(channel)
-            }
-
-            val openIntent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            val pendingIntent = PendingIntent.getActivity(
-                context,
-                REFRESH_REMINDER_NOTIFICATION_ID,
-                openIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-
-            val notification = NotificationCompat.Builder(context, TOKEN_DEAD_CHANNEL_ID)
-                .setContentTitle(context.getString(R.string.notif_refresh_reminder_title))
-                .setContentText(context.getString(R.string.notif_refresh_reminder_text))
-                .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.notif_refresh_reminder_text)))
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentIntent(pendingIntent)
-                .setAutoCancel(true)
-                .build()
-
-            notificationManager.notify(REFRESH_REMINDER_NOTIFICATION_ID, notification)
-            sharedPref.edit().putLong(KEY_LAST_REFRESH_REMINDER_NOTIF_TIME, now).apply()
-        } catch (e: Exception) {
-            Log.e(TAG, "Gagal menampilkan pengingat refresh token: ${e.message}")
-        }
+        // Token diurus server; pengingat refresh HP tidak lagi diperlukan.
+        cancelRefreshReminderNotification(context)
     }
 
     /** Hapus notifikasi pengingat refresh (sesudah refresh sukses). */
@@ -708,7 +605,7 @@ object GobizTokenManager {
         val sharedPref = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val failCount = sharedPref.getInt(KEY_REFRESH_FAIL_COUNT, 0) + 1
         val status = if (sessionDead) {
-            "Gagal: Sesi GoBiz kedaluwarsa — login ulang agar token bisa diperbarui. (gagal beruntun ke-$failCount)"
+            "Sesi GoBiz di HP kedaluwarsa — tidak masalah, token diurus server. (gagal beruntun ke-$failCount)"
         } else {
             "Gagal: Portal GoBiz lambat/offline — dicoba lagi pada pemeriksaan berikutnya. (gagal beruntun ke-$failCount)"
         }

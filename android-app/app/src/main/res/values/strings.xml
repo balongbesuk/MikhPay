@@ -105,9 +105,9 @@
     <string name="gopay_expired_refreshing">GoPay Token: Kedaluwarsa — memperbarui…</string>
     <string name="gopay_refresh_failed">GoPay Token: Gagal diperbarui — %1$s. Ketuk Sync untuk login ulang.</string>
     <string name="gopay_active">GoPay Token: Aktif%1$s</string>
-    <string name="gopay_session_dead">Sesi GoBiz kedaluwarsa — login ulang agar token bisa diperbarui.</string>
+    <string name="gopay_session_dead">Sesi GoBiz di HP kedaluwarsa — tidak masalah, token diurus server.</string>
     <string name="gopay_session_alive_no_rotation">Sesi GoBiz hidup, token belum berotasi — dicoba lagi siklus berikutnya.</string>
-    <string name="gopay_refresh_offline">Refresh token gagal (portal lambat/offline) — akan dicoba lagi otomatis.</string>
+    <string name="gopay_refresh_offline">Refresh di HP gagal (portal lambat/offline) — tidak masalah, token diurus server.</string>
     <string name="gopay_merchant_active">GoPay: %1$s%2$s</string>
     <string name="refresh_line">Terakhir diperbarui: %1$s • %2$s</string>
     <string name="refresh_never">belum pernah</string>
@@ -156,11 +156,11 @@
 
     <!-- Notifikasi token GoPay mati (sesi GoBiz kedaluwarsa). -->
     <string name="notif_token_channel_name">Token GoPay</string>
-    <string name="notif_token_dead_title">Token GoPay mati</string>
-    <string name="notif_token_dead_text">Sesi GoBiz kedaluwarsa — ketuk untuk login ulang (tab GoBiz). Email terisi otomatis; Anda memilih login pakai password atau OTP.</string>
+    <string name="notif_token_dead_title">Token GoPay diurus server</string>
+    <string name="notif_token_dead_text">Sesi GoBiz di HP kedaluwarsa — tidak perlu login, token diperbarui server.</string>
 
     <!-- Pengingat membuka aplikasi agar token GoPay ter-refresh. -->
-    <string name="notif_refresh_reminder_title">Token GoPay perlu di-refresh</string>
+    <string name="notif_refresh_reminder_title">Token GoPay diurus server</string>
     <string name="notif_refresh_reminder_text">Token GoPay belum ter-refresh lebih dari 7 jam — kemungkinan aplikasi tertidur oleh penghemat baterai. Ketuk untuk membuka aplikasi (tab Beranda); refresh berjalan otomatis tanpa login selama sesi GoBiz masih hidup.</string>
 
     <!-- Rombak tampilan empat tab + wizard (mockup disetujui ilham). -->
