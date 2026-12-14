@@ -475,39 +475,28 @@ class GoPayMerchantService {
             }
         }
 
-        // Normalisasi ke format nasional (8...): nomor tersimpan bisa
-        // +62.../62.../08.... Bukti live: country_code '62' + nomor
-        // nasional ditolak api=400 (portal=404, path tidak ada di host
-        // portal), jadi varian kini hanya ke host api, maks 2 panggilan.
-        $phone = $this->normalizeNationalPhone((string)$this->settings->get('gopay_phone', ''));
-        // Varian 1 (utama): country_code '+62' + nomor nasional, data
-        // bersarang seperti bentuk terdokumentasi; '+62' mengikuti payload
-        // OTP di file yang sama (requestOtp memakai country_code '+62'
-        // dengan phone_number nasional).
-        $data = ['refresh_token' => $refreshToken];
-        if (!empty($phone)) {
-            $data['phone_number'] = $phone;
-            $data['country_code'] = '+62';
-        }
+        // Payload persis portal (bundle publik portal.gofoodmerchant.co.id,
+        // chunk auth): {client_id, grant_type, data:{refresh_token}} TANPA
+        // phone_number/country_code. Bukti live: varian dengan nomor
+        // ditolak (bersarang_plus62=400, datar_plus62=401 pada 18:32);
+        // nomor di payload adalah kandidat penyebabnya. Nilai client_id
+        // dan host runtime portal tidak tertulis di bundle, jadi
+        // client_id/host yang sudah dipakai dipertahankan.
         $variants = [
-            'bersarang_plus62' => [
+            'portal_tanpa_nomor' => [
                 'client_id' => 'go-biz-web-new',
                 'grant_type' => 'refresh_token',
-                'data' => $data
-            ],
-            // Varian 2 (struktur alternatif): datar tanpa 'data' bersarang,
-            // mengikuti struktur payload OTP/login di file yang sama dan
-            // bentuk OAuth standar (field di level atas).
-            'datar_plus62' => array_merge(
-                ['client_id' => 'go-biz-web-new', 'grant_type' => 'refresh_token'],
-                $data
-            )
+                'data' => ['refresh_token' => $refreshToken]
+            ]
         ];
 
         $headers = [
             'Content-Type: application/json',
             'Accept: application/json, text/plain, */*',
             'Authentication-Type: go-id',
+            'x-DeviceOS: Web',
+            'Accept-Language: id',
+            'X-User-Locale: id-ID',
             'Origin: https://portal.gofoodmerchant.co.id',
             'Referer: https://portal.gofoodmerchant.co.id/',
             'X-AppVersion: platform-v3.131.0-93e290ae',
@@ -519,8 +508,8 @@ class GoPayMerchantService {
         ];
 
         // Hanya host api: portal memberi 404 untuk /goid/token (path tidak
-        // ada di host itu), jadi percobaan ke portal hanya membuang panggilan.
-        // Total maks 2 panggilan eksternal per percobaan, tanpa retry agresif.
+        // ada di host itu). Satu panggilan payload portal per percobaan,
+        // tanpa retry agresif.
         $url = 'https://api.gobiz.co.id/goid/token';
         $lastCode = 0;
         $variantCodes = [];
@@ -558,7 +547,7 @@ class GoPayMerchantService {
                 $this->settings->set('gopay_token_updated_at', time());
                 $this->settings->set('gopay_token_alert_sent', 0);
                 $this->settings->set('gopay_refresh_last_fail_at', 0);
-                $this->logRefreshAttempt('sukses', $lastCode, 'varian_' . $variantLabel . (empty($phone) ? '_tanpa_nomor' : ''), $variantCodes);
+                $this->logRefreshAttempt('sukses', $lastCode, 'varian_' . $variantLabel, $variantCodes);
                 if (function_exists('writeAppLog')) {
                     writeAppLog('GOPAY_AUTH', 'Silent Auto-Refresh Token GoPay sukses diperbarui di background.');
                 }
@@ -572,35 +561,11 @@ class GoPayMerchantService {
             } else {
                 $lastCategory = 'ditolak_varian_' . $variantLabel;
             }
-            if (empty($phone)) {
-                $lastCategory .= '_tanpa_nomor';
-            }
         }
 
         $this->settings->set('gopay_refresh_last_fail_at', time());
         $this->logRefreshAttempt('gagal', $lastCode, $lastCategory, $variantCodes, $variantErrors);
         return false;
-    }
-
-    /**
-     * Normalisasi nomor Indonesia ke format nasional (8...).
-     * +62812... / 62812... / 0812... / 812... -> 812...
-     * Kosong/tidak masuk akal -> '' (diperlakukan tanpa nomor).
-     */
-    private function normalizeNationalPhone($raw) {
-        $digits = preg_replace('/[^0-9]/', '', (string)$raw);
-        if ($digits === '') {
-            return '';
-        }
-        if (substr($digits, 0, 2) === '62') {
-            $digits = substr($digits, 2);
-        }
-        $digits = ltrim($digits, '0');
-        // Nomor nasional Indonesia mulai 8 dan panjang wajar 9-13 digit.
-        if ($digits === '' || $digits[0] !== '8' || strlen($digits) < 9 || strlen($digits) > 13) {
-            return '';
-        }
-        return $digits;
     }
 
     /**

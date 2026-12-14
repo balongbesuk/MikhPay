@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.69] - 2026-12-14
+
+### Diperbaiki (payload refresh GoPay persis portal: tanpa nomor HP)
+- **Temuan bundle publik portal** (`portal.gofoodmerchant.co.id`, chunk auth): permintaan refresh asli portal adalah `POST /goid/token` dengan body `{client_id, grant_type: "refresh_token", data: {refresh_token}}` — **tanpa** `phone_number`/`country_code` — dan header `Authentication-Type: go-id` plus header perangkat web. Nilai `client_id`/host runtime portal tidak tertulis di bundle, jadi `client_id`/host yang sudah dipakai dipertahankan.
+- **Bukti live sebelumnya**: varian dengan nomor ditolak terus — 16:15 kedua host, 17:30 `api=400 portal=404`, 18:32 `bersarang_plus62=400, datar_plus62=401`. Nomor di payload adalah kandidat penyebab penolakan.
+- **Perubahan**: varian `bersarang_plus62`/`datar_plus62` diganti satu payload `portal_tanpa_nomor` persis portal (satu panggilan per percobaan, host api saja); header ditambah `x-DeviceOS: Web`, `Accept-Language: id`, `X-User-Locale: id-ID` mengikuti header portal; `normalizeNationalPhone()` yang tidak lagi dipakai dihapus.
+- **Tidak berubah**: log `GOPAY_REFRESH` + kode error tersanitasi (v3.2.68), jeda 1 jam sesudah gagal (dari kegagalan 18:32, percobaan berikutnya ~19:32; deploy tidak mereset jeda), penyimpanan rotasi saat sukses. Belum terbukti sampai percobaan berikutnya terbaca; login manual sebelum token kedaluwarsa ~22:46 tetap cadangan. Ronde ini TIDAK build APK; `php -l` wajib saat deploy di VPS.
+
 ### [MikhPay v3.2.68] - 2026-12-14
 
 ### Diperbaiki (log gagal refresh GoPay kehilangan rincian per varian)
