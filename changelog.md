@@ -2,6 +2,15 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.67] - 2026-12-14
+
+### Diperbaiki (varian payload refresh GoPay: country_code '+62' + struktur datar)
+- **Bukti live**: v3.2.65 percobaan 14 Des 16:15 ditolak kedua host; v3.2.66 normalisasi nomor nasional live, percobaan 17:30 gagal `api=400 portal=404` kategori `ditolak_host_portal`. Portal 404 berarti path `/goid/token` tidak ada di host portal, jadi varian kini hanya ke host api.
+- **Urutan varian terbatas, maks 2 panggilan eksternal per percobaan**: (1) utama `bersarang_plus62` — `country_code '+62'` + nomor nasional dalam `data` bersarang seperti bentuk terdokumentasi, `+62` mengikuti payload OTP di file yang sama (`requestOtp` memakai `country_code '+62'` + `phone_number` nasional); (2) alternatif `datar_plus62` — struktur datar tanpa `data` bersarang, mengikuti struktur payload OTP/login di file yang sama dan bentuk OAuth standar. Nomor kosong tetap kategori `_tanpa_nomor`.
+- **Log per varian**: baris `GOPAY_REFRESH` mencatat varian yang dicoba + HTTP code tiap panggilan, tanpa body respons, nilai token, atau nomor HP.
+- **Jeda dipertahankan**: jeda 1 jam sesudah gagal (dari 17:30, percobaan berikutnya ~18:30) dan pemicu heartbeat >5 jam tidak berubah; deploy tidak mereset jeda. Sukses menyimpan rotasi seperti sebelumnya.
+- **Belum terbukti**: varian ini hipotesis berikutnya, bukan kepastian; login manual sebelum token kedaluwarsa ~22:46 malam ini tetap cadangan. Ronde ini TIDAK deploy dan TIDAK build APK; `php -l` wajib saat deploy di VPS.
+
 ### [MikhPay v3.2.66] - 2026-12-14
 
 ### Diperbaiki (format nomor payload refresh GoPay — kode negara ganda)

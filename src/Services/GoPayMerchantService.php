@@ -476,19 +476,32 @@ class GoPayMerchantService {
         }
 
         // Normalisasi ke format nasional (8...): nomor tersimpan bisa
-        // +62.../62.../08..., sedangkan payload terdokumentasi memakai
-        // phone_number nasional + country_code '62' terpisah. Mengirim
-        // 62... bersama country_code membuat kode negara ganda.
+        // +62.../62.../08.... Bukti live: country_code '62' + nomor
+        // nasional ditolak api=400 (portal=404, path tidak ada di host
+        // portal), jadi varian kini hanya ke host api, maks 2 panggilan.
         $phone = $this->normalizeNationalPhone((string)$this->settings->get('gopay_phone', ''));
+        // Varian 1 (utama): country_code '+62' + nomor nasional, data
+        // bersarang seperti bentuk terdokumentasi; '+62' mengikuti payload
+        // OTP di file yang sama (requestOtp memakai country_code '+62'
+        // dengan phone_number nasional).
         $data = ['refresh_token' => $refreshToken];
         if (!empty($phone)) {
             $data['phone_number'] = $phone;
-            $data['country_code'] = '62';
+            $data['country_code'] = '+62';
         }
-        $payload = [
-            'client_id' => 'go-biz-web-new',
-            'grant_type' => 'refresh_token',
-            'data' => $data
+        $variants = [
+            'bersarang_plus62' => [
+                'client_id' => 'go-biz-web-new',
+                'grant_type' => 'refresh_token',
+                'data' => $data
+            ],
+            // Varian 2 (struktur alternatif): datar tanpa 'data' bersarang,
+            // mengikuti struktur payload OTP/login di file yang sama dan
+            // bentuk OAuth standar (field di level atas).
+            'datar_plus62' => array_merge(
+                ['client_id' => 'go-biz-web-new', 'grant_type' => 'refresh_token'],
+                $data
+            )
         ];
 
         $headers = [
@@ -505,18 +518,17 @@ class GoPayMerchantService {
             'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36'
         ];
 
-        // Maksimal dua host dalam satu percobaan, tanpa retry agresif.
-        // HTTP code kedua host dicatat terpisah agar penolakan host
-        // pertama tidak tertimpa host terakhir.
-        $hosts = ['https://api.gobiz.co.id/goid/token', 'https://portal.gofoodmerchant.co.id/goid/token'];
+        // Hanya host api: portal memberi 404 untuk /goid/token (path tidak
+        // ada di host itu), jadi percobaan ke portal hanya membuang panggilan.
+        // Total maks 2 panggilan eksternal per percobaan, tanpa retry agresif.
+        $url = 'https://api.gobiz.co.id/goid/token';
         $lastCode = 0;
-        $hostCodes = [];
+        $variantCodes = [];
         $lastCategory = 'tidak_diketahui';
-        foreach ($hosts as $url) {
+        foreach ($variants as $variantLabel => $payload) {
             $resp = $this->makeHttpRequest($url, 'POST', $payload, $headers);
             $lastCode = (int)($resp['code'] ?? 0);
-            $hostLabel = (strpos($url, 'portal.') !== false) ? 'portal' : 'api';
-            $hostCodes[$hostLabel] = $lastCode;
+            $variantCodes[$variantLabel] = $lastCode;
 
             $newAccess = '';
             $newRefresh = '';
@@ -541,7 +553,7 @@ class GoPayMerchantService {
                 $this->settings->set('gopay_token_updated_at', time());
                 $this->settings->set('gopay_token_alert_sent', 0);
                 $this->settings->set('gopay_refresh_last_fail_at', 0);
-                $this->logRefreshAttempt('sukses', $lastCode, 'host_' . $hostLabel . (empty($phone) ? '_tanpa_nomor' : ''), $hostCodes);
+                $this->logRefreshAttempt('sukses', $lastCode, 'varian_' . $variantLabel . (empty($phone) ? '_tanpa_nomor' : ''), $variantCodes);
                 if (function_exists('writeAppLog')) {
                     writeAppLog('GOPAY_AUTH', 'Silent Auto-Refresh Token GoPay sukses diperbarui di background.');
                 }
@@ -549,11 +561,11 @@ class GoPayMerchantService {
             }
 
             if ($lastCode === 0) {
-                $lastCategory = 'koneksi_gagal_host_' . $hostLabel;
+                $lastCategory = 'koneksi_gagal_varian_' . $variantLabel;
             } elseif (!empty($resp['success'])) {
-                $lastCategory = 'respons_tidak_lengkap_host_' . $hostLabel;
+                $lastCategory = 'respons_tidak_lengkap_varian_' . $variantLabel;
             } else {
-                $lastCategory = 'ditolak_host_' . $hostLabel;
+                $lastCategory = 'ditolak_varian_' . $variantLabel;
             }
             if (empty($phone)) {
                 $lastCategory .= '_tanpa_nomor';
@@ -588,7 +600,7 @@ class GoPayMerchantService {
 
     /**
      * Catat percobaan refresh: hasil, HTTP code, kategori singkat.
-     * $hostCodes: ['api' => code, 'portal' => code] dicatat terpisah.
+     * $hostCodes: label varian/host => HTTP code, dicatat terpisah.
      * Tidak pernah mencatat nilai token, body respons, atau nomor HP.
      */
     private function logRefreshAttempt($result, $httpCode, $category, $hostCodes = []) {
