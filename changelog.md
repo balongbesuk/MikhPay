@@ -2,6 +2,11 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.76] - 2026-12-15
+
+### Diperbaiki (hotfix kompilasi Android `MainActivity.kt`)
+- **Syntax error newline literal (`android-app/app/src/main/java/com/mikhpay/forwarder/MainActivity.kt`)**: mengganti baris baru mentah di dalam string status token aktif (`setGopayStatus`) menjadi escape `\n` agar kompilasi Kotlin (`assembleRelease`) berhasil tanpa error.
+
 ### [MikhPay v3.2.75] - 2026-12-15
 
 ### Diperbaiki (tampilan mobile menu admin lanjutan: dashboard, laporan, billing)
