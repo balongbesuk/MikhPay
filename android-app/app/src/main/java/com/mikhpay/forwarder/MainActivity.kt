@@ -59,7 +59,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnGobizLogin: Button
     private lateinit var gopayStatusDot: View
     private lateinit var gopayStatusText: TextView
-    private lateinit var btnQuickSyncToken: Button
     private lateinit var lastActiveText: TextView
     private lateinit var restartHintText: TextView
     private var cardNotifGuide: View? = null
@@ -129,25 +128,11 @@ class MainActivity : AppCompatActivity() {
         btnGobizLogin = findViewById(R.id.btn_gobiz_login)
         gopayStatusDot = findViewById(R.id.gopay_status_dot)
         gopayStatusText = findViewById(R.id.gopay_status_text)
-        btnQuickSyncToken = findViewById(R.id.btn_quick_sync_token)
         lastActiveText = findViewById(R.id.last_active_text)
         restartHintText = findViewById(R.id.restart_hint_text)
         cardNotifGuide = findViewById(R.id.card_notif_permission_guide)
         btnOpenAppSettings = findViewById(R.id.btn_open_app_settings)
         btnRequestNotifPermission = findViewById(R.id.btn_request_notif_permission)
-
-        btnQuickSyncToken.setOnClickListener {
-            // Sync Ulang = paksa silent refresh sekarang (melewati interval
-            // 2 jam + jeda antar-kegagalan), BUKAN membuka layar login —
-            // membuka login tidak boleh me-logout sesi yang masih hidup.
-            Toast.makeText(this, "Menyinkronkan token GoBiz...", Toast.LENGTH_SHORT).show()
-            GobizTokenManager.checkAndSilentRefresh(this, force = true) { _, msg ->
-                runOnUiThread {
-                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
-                    checkGopayTokenStatus()
-                }
-            }
-        }
 
         btnOpenAppSettings.setOnClickListener {
             openAppSettings()
@@ -507,18 +492,9 @@ class MainActivity : AppCompatActivity() {
         // agar angka yang tampil adalah aktivitas terakhir SEBELUM dibuka kali ini.
         LastActive.record(this)
 
-        // Pastikan pemeriksaan berkala pengingat refresh token terpasang
-        // (jaring pengaman bila aplikasi dimatikan penghemat baterai).
-        GobizTokenManager.scheduleRefreshReminderCheck(this)
-
-        // Pengecekan otomatis silent refresh jika token sudah > 6 jam
-        GobizTokenManager.checkAndSilentRefresh(this) { success, _ ->
-            // H1: bila refresh gagal, perbarui status agar alasan gagal terlihat —
-            // jangan biarkan teks "Merefresh..." menggantung.
-            runOnUiThread {
-                checkGopayTokenStatus()
-            }
-        }
+        // Token diurus server: bersihkan alarm/notifikasi refresh pasif
+        // versi lama, tanpa percobaan refresh dari HP.
+        GobizTokenManager.cleanupLegacyPassiveRefresh(this)
     }
 
     /** K3: indikator "Terakhir aktif: dd/MM HH:mm" di kartu status. */
@@ -941,105 +917,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * H1: baris status token + waktu refresh terakhir dari
-     * KEY_LAST_REFRESH_STATUS / KEY_LAST_REFRESH_TIME. Dipakai di semua
-     * cabang bukan-aktif agar alasan gagal selalu terlihat.
-     */
-    private fun refreshStatusLine(): String {
-        val prefs = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
-        val lastRefresh = prefs.getLong(GobizTokenManager.KEY_LAST_REFRESH_TIME, 0L)
-        val lastStatus = prefs.getString(GobizTokenManager.KEY_LAST_REFRESH_STATUS, "") ?: ""
-        val timePart = if (lastRefresh > 0L) {
-            SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(lastRefresh))
-        } else {
-            getString(R.string.refresh_never)
-        }
-        return if (lastStatus.isNotEmpty()) {
-            getString(R.string.refresh_line, timePart, lastStatus)
-        } else {
-            "Terakhir diperbarui: $timePart"
-        }
-    }
-
-    /**
-     * Sesi GoBiz di HP mati: refresh pasif terakhir gagal karena sesi
-     * kedaluwarsa. Sejak server memperbarui token sendiri (refresh aktif
-     * terbukti 2026-12-14), ini BUKAN keadaan bahaya selama token server
-     * aktif — kartu tetap hijau dengan catatan token diurus server.
-     */
-    private fun isSessionDeadRefresh(): Boolean {
-        val lastStatus = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
-            .getString(GobizTokenManager.KEY_LAST_REFRESH_STATUS, "") ?: ""
-        return lastStatus.contains("Sesi GoBiz kedaluwarsa")
-    }
-
-    /** Kegagalan refresh berturut-turut (direset sukses/login manual). */
-    private fun refreshFailCount(): Int =
-        getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
-            .getInt(GobizTokenManager.KEY_REFRESH_FAIL_COUNT, 0)
-
-    /**
-     * Refresh terakhir gagal karena portal lambat/offline (bukan sesi
-     * mati): kartu kuning + Perlu Diperbaiki, bukan merah dan bukan hijau
-     * "Semua Jalan" — status tetap jujur walau token server masih aktif.
-     * Merah hanya untuk sesi mati atau 2 kegagalan berturut-turut.
-     */
-    /**
-     * Sesi GoBiz terbukti hidup tapi token belum berotasi pada percobaan
-     * terakhir: bukan kegagalan, kartu tetap hijau selama token server
-     * aktif, dicoba lagi siklus refresh berikut.
-     */
-    private fun isSessionAliveNoRotation(): Boolean {
-        val lastStatus = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
-            .getString(GobizTokenManager.KEY_LAST_REFRESH_STATUS, "") ?: ""
-        return lastStatus.contains("Sesi hidup, token belum berotasi")
-    }
-
-    /**
-     * Diagnostik percobaan refresh terakhir TANPA nilai token: jam
-     * percobaan, hitungan gagal beruntun, kategori halaman akhir
-     * (login/portal), token terlihat sama/baru/tidak ada, refresh_token
-     * ada/tidak. Ringkas, hanya di tab GoBiz.
-     */
-    private fun refreshDiagLine(): String {
-        val prefs = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
-        val attempt = prefs.getLong(GobizTokenManager.KEY_LAST_ATTEMPT_TIME, 0L)
-        if (attempt == 0L) return ""
-        val time = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(attempt))
-        val urlCat = prefs.getString(GobizTokenManager.KEY_DIAG_URL_CATEGORY, "") ?: ""
-        val tokenState = prefs.getString(GobizTokenManager.KEY_DIAG_TOKEN_STATE, "") ?: ""
-        val refreshPresent = prefs.getBoolean(GobizTokenManager.KEY_DIAG_REFRESH_PRESENT, false)
-        val parts = mutableListOf("Percobaan terakhir: $time", "gagal beruntun ${refreshFailCount()}")
-        if (urlCat.isNotEmpty()) parts.add("halaman: $urlCat")
-        if (tokenState.isNotEmpty()) parts.add("token: $tokenState")
-        parts.add("refresh_token: ${if (refreshPresent) "ada" else "tidak ada"}")
-        return parts.joinToString(" • ")
-    }
-
-    private fun isOfflineRefreshFailure(): Boolean {
-        val lastStatus = getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
-            .getString(GobizTokenManager.KEY_LAST_REFRESH_STATUS, "") ?: ""
-        return lastStatus.contains("Portal GoBiz lambat/offline")
-    }
-
-    /**
-     * H1: atur baris status GoPay (titik + teks + visibilitas Sync) dan
+     * H1: atur baris status GoPay (titik + teks) dan
      * BORDER kartu token: kedaluwarsa/mati = merah jelas, belum terhubung
      * = kuning, aktif = seperti biasa — di kartu Beranda dan tab GoBiz,
      * kedua mode terang/gelap (warna dari mp_danger/mp_warn per mode).
      */
-    private fun setGopayStatus(dotRes: Int, text: String, state: TokenCardState, showSync: Boolean) {
+    private fun setGopayStatus(dotRes: Int, text: String, state: TokenCardState) {
         gopayStatusDot.setBackgroundResource(dotRes)
         gopayStatusText.text = text
         // Teks di kartu hijau tab GoBiz selalu putih; warna status di titik + border.
         gopayStatusText.setTextColor(Color.WHITE)
-        btnQuickSyncToken.visibility = View.VISIBLE
-        gopayActive = !showSync
+        gopayActive = state == TokenCardState.ACTIVE
         gopayChecked = true
         tokenCardState = state
         findViewById<TextView>(R.id.beranda_gopay_text)?.text = text
         findViewById<TextView>(R.id.gobiz_last_sync_text)?.text =
-            listOf(refreshStatusLine(), refreshDiagLine()).filter { it.isNotEmpty() }.joinToString("\n")
+            getString(R.string.gopay_server_managed)
         findViewById<View>(R.id.beranda_token_card)?.setBackgroundResource(
             when (state) {
                 TokenCardState.ACTIVE -> R.drawable.bg_card
@@ -1064,18 +957,18 @@ class MainActivity : AppCompatActivity() {
         val apiKey = SecurePrefs.getAdminApiKey(this)
 
         if (webhookUrl.isEmpty()) {
-            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_url), TokenCardState.NOT_CONNECTED, true)
+            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_url), TokenCardState.NOT_CONNECTED)
             return
         }
 
         if (apiKey.isEmpty()) {
-            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_admin_key), TokenCardState.NOT_CONNECTED, true)
+            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_no_admin_key), TokenCardState.NOT_CONNECTED)
             return
         }
 
         // K-03: jangan kirim API key ke http publik, bahkan untuk cek status.
         if (!UrlPolicy.isAllowed(webhookUrl)) {
-            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_url_blocked), TokenCardState.NOT_CONNECTED, true)
+            setGopayStatus(R.drawable.circle_red, getString(R.string.gopay_url_blocked), TokenCardState.NOT_CONNECTED)
             return
         }
 
@@ -1092,15 +985,13 @@ class MainActivity : AppCompatActivity() {
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 runOnUiThread {
-                    // H1: gagal koneksi bukan lagi "Server Offline" menggantung —
-                    // tampilkan ajakan Sync + alasan terakhir yang tersimpan.
+                    // Server tak menjawab: status belum terkonfirmasi.
                     setGopayStatus(
                         R.drawable.circle_red,
-                        "${getString(R.string.gopay_offline)}\n${refreshStatusLine()}",
+                        getString(R.string.gopay_offline),
                         // Server tak menjawab: status token tidak terkonfirmasi,
                         // kuning — sesi HP mati saja bukan lagi bahaya.
                         TokenCardState.NOT_CONNECTED,
-                        true
                     )
                 }
             }
@@ -1120,79 +1011,29 @@ class MainActivity : AppCompatActivity() {
                             if (!isConnected) {
                                 setGopayStatus(
                                     R.drawable.circle_red,
-                                    "${getString(R.string.gopay_not_connected)}\n${refreshStatusLine()}",
+                                    getString(R.string.gopay_not_connected),
                                     TokenCardState.NOT_CONNECTED,
-                                    true
                                 )
                             } else if (tokenStatus == "expired") {
+                                // Token server benar-benar kedaluwarsa: login
+                                // manual darurat lewat tombol Login GoBiz.
                                 setGopayStatus(
                                     R.drawable.circle_red,
-                                    "${getString(R.string.gopay_expired_refreshing)}\n${refreshStatusLine()}",
-                                    TokenCardState.EXPIRED,
-                                    true
+                                    getString(R.string.gopay_expired),
+                                    TokenCardState.EXPIRED
                                 )
-
-                                // Coba silent auto-recovery jika sesi cookie di HP masih tersimpan.
-                                // H1: callback gagal KINI JUGA memperbarui teks — tidak lagi
-                                // menggantung di "Merefresh..." bila refresh gagal.
-                                GobizTokenManager.checkAndSilentRefresh(this@MainActivity, force = true) { success, msg ->
-                                    runOnUiThread {
-                                        if (success) {
-                                            checkGopayTokenStatus()
-                                        } else {
-                                            setGopayStatus(
-                                                R.drawable.circle_red,
-                                                "${getString(R.string.gopay_refresh_failed, msg.take(100))}\n${refreshStatusLine()}",
-                                                TokenCardState.EXPIRED,
-                                                true
-                                            )
-                                        }
-                                    }
-                                }
                             } else {
-                                val lastRefresh = sharedPref.getLong(GobizTokenManager.KEY_LAST_REFRESH_TIME, 0L)
-                                val refreshNote = if (lastRefresh > 0) {
-                                    val sdf = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
-                                    " (Auto: ${sdf.format(Date(lastRefresh))})"
-                                } else ""
                                 val label = if (merchantName.isNotEmpty()) {
-                                    getString(R.string.gopay_merchant_active, merchantName, refreshNote)
+                                    getString(R.string.gopay_merchant_active, merchantName)
                                 } else {
-                                    getString(R.string.gopay_active, refreshNote)
+                                    getString(R.string.gopay_active)
                                 }
-                                if (isSessionDeadRefresh() || refreshFailCount() >= 2) {
-                                    // Token server aktif dan server memperbaruinya
-                                    // sendiri; sesi GoBiz di HP mati tidak lagi
-                                    // darurat. Kartu hijau + catatan info, tidak
-                                    // masuk Perlu Diperbaiki.
-                                    setGopayStatus(
-                                        R.drawable.circle_green,
-                                        "$label\n${getString(R.string.gopay_session_dead)}",
-                                        TokenCardState.ACTIVE,
-                                        false
-                                    )
-                                } else if (isSessionAliveNoRotation()) {
-                                    // Sesi hidup, token belum berotasi: hijau,
-                                    // bukan Perlu Diperbaiki.
-                                    setGopayStatus(
-                                        R.drawable.circle_green,
-                                        "$label\n${getString(R.string.gopay_session_alive_no_rotation)}",
-                                        TokenCardState.ACTIVE,
-                                        false
-                                    )
-                                } else if (isOfflineRefreshFailure()) {
-                                    // Refresh pasif HP gagal lambat/offline, tapi
-                                    // token server aktif dan diurus server: hijau
-                                    // + catatan info, bukan Perlu Diperbaiki.
-                                    setGopayStatus(
-                                        R.drawable.circle_green,
-                                        "$label\n${getString(R.string.gopay_refresh_offline)}",
-                                        TokenCardState.ACTIVE,
-                                        false
-                                    )
-                                } else {
-                                    setGopayStatus(R.drawable.circle_green, label, TokenCardState.ACTIVE, false)
-                                }
+                                setGopayStatus(
+                                    R.drawable.circle_green,
+                                    "$label
+${getString(R.string.gopay_server_managed)}",
+                                    TokenCardState.ACTIVE
+                                )
                             }
                         } catch (e: Exception) {
                             // ignore parse errors

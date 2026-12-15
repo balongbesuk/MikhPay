@@ -49,7 +49,6 @@
     <string name="gopay_desc">Masuk ke portal web GoBiz langsung dari aplikasi untuk mendeteksi token sesi dan menyinkronkannya otomatis ke server MikhPay tanpa perlu DevTools/F12.</string>
     <string name="btn_gobiz_login">Login GoBiz &amp; Sinkronisasi Token</string>
     <string name="gopay_checking">GoPay Token: Memeriksa…</string>
-    <string name="btn_sync">Sync Ulang</string>
 
     <string name="logs_title">Riwayat Pengiriman</string>
     <string name="logs_empty">Belum ada riwayat pengiriman.</string>
@@ -100,17 +99,12 @@
     <string name="gopay_no_url">GoPay Token: Alamat Server belum diatur</string>
     <string name="gopay_no_admin_key">GoPay Token: API Key Admin belum diisi</string>
     <string name="gopay_url_blocked">GoPay Token: Alamat diblokir (http:// publik tidak diizinkan)</string>
-    <string name="gopay_offline">GoPay Token: Server tidak menjawab — ketuk Sync untuk coba lagi.</string>
+    <string name="gopay_offline">GoPay Token: Server tidak menjawab — status belum terkonfirmasi.</string>
     <string name="gopay_not_connected">GoPay Token: Belum Terhubung</string>
-    <string name="gopay_expired_refreshing">GoPay Token: Kedaluwarsa — memperbarui…</string>
-    <string name="gopay_refresh_failed">GoPay Token: Gagal diperbarui — %1$s. Ketuk Sync untuk login ulang.</string>
-    <string name="gopay_active">GoPay Token: Aktif%1$s</string>
-    <string name="gopay_session_dead">Sesi GoBiz di HP kedaluwarsa — tidak masalah, token diurus server.</string>
-    <string name="gopay_session_alive_no_rotation">Sesi GoBiz hidup, token belum berotasi — dicoba lagi siklus berikutnya.</string>
-    <string name="gopay_refresh_offline">Refresh di HP gagal (portal lambat/offline) — tidak masalah, token diurus server.</string>
-    <string name="gopay_merchant_active">GoPay: %1$s%2$s</string>
-    <string name="refresh_line">Terakhir diperbarui: %1$s • %2$s</string>
-    <string name="refresh_never">belum pernah</string>
+    <string name="gopay_active">GoPay Token: Aktif</string>
+    <string name="gopay_expired">GoPay Token: Kedaluwarsa — login GoBiz untuk menghubungkan ulang.</string>
+    <string name="gopay_server_managed">Token diperbarui server sendiri; sesi GoBiz di HP tidak perlu dijaga.</string>
+    <string name="gopay_merchant_active">GoPay: %1$s</string>
 
     <!-- H3: hapus riwayat. -->
     <string name="clear_logs_title">Hapus Riwayat?</string>
@@ -154,15 +148,8 @@
     <string name="gobiz_current_url">Alamat: %1$s</string>
     <string name="gobiz_current_url_default">Alamat: portal.gofoodmerchant.co.id</string>
 
-    <!-- Notifikasi token GoPay mati (sesi GoBiz kedaluwarsa). -->
-    <string name="notif_token_channel_name">Token GoPay</string>
-    <string name="notif_token_dead_title">Token GoPay diurus server</string>
-    <string name="notif_token_dead_text">Sesi GoBiz di HP kedaluwarsa — tidak perlu login, token diperbarui server.</string>
-
-    <!-- Pengingat membuka aplikasi agar token GoPay ter-refresh. -->
-    <string name="notif_refresh_reminder_title">Token GoPay diurus server</string>
-    <string name="notif_refresh_reminder_text">Token GoPay belum ter-refresh lebih dari 7 jam — kemungkinan aplikasi tertidur oleh penghemat baterai. Ketuk untuk membuka aplikasi (tab Beranda); refresh berjalan otomatis tanpa login selama sesi GoBiz masih hidup.</string>
-
+    
+    
     <!-- Rombak tampilan empat tab + wizard (mockup disetujui ilham). -->
     <string name="tab_beranda">Beranda</string>
     <string name="tab_riwayat">Riwayat</string>
@@ -189,7 +176,7 @@
     <string name="test_result_none">Hasil tes koneksi akan tampil di sini dan menetap.</string>
     <string name="gobiz_tab_title">GoBiz</string>
     <string name="gobiz_status_title">Status Token GoBiz</string>
-    <string name="gobiz_desc_short">Sinkronisasi memperbarui token agar transaksi terus diteruskan. Token kedaluwarsa otomatis sesuai masa aktif GoBiz; aplikasi memperbaruinya sendiri selama sesi masih hidup.</string>
+    <string name="gobiz_desc_short">Token GoPay diperbarui server MikhPay sendiri. Login di sini hanya untuk menghubungkan pertama kali atau bila server memperingatkan token benar-benar mati.</string>
     <string name="wizard_skip">Lewati</string>
     <string name="wizard_back">Kembali</string>
     <string name="wizard_next">Lanjut</string>

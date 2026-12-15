@@ -946,15 +946,6 @@
                         app:icon="@drawable/ic_lock"
                         app:iconTint="@color/white" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_quick_sync_token"
-                        style="@style/MpBtnOutline"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="@string/btn_sync"
-                        app:icon="@drawable/ic_sync"
-                        app:iconTint="@color/mp_primary" />
 
                     <LinearLayout
                         android:layout_width="match_parent"

@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.71] - 2026-12-15
+
+### Diubah (Android: fitur refresh pasif HP dihapus, token diurus server)
+- **Dasar**: refresh aktif server terbukti berotasi berulang tanpa login manual (14 Des 20:33, 15 Des 01:35/06:39/11:41 HTTP 201, tanpa upload HP sejak 13 Des 22:46); sesi GoBiz di HP mati tidak berpengaruh.
+- **Dihapus dari aplikasi Android**: refresh pasif berkala (headless WebView, Handler listener, pemicu onResume), alarm pengingat per jam, tombol Sync Ulang, hitungan gagal beruntun, diagnostik sesi (halaman/token/refresh_token), dan sisa kode notifikasi token mati/pengingat. Kartu token disederhanakan menjadi status server aktif/tidak + catatan token diperbarui server sendiri. Alarm/notifikasi versi lama dibersihkan sekali saat aplikasi dibuka/boot agar tidak ada sisa yang membangunkan HP.
+- **Dipertahankan**: forwarder notifikasi QRIS, Tes Koneksi, Login GoBiz & sinkronisasi token untuk darurat (upload token awal), email prefill, wizard, tema, Riwayat/Pengaturan. `RefreshReminderReceiver.kt` tinggal stub no-op (tidak didaftarkan di manifest) karena jalur push snapshot tidak mendukung penghapusan file.
+- Ronde ini TIDAK build APK dan TIDAK deploy server.
+
 ### [MikhPay v3.2.70] - 2026-12-14
 
 ### Diperbaiki (header refresh GoPay dilengkapi persis portal)

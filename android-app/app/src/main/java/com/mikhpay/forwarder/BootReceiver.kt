@@ -21,10 +21,9 @@ class BootReceiver : BroadcastReceiver() {
             Log.d("MikhPayBoot", "Boot selesai. Listener diaktifkan sistem via izin Notification Listener; buka aplikasi sekali untuk memastikan status hijau.")
             context.getSharedPreferences("MikhPaySettings", Context.MODE_PRIVATE)
                 .edit().putLong(LastActive.KEY_LAST_BOOT_TIME, System.currentTimeMillis()).apply()
-            // Pasang lagi pemeriksaan berkala pengingat refresh token
-            // (alarm hilang sesudah restart). Alarm tidak eksak per jam;
-            // pengingat hanya tampil bila refresh sudah lewat jadwal.
-            GobizTokenManager.scheduleRefreshReminderCheck(context)
+            // Token diurus server: cukup bersihkan alarm refresh pasif
+            // versi lama yang mungkin masih terpasang.
+            GobizTokenManager.cleanupLegacyPassiveRefresh(context)
         }
     }
 }

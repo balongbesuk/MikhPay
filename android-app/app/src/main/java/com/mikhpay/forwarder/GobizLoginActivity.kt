@@ -132,7 +132,7 @@ class GobizLoginActivity : AppCompatActivity() {
         }
         // JANGAN hapus access_token saat layar login dibuka: menghapusnya
         // sebelum token pengganti terbukti ada me-logout sesi yang masih
-        // hidup (Sync Ulang langsung mendarat di halaman login). Token
+        // hidup (layar login langsung tampil). Token
         // lama tidak akan terkirim ulang karena penangkapan mensyaratkan
         // token != token lama; login ulang sungguhan mencetak token baru.
 
@@ -372,27 +372,21 @@ class GobizLoginActivity : AppCompatActivity() {
                                 val merchantName = json.optString("merchant_name", "Toko Anda")
                                 val merchantId = json.optString("merchant_id", "")
 
-                                // Update session status for background auto-refresh
+                                // Catat login manual darurat berhasil; token
+                                // selanjutnya diperbarui server sendiri.
                                 with(sharedPref.edit()) {
                                     putLong(GobizTokenManager.KEY_LAST_REFRESH_TIME, System.currentTimeMillis())
                                     putBoolean(GobizTokenManager.KEY_GOBIZ_SESSION_ACTIVE, true)
-                                    putString(GobizTokenManager.KEY_LAST_REFRESH_STATUS, "Login manual sukses")
-                                    putInt(GobizTokenManager.KEY_REFRESH_FAIL_COUNT, 0)
-                                    putLong(GobizTokenManager.KEY_LAST_FAIL_TIME, 0L)
-                                    putLong(GobizTokenManager.KEY_LAST_ALIVE_CHECK_TIME, 0L)
-                                    // Episode kegagalan selesai: reset anti-spam
-                                    // notifikasi token mati.
-                                    putLong(GobizTokenManager.KEY_LAST_TOKEN_DEAD_NOTIF_TIME, 0L)
                                     apply()
                                 }
-                                GobizTokenManager.cancelTokenDeadNotification(this@GobizLoginActivity)
+                                GobizTokenManager.cleanupLegacyPassiveRefresh(this@GobizLoginActivity)
                                 // Token akses disimpan terenkripsi (K-01). Bila enkripsi gagal,
                                 // token tidak disimpan lokal — server sudah memegang token itu.
                                 SecurePrefs.putLastGobizToken(this@GobizLoginActivity, token)
 
                                 AlertDialog.Builder(this@GobizLoginActivity)
                                     .setTitle("Sinkronisasi Berhasil!")
-                                    .setMessage("Akun GoBiz terhubung dengan sukses ke server MikhPay.\n\nMerchant: $merchantName\nID: $merchantId\n\nAuto-Sync di server kini aktif.")
+                                    .setMessage("Akun GoBiz terhubung dengan sukses ke server MikhPay.\n\nMerchant: $merchantName\nID: $merchantId\n\nToken selanjutnya diperbarui server sendiri.")
                                     .setCancelable(false)
                                     .setPositiveButton("Selesai") { _, _ ->
                                         finish()

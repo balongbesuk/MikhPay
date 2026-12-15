@@ -18,20 +18,6 @@ class MikhPayListenerService : NotificationListenerService() {
 
     private val TAG = "MikhPayForwarder"
     private val client = OkHttpClient()
-    private val refreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private val refreshRunnable = object : Runnable {
-        override fun run() {
-            try {
-                Log.d(TAG, "Pengecekan periodik token GoBiz dari MikhPayListenerService...")
-                GobizTokenManager.checkAndSilentRefresh(applicationContext)
-            } catch (e: Exception) {
-                Log.e(TAG, "Error pada periodic GoBiz token refresh: ${e.message}")
-            }
-            // Jadwalkan pengecekan ulang setiap 1 jam (GobizTokenManager akan mengeksekusi jika sudah >= 6 jam)
-            refreshHandler.postDelayed(this, 60 * 60 * 1000L)
-        }
-    }
-
     // H-07: pemrosesan notifikasi (termasuk regex) TIDAK di thread binder
     // listener — workerExecutor satu thread + parseExecutor untuk regex
     // dengan timeout, agar regex lambat tidak menggantung service.
@@ -44,22 +30,17 @@ class MikhPayListenerService : NotificationListenerService() {
         super.onListenerConnected()
         Log.i(TAG, "MikhPay Notification Listener service terhubung.")
         LastActive.record(applicationContext)
-        // Mulai periodic check setelah 15 detik service terhubung
-        refreshHandler.removeCallbacks(refreshRunnable)
-        refreshHandler.postDelayed(refreshRunnable, 15_000L)
         // H-03: coba kirim antrean yang tertunda dari sesi sebelumnya.
         WebhookQueue.flush(applicationContext)
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
-        refreshHandler.removeCallbacks(refreshRunnable)
         retryHandler.removeCallbacks(retryRunnable)
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        refreshHandler.removeCallbacks(refreshRunnable)
         retryHandler.removeCallbacks(retryRunnable)
         workerExecutor.shutdownNow()
         parseExecutor.shutdownNow()
@@ -91,7 +72,7 @@ class MikhPayListenerService : NotificationListenerService() {
             .joinToString(" ")
         val timestamp = sbn.postTime / 1000
 
-        // Notifikasi aplikasi SENDIRI (token GoPay mati/perlu di-refresh,
+        // Notifikasi aplikasi SENDIRI (simulasi, dll.)
         // ringkasan grupnya, dll.) BUKAN pembayaran — abaikan diam-diam
         // tanpa catatan Riwayat. Satu-satunya pengecualian: simulasi
         // bertanda [SIMULASI], dicatat lokal dan TIDAK diteruskan (K1).
