@@ -2,6 +2,13 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.72] - 2026-12-15
+
+### Diperbaiki (layout mobile filter Pengguna: dropdown bersebelahan)
+- **Permintaan ilham dari screenshot HP**: dropdown profil (Tampilkan semua) dan dropdown Komentar dibuat bersebelahan satu baris di mobile, supaya form isi pencarian + tombol Cari lebih lega.
+- **Perubahan** (`css/modern-override.css`, blok ≤768px, lingkup `.mp-users` saja): form pencarian menempati baris sendiri selebar kartu (input flex melebar, tombol Cari ukuran tetap, tidak wrap), dua dropdown filter berbagi baris berikutnya masing-masing 1fr. Desktop tidak berubah; tabel elongated horizontal scroll tanpa sticky kolom pertama dan tombol aksi di bawah judul dipertahankan.
+- Ronde ini TIDAK deploy dan TIDAK build APK; verifikasi visual di HP ilham sesudah deploy.
+
 ### [MikhPay v3.2.71] - 2026-12-15
 
 ### Diubah (Android: fitur refresh pasif HP dihapus, token diurus server)

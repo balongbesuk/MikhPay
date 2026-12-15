@@ -6298,6 +6298,22 @@ td.mp-empty { padding: 28px 16px !important; }
         display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important;
         flex-direction: initial !important; width: 100% !important; min-width: 0 !important;
     }
+    /* Users HP: baris pencarian sendiri selebar kartu (input lega +
+       tombol Cari), dropdown profil (Tampilkan semua) dan Komentar
+       bersebelahan satu baris di bawahnya. */
+    .mp-users .filter-inputs-group > form {
+        grid-column: 1 / -1 !important; display: flex !important; flex-wrap: nowrap !important;
+        gap: 6px !important; align-items: center !important; width: 100% !important; min-width: 0 !important;
+    }
+    .mp-users .filter-inputs-group > form > input[type="text"] {
+        flex: 1 1 auto !important; min-width: 0 !important; width: auto !important;
+    }
+    .mp-users .filter-inputs-group > form > .btn-modern-filter-action {
+        flex: 0 0 auto !important; width: auto !important;
+    }
+    .mp-users .filter-inputs-group > select {
+        width: 100% !important; min-width: 0 !important;
+    }
     .mp-selling .filter-inputs-group > input, .mp-userlog .filter-inputs-group > input,
     .mp-users .filter-inputs-group > input { grid-column: 1 / -1 !important; width: 100% !important; }
     .mp-selling .filter-inputs-group > span[aria-hidden="true"],
