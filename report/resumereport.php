@@ -101,7 +101,7 @@ Highcharts.chart('container', {
     },
 
     xAxis: {
-        tickInterval: 1
+        tickInterval: (window.innerWidth <= 768 ? 5 : 1)
     },
 
     yAxis: {
@@ -128,6 +128,7 @@ Highcharts.chart('container', {
 
     series: [{
         name: '<?= $_report_label ?>',
+        color: '#17966D',
         data: [
 <?php
 

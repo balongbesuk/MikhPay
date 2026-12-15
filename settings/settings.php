@@ -157,10 +157,10 @@ if (!isset($_SESSION["mikhmon"])) {
               
               <!-- Session Card -->
               <div class="card" style="border: 1px solid var(--border-color); border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.02); margin: 0 !important; overflow: hidden;">
-                <div class="card-header" style="border-bottom: 1px solid var(--border-color); background: transparent; padding: 14px 20px !important;">
+                <div class="card-header" style="border-bottom: 1px solid var(--border-color); background: transparent; ">
                   <h3 class="card-title"><?= $_session ?></h3>
                 </div>
-                <div class="card-body" style="padding: 20px !important;">
+                <div class="card-body" >
                   <div class="form-field-group" style="margin-bottom: 0 !important;">
                     <label for="sessname"><?= $_session_name ?></label>
                     <input class="form-control" id="sessname" type="text" name="sessname" placeholder="<?= $_enter_session_name ?>" value="<?php if (explode("-",$session)[0] == "new") { echo ""; } else { echo $s_session; } ?>" required="1"/>
@@ -170,10 +170,10 @@ if (!isset($_SESSION["mikhmon"])) {
               
               <!-- MikroTik Connection Card -->
 				      <div class="card" style="border: 1px solid var(--border-color); border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.02); margin: 0 !important; overflow: hidden;">
-        	     <div class="card-header" style="border-bottom: 1px solid var(--border-color); background: transparent; padding: 14px 20px !important;">
+        	     <div class="card-header" style="border-bottom: 1px solid var(--border-color); background: transparent; ">
             	   <h3 class="card-title">MikroTik <?= $_SESSION["connect"]; ?></h3>
         	     </div>
-        	     <div class="card-body" style="padding: 20px !important;">
+        	     <div class="card-body" >
                    
                    <div class="form-field-group">
                      <label for="ipmik">IP MikroTik / IP Cloud</label>
@@ -212,10 +212,10 @@ if (!isset($_SESSION["mikhmon"])) {
           
           <!-- MikhPay Data Card -->
           <div class="card" style="border: 1px solid var(--border-color); border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.02); margin: 0 !important; overflow: hidden;">
-            <div class="card-header" style="border-bottom: 1px solid var(--border-color); background: transparent; padding: 14px 20px !important;">
+            <div class="card-header" style="border-bottom: 1px solid var(--border-color); background: transparent; ">
                 <h3 class="card-title">MikhPay Data</h3>
             </div>
-            <div class="card-body" style="padding: 20px !important;">    
+            <div class="card-body" >    
               
               <div class="form-field-group">
                 <label for="hotspotname"><?= $_hotspot_name ?></label>

@@ -31,7 +31,7 @@ if (!isset($_SESSION["mikhmon"])) {
 
 }
 ?>
-<div class="row">
+<div class="row mp-scheduler">
 <div class="col-12">
 <div class="mp-card">
 <div class="mp-card-header">

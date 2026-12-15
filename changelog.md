@@ -2,6 +2,20 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.75] - 2026-12-15
+
+### Diperbaiki (tampilan mobile menu admin lanjutan: dashboard, laporan, billing)
+- **Selling**: dua tombol hapus yang seharusnya tersembunyi selalu tampil di semua lebar (aturan display tombol menimpa inline `display:none`) — kini dihormati; kolom pertama tabel tidak lagi sticky di HP (aturan pelepas kalah spesifisitas ID); grid toolbar tanpa sel bolong; tombol sekunder mengikuti variabel tema (sebelumnya gelap di dark mode). **User Log**: grid toolbar 2 kolom rata, sekunder ikut tema. Baris tanggal Selling/User Log di ≤480px: bulan lebih lega, tombol Filter baris sendiri.
+- **Empty state tabel**: saat kosong tabel menyusut selebar kartu (`:has` td.mp-empty) sehingga pesan kosong terlihat tanpa scroll horizontal, melengkapi sticky isi v3.2.74.
+- **Dashboard**: KPI Antrean Tertunda membungkus (pill tidak luber keluar kartu saat ada antrean), padding/margin kartu mengikuti standar mobile 16px, kotak log dibatasi 55dvh; kontras pill/tren dark mode dinaikkan.
+- **Menu tabel** (Active/Hosts/Cookies/IP Binding/DHCP/Log/Scheduler): aksi judul kartu 44px generik, kotak pencarian selebar kartu. **Traffic**: select interface 16px anti auto-zoom. **Ping**: host/error panjang membungkus.
+- **Pengaturan Server/Sesi Router**: padding inline bersarang dilepas dari markup, padding kartu standar 16px, mata password 44px, tombol Reload ikut tema, padding bertingkat kartu router dirampingkan.
+- **Upload Logo**: pesan sukses kini terbaca (sebelumnya teks putih di hijau nyaris transparan), Pilih Berkas/Unggah/Hapus 44px, nama berkas membungkus.
+- **Billing**: Menu Aplikasi Android input penuh + tombol grid rata 44px (sebelumnya 42px membungkus tidak rata); baris statistik analitik tidak lagi dikunci flex inline sehingga grid HP berlaku, grafik distribusi paket selebar kartu, teks statistik ikut tema; tombol primer GoPay hijau standar `#17966D`, label checkbox 44px; subtab + tombol simpan Settings 44px.
+- **Tentang**: selektor baris yang mati (dua kelas di elemen sama) diperbaiki — kartu tidak lagi menempel tanpa jarak; padding ramping, tombol update 44px rata, Perbarui hijau standar.
+- **Resume**: label sumbu-X grafik tiap 5 hari di HP (sebelumnya 31 label bertumpuk), seri hijau `#17966D`, latar grafik menyatu kartu. **Status voucher**: meta viewport ditambah.
+- Desktop tidak berubah kecuali dua bug semua-lebar (tombol hapus Selling, pesan sukses Upload Logo) dan kontras dark mode. Ronde ini TIDAK deploy dan TIDAK build APK; verifikasi visual di HP ilham sesudah deploy.
+
 ### [MikhPay v3.2.74] - 2026-12-15
 
 ### Diperbaiki (tampilan mobile semua menu admin lain sesuai standar UI/UX)

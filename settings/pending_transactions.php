@@ -737,7 +737,7 @@ uasort($profileSales, function($a, $b) {
             <!-- Panel Sales Analytics -->
             <div id="tab-analytics" class="tab-panel">
                 <!-- Summary Stats -->
-                <div class="row" style="margin-bottom: 20px; display: flex !important; flex-wrap: wrap !important;">
+                <div class="row" style="margin-bottom: 20px;">
                     <div class="col-4" style="display: flex !important; flex-direction: column !important;">
                         <div class="box bmh-75 box-bordered" style="height: 100%; padding: 16px !important; box-shadow: var(--shadow-card) !important; flex: 1 !important;">
                             <div class="box-group" style="display: flex !important; align-items: center !important;">

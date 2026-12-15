@@ -7817,3 +7817,117 @@ body.login-page input.login-input {
     /* Judul kartu panjang membungkus, tidak terpotong. */
     #main .card-header h3, #main .mp-card-header h3 { overflow-wrap: anywhere !important; }
 }
+
+/* ── Semua menu admin mobile lanjutan (v3.2.75) ──
+   Temuan audit kelompok dashboard/tabel + laporan/billing yang
+   belum tertutup v3.2.74. Dua aturan pertama berlaku semua lebar
+   (bug tampil/sembunyi + kontras pesan), sisanya ≤768px. */
+.mp-selling .btn-modern-filter-action[style*="display: none"],
+.mp-selling .btn-modern-filter-action[style*="display:none"] { display: none !important; }
+.mp-uplogo .bg-success { color: #047857 !important; }
+body.theme-dark .mp-pill.is-ok, body.theme-dark .mp-trend.is-up { color: #4ade80 !important; }
+body.theme-dark .mp-pill.is-warn { color: #fbbf24 !important; }
+@media (max-width: 768px) {
+    /* Empty/no-result: tabel menyusut selebar kartu saat kosong */
+    #main .mp-table:has(> tbody > tr:not([style*="display: none"]):not([style*="display:none"]) > td.mp-empty) {
+        min-width: 0 !important; width: 100% !important; table-layout: fixed !important;
+    }
+    #main .mp-table:has(> tbody > tr:not([style*="display: none"]):not([style*="display:none"]) > td.mp-empty) th {
+        white-space: normal !important; overflow-wrap: anywhere !important;
+    }
+    /* Aksi judul kartu semua menu tabel 44px */
+    #main .mp-card-header h3 a, #main .mp-card-header h3 i.pointer,
+    #main .card-header h3 a, #main .card-header h3 i.pointer {
+        display: inline-flex !important; align-items: center !important; justify-content: center !important;
+        min-width: 44px !important; min-height: 44px !important; vertical-align: middle !important;
+    }
+    /* Kotak pencarian daftar selebar kartu */
+    #main .mp-card-body > .w-6 { width: 100% !important; max-width: 100% !important; }
+    #main #filterTable { width: 100% !important; box-sizing: border-box !important; }
+    /* Dashboard: KPI antrean membungkus, padding kartu standar */
+    #main .mp-kpi-pending .mp-kpi-top { flex-wrap: wrap !important; }
+    #main .mp-kpi-pending .mp-kpi-label { min-width: 0 !important; }
+    #main .mp-kpi-pending .mp-pill { margin-left: 52px !important; }
+    #main #reloadHome .mp-card { margin: 0 !important; }
+    #main #reloadHome .mp-card-header { padding: 14px 16px !important; }
+    #main #reloadHome .mp-card-body { padding: 16px !important; }
+    #main .mp-dash-table-wrap { height: min(350px, 55dvh) !important; }
+    /* Traffic select 16px anti-zoom; ping membungkus */
+    #main .mp-traffic select.dropd { font-size: 16px !important; }
+    #main #pingX .card-body, #main #pingX .card-header h3 { overflow-wrap: anywhere !important; }
+    /* Selling: kolom pertama tidak sticky, grid toolbar tanpa bolong,
+       sekunder ikut tema; User Log grid 2 kolom */
+    #main .mp-selling #dataTable thead tr:last-child th:first-child,
+    #main .mp-selling #dataTable tbody td:first-child {
+        position: static !important; box-shadow: none !important;
+    }
+    #main .mp-selling .filter-inputs-group > :nth-child(6) { grid-column: span 2 !important; }
+    #main .mp-userlog .filter-inputs-group { grid-template-columns: 1fr 1fr !important; }
+    #main .mp-selling .btn-modern-filter-action.btn-secondary,
+    #main .mp-userlog .btn-modern-filter-action.btn-secondary {
+        color: var(--text-main) !important; background: var(--hover-bg-intense) !important;
+        border: 1px solid var(--border-color) !important;
+    }
+    /* Pengaturan/Sesi: padding kartu standar, mata password 44,
+       reload ikut tema, padding bertingkat router dirampingkan */
+    #main .mp-settings-page .card-body { padding: 16px !important; }
+    #main .mp-settings-page .card-header { padding: 14px 16px !important; }
+    #main .mp-settings-page .password-toggle-btn { width: 44px !important; height: 44px !important; }
+    #main .mp-settings-page .btn-modern-action.btn-reload { color: var(--text-main) !important; }
+    #main .mp-settings-page .alert code { overflow-wrap: anywhere !important; }
+    #main .mp-settings-page .settings-col-flex > .mp-card > .mp-card-body { padding: 12px !important; }
+    #main .mp-settings-page .session-card-modern { padding: 14px !important; }
+    /* Upload Logo: target 44 selebar kartu, nama berkas membungkus */
+    #main .mp-uplogo .upload-area-card { padding: 20px 16px !important; }
+    #main .mp-uplogo .custom-file-upload,
+    #main .mp-uplogo .upload-submit-btn {
+        width: 100% !important; min-height: 44px !important; box-sizing: border-box !important;
+        justify-content: center !important;
+    }
+    #main .mp-uplogo .btn-delete-modern { min-height: 44px !important; }
+    #main .mp-uplogo #file-name-text,
+    #main .mp-uplogo .upload-area-card code { overflow-wrap: anywhere !important; text-align: center !important; }
+    /* Billing Android: input penuh, tombol grid rata 44 */
+    #main .mp-billing .mp-android-control {
+        display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important;
+    }
+    #main .mp-billing .mp-android-input {
+        grid-column: 1 / -1 !important; width: 100% !important; box-sizing: border-box !important;
+    }
+    #main .mp-billing .mp-android-btn {
+        width: 100% !important; min-height: 44px !important; box-sizing: border-box !important;
+    }
+    #main .mp-billing .mp-android-btn-primary,
+    #main .mp-billing .mp-android-control > .mp-android-btn:only-of-type { grid-column: 1 / -1 !important; }
+    /* Billing analitik/gopay/settings tab */
+    #main .mp-billing #tab-analytics .row > .col-8 + .col-4 { grid-column: 1 / -1 !important; }
+    #main .mp-billing #tab-analytics .stat-title,
+    #main .mp-billing #tab-analytics .stat-sub-val { color: var(--text-muted) !important; }
+    #main .mp-billing #tab-gopay .btn.bg-blue,
+    #main .mp-billing #tab-gopay .btn.bg-green { background: #17966D !important; color: #fff !important; }
+    #main .mp-billing #tab-gopay label:has(> input[type="checkbox"]) {
+        min-height: 44px !important; align-items: center !important;
+    }
+    #main .mp-billing .subtab-btn { min-height: 44px !important; }
+    #main .mp-billing .btn-modern-settings { min-height: 44px !important; }
+    /* Tentang: baris selektor mati diperbaiki, padding ramping,
+       tombol update 44 rata hijau standar */
+    #main .about-row-flex.mp-about {
+        display: flex !important; flex-direction: column !important; gap: 16px !important;
+    }
+    #main .mp-about .about-card { padding: 16px !important; }
+    #main .mp-about .changelog-container { padding: 16px !important; overflow-wrap: anywhere !important; }
+    #main .mp-about .btn-update-subtle,
+    #main .mp-about .btn-update-action {
+        min-height: 44px !important; flex: 1 1 0 !important; justify-content: center !important;
+    }
+    #main .mp-about .btn-update-action { background: #17966D !important; }
+    /* Resume: latar grafik menyatu kartu */
+    #main .mp-resume .highcharts-background { fill: transparent !important; }
+}
+@media (max-width: 480px) {
+    #main .mp-selling .filter-dates-group,
+    #main .mp-userlog .filter-dates-group { grid-template-columns: .6fr 1.5fr .9fr !important; }
+    #main .mp-selling .filter-dates-group .btn-accent,
+    #main .mp-userlog .filter-dates-group .btn-accent { grid-column: 1 / -1 !important; }
+}
