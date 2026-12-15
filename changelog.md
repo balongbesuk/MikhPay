@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.73] - 2026-12-15
+
+### Diperbaiki (tampilan mobile Edit Pengguna sesuai standar UI/UX)
+- **Audit** (`hotspot/userbyname.php`, `.mp-user-edit`, sesudah perbaikan muat-viewport v3.2.33): label-input hanya bertumpuk ≤500px sehingga di 501-768px kolom terbagi 50/50 dan input sempit; aturan generik ≤500px menimpa inline `display:none` baris komentar kedua (baris kosong ikut tampil); `.input-group` generik ≤600px menumpuk kotak centang password dan pemilih MB/GB ke baris sendiri; tujuh tombol aksi membungkus lebar alami tidak rata; judul kartu nama pengguna panjang bisa terpotong; field disabled tampak sama dengan yang bisa diubah, dan Mac Address tampak bisa diubah padahal tidak pernah disimpan.
+- **Perubahan** (`css/modern-override.css`, blok ≤768px lingkup `.mp-user-edit` saja; desktop tidak berubah): label di atas + input selebar kartu di semua lebar HP/tablet kecil, baris tersembunyi tetap tersembunyi, grup password (input flex + kotak centang 48px) dan batas data (input flex + MB/GB 84px) tetap sebaris, tombol aksi grid 2 kolom rata target sentuh 44px, judul membungkus, field disabled/readonly diredupkan dengan variabel tema (bagus di terang/gelap), catatan format batas waktu jadi kotak info berbatas. Spacer bottom nav struktural `#main` yang ada dipertahankan.
+- **Markup** (`hotspot/userbyname.php`, tanpa ubah logika simpan): Mac Address `readonly`, id ganda `shareWA`/`price` diperbaiki (`printBT`/`sellingprice`), `<tr>` kosong sisa dihapus, kotak centang password diberi `aria-label`.
+- Ronde ini TIDAK deploy dan TIDAK build APK; verifikasi visual di HP ilham sesudah deploy.
+
 ### [MikhPay v3.2.72] - 2026-12-15
 
 ### Diperbaiki (layout mobile filter Pengguna: dropdown bersebelahan)

@@ -7554,3 +7554,139 @@ body.login-page input.login-input {
     }
     .login-form-title { font-size: 28px; }
 }
+
+/* ── Edit Pengguna mobile: standar UI/UX proyek (v3.2.73) ──
+   Audit hotspot/userbyname.php (.mp-user-edit) sesudah v3.2.33:
+   1) Label-input hanya bertumpuk ≤500px; di 501-768px table-layout:fixed
+      membagi kolom 50/50 sehingga input sempit. Kini bertumpuk ≤768px,
+      label di atas, input selebar kartu.
+   2) Aturan generik ≤500px (tr display:block !important) menimpa inline
+      display:none baris komentar kedua sehingga baris kosong ikut tampil;
+      baris yang memang disembunyikan kini tetap tersembunyi.
+   3) .input-group generik ≤600px menumpuk vertikal: kotak centang
+      tampilkan password dan pemilih MB/GB jatuh ke baris sendiri selebar
+      kartu. Kini tetap sebaris (input flex + pendamping tetap 48/84px),
+      radius sambungan grup dipulihkan.
+   4) Tujuh tombol aksi membungkus lebar alami tidak rata; kini grid
+      2 kolom rata, target sentuh 44px, <br> sisa tidak jadi sel kosong.
+   5) Judul kartu (nama pengguna panjang) bisa terpotong overflow:hidden
+      kartu; kini membungkus. Field disabled/readonly dibedakan visual
+      dari yang bisa diubah. Desktop (>768px) tidak tersentuh. */
+@media (max-width: 768px) {
+    .mp-user-edit .card { margin: 0 0 16px 0 !important; }
+    .mp-user-edit .card-header h3 {
+        font-size: 15px !important;
+        line-height: 1.35 !important;
+        overflow-wrap: anywhere !important;
+    }
+    /* Tombol aksi: grid 2 kolom rata */
+    .mp-user-edit form > div {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 8px !important;
+        margin-bottom: 6px !important;
+    }
+    .mp-user-edit form > div > br { display: none !important; }
+    .mp-user-edit form > div .btn {
+        width: 100% !important;
+        min-height: 44px !important;
+        padding: 8px 10px !important;
+        white-space: normal !important;
+        text-align: center !important;
+    }
+    .mp-user-edit form > div .btn:focus-visible {
+        outline: 2px solid #17966D !important;
+        outline-offset: 2px !important;
+    }
+    /* Label di atas, input selebar kartu */
+    .mp-user-edit table.table,
+    .mp-user-edit table.table tbody,
+    .mp-user-edit table.table tr,
+    .mp-user-edit table.table td {
+        display: block !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    .mp-user-edit table.table tr {
+        border-bottom: 1px solid var(--border-color) !important;
+        padding: 10px 0 12px 0 !important;
+    }
+    .mp-user-edit table.table tr[style*="display:none"],
+    .mp-user-edit table.table tr[style*="display: none"] {
+        display: none !important;
+    }
+    .mp-user-edit table.table td {
+        border-bottom: none !important;
+        padding: 0 !important;
+    }
+    .mp-user-edit table.table td:first-child {
+        font-size: 12.5px !important;
+        font-weight: 700 !important;
+        color: var(--text-muted) !important;
+        padding-bottom: 6px !important;
+        overflow-wrap: break-word !important;
+    }
+    .mp-user-edit table.table td[colspan] { padding-bottom: 0 !important; }
+    .mp-user-edit table.table td[colspan] p {
+        margin: 0 !important;
+        padding: 10px 12px !important;
+        background: var(--hover-bg-intense) !important;
+        border: 1px solid var(--border-color) !important;
+        border-radius: 11px !important;
+        color: var(--text-muted) !important;
+        font-size: 12.5px !important;
+        line-height: 1.5 !important;
+    }
+    /* Kontrol: 44px, font 16px anti auto-zoom (aturan generik) */
+    .mp-user-edit .form-control,
+    .mp-user-edit .group-item,
+    .mp-user-edit input:not([type="checkbox"]),
+    .mp-user-edit select {
+        min-height: 44px !important;
+    }
+    .mp-user-edit input:disabled,
+    .mp-user-edit input[readonly],
+    .mp-user-edit select:disabled {
+        background: var(--hover-bg-intense) !important;
+        color: var(--text-muted) !important;
+        opacity: 1 !important;
+        -webkit-text-fill-color: var(--text-muted) !important;
+    }
+    /* Grup password & batas data tetap sebaris */
+    .mp-user-edit .input-group {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+    }
+    .mp-user-edit .input-group > div:first-child {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        width: auto !important;
+    }
+    .mp-user-edit .input-group > div:last-child {
+        flex: 0 0 auto !important;
+        width: auto !important;
+    }
+    .mp-user-edit .group-item-l { border-radius: 10px !important; }
+    .mp-user-edit .group-item-r { border-radius: 10px !important; }
+    .mp-user-edit .input-group .group-item-r.pd-2p5 {
+        width: 48px !important;
+        min-height: 44px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        box-sizing: border-box !important;
+    }
+    .mp-user-edit input[type="checkbox"] {
+        width: 20px !important;
+        height: 20px !important;
+        margin: 0 !important;
+        accent-color: #17966D !important;
+    }
+    .mp-user-edit select#mbgb {
+        width: 84px !important;
+        padding: 9px 8px !important;
+    }
+}

@@ -333,7 +333,7 @@ include('./voucher/printbt.php');
     } ?>
     <a id="shareWA" class="btn mp-btn-secondary" title="Share WhatsApp" href="whatsapp://send?text=<?= htmlspecialchars($shareWA, ENT_QUOTES, 'UTF-8'); ?>"> <i class="fa fa-whatsapp"></i> <?= $_share ?></a>
     <!--<div id="shareWA" class="btn bg-blue printBT" title="Print Bluetooth"><i class="fa fa-bluetooth"></i> <?= $_print ?> BT</div>-->
-    <div id="shareWA" class="btn mp-btn-secondary" onclick="sendToQuickPrinterChrome()" title="Print Bluetooth"><i class="fa fa-bluetooth"></i> <?= $_print ?> BT</div><br>
+    <div id="printBT" class="btn mp-btn-secondary" onclick="sendToQuickPrinterChrome()" title="Print Bluetooth"><i class="fa fa-bluetooth"></i> <?= $_print ?> BT</div><br>
   </div>
 <table class="table">
   <tr>
@@ -379,7 +379,7 @@ include('./voucher/printbt.php');
     </div>
           <div class="input-group-1 col-box-2">
 <div class="group-item group-item-r pd-2p5 text-center">
-  <input title="Show/Hide Password" type="checkbox" onclick="PassUser()">
+  <input title="Show/Hide Password" aria-label="Show/Hide Password" type="checkbox" onclick="PassUser()">
 </div>
           </div>
   </div>
@@ -398,7 +398,7 @@ include('./voucher/printbt.php');
 		</td>
 	</tr>
   <tr>
-    <td class="align-middle">Mac Address</td><td><input class="form-control" type="text" value="<?= $s_umac; ?>"></td>
+    <td class="align-middle">Mac Address</td><td><input class="form-control" type="text" value="<?= $s_umac; ?>" readonly></td>
   </tr>
   <tr>
     <td class="align-middle">Uptime</td><td><input class="form-control" type="text" value="<?php if ($uuptime == 0) {
@@ -437,7 +437,6 @@ include('./voucher/printbt.php');
   <tr>
     <td class="align-middle"><?= $_tcomment ?></td><td><input class="form-control" type="text" id="comment" autocomplete="off" name="comment" title="No special characters" value="<?= $s_ucomment; ?>" <?= $commt ?>><input type="hidden" name="h_comment" value="<?= $s_ucomment ?>"></td>
   </tr>
-  <tr>
   <tr <?=$display?>>
     <td class="align-middle"><?= $_tcomment2 ?></td><td><input class="form-control" type="<?= $comment2t ;?>" id="comment2" autocomplete="off" name="comment2" title="No special characters" value="<?= $s_ucomment2; ?>"></td>
   </tr>
@@ -452,7 +451,7 @@ include('./voucher/printbt.php');
       } ?>" disabled></td>
   </tr>
   <tr>
-    <td class="align-middle"><?= $_selling_price ?></td><td><input class="form-control" id="price" type="text" value="<?php if ($getprice == 0) {
+    <td class="align-middle"><?= $_selling_price ?></td><td><input class="form-control" id="sellingprice" type="text" value="<?php if ($getprice == 0) {
       } else {
         if ($currency == in_array($currency, $cekindo['indo'])) {
           echo htmlspecialchars($currency . " " . number_format((float)$getsprice, 0, ",", "."), ENT_QUOTES, 'UTF-8');
