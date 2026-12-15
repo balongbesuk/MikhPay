@@ -1030,8 +1030,7 @@ class MainActivity : AppCompatActivity() {
                                 }
                                 setGopayStatus(
                                     R.drawable.circle_green,
-                                    "$label
-${getString(R.string.gopay_server_managed)}",
+                                    "$label\n${getString(R.string.gopay_server_managed)}",
                                     TokenCardState.ACTIVE
                                 )
                             }
