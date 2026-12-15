@@ -2,6 +2,19 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.74] - 2026-12-15
+
+### Diperbaiki (tampilan mobile semua menu admin lain sesuai standar UI/UX)
+- **Audit** semua menu selain Pengguna/Edit Pengguna (v3.2.72-73): Dashboard, Hotspot Active/Hosts/Cookies/IP Binding, DHCP Leases, Log, Traffic, Status, Profil (daftar/tambah/edit), Tambah Pengguna, Generate Voucher, Quick Print + List Quick Print, Template Editor, Export Users, Selling/User Log/Resume, Scheduler, Pengaturan Server, Upload Logo, Billing/Transaksi Tertunda + Menu Aplikasi Android, Sesi Router, Tentang. Menu tabel `.mp-table` (Active/Hosts/Cookies/IP Binding/DHCP/Log/Scheduler/Selling/User Log) dan Dashboard/Traffic/Status/Pengaturan/Sesi/Tentang sudah sesuai standar (tabel elongated scroll horizontal tanpa sticky kolom pertama, spacer bottom nav global, kontrol 44px); yang diperbaiki di bawah ini sisa masalah nyatanya.
+- **Tambah/Edit Profil** (`hotspot/adduserprofile.php`, `hotspot/userprofilebyname.php`, kelas lingkup baru `mp-profile-form`): label-input kini bertumpuk ≤768px (sebelumnya hanya ≤500, di 501-768 input sempit), baris tersembunyi validity/graceperiod tetap tersembunyi di HP (sebelumnya ditimpa aturan generik ≤500 sehingga ikut tampil), tombol Close/Save grid 2 kolom rata 44px, kolom form/readme menumpuk selebar kartu.
+- **Target sentuh judul 44px** (kelas `mp-header-action`): Add di Daftar Profil, Quick Print List, Download di Export Users, ikon reload di Log.
+- **Empty state tabel lebar** (semua menu `.mp-table` + List Quick Print): isi kosong sticky di viewport pertama, tidak perlu scroll horizontal untuk membacanya. Teks empty List Quick Print dinetralkan arahnya (form menumpuk di atas di HP, bukan di kiri).
+- **Font kontrol 16px anti auto-zoom**: Tambah/Generate/List Quick Print (inline 14px) dan select Template Editor (13px) serta kontrol Billing kini 16px di HP; sebelumnya aturan generik kalah spesifisitas.
+- **Tambah Pengguna**: tombol Batal/Simpan grid rata di semua lebar HP (sebelumnya hanya ≤600), tombol sekunder mengikuti variabel tema (sebelumnya hard-code gelap, kontras rendah di dark mode), toggle password 44px.
+- **Quick Print**: kartu paket 1 kolom di HP, scroll bersarang di dalam kartu dihilangkan, nama paket panjang membungkus. **List Quick Print**: kolom form/tabel dipaku selebar kartu (sebelumnya tanpa aturan HP, risiko blow-out tabel 14 kolom), padding sel ramping, ikon aksi 36px (sebelumnya 28), tombol Close netral mengikuti tema (sebelumnya amber).
+- **Billing/Transaksi Tertunda**: kartu statistik analitik menumpuk 1 kolom (sebelumnya 3 kartu menyempit), tombol retry 44px. **Generate**: nilai panjang tabel Last Generate membungkus. Judul kartu panjang membungkus, tidak terpotong.
+- Semua perubahan di blok `@media (max-width:768px)` `css/modern-override.css` + kelas markup kecil; desktop tidak berubah. Ronde ini TIDAK deploy dan TIDAK build APK; verifikasi visual di HP ilham sesudah deploy (terutama Tambah/Edit Profil, Quick Print, List Quick Print, Billing analitik).
+
 ### [MikhPay v3.2.73] - 2026-12-15
 
 ### Diperbaiki (tampilan mobile Edit Pengguna sesuai standar UI/UX)

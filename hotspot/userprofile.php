@@ -45,7 +45,7 @@ if (!isset($_SESSION["mikhmon"])) {
 <div class="card">
 <div class="card-header align-middle">
     <h3><i class=" fa fa-pie-chart"></i> User Profile 
-    &nbsp; | &nbsp; <a href="./?user-profile=add&session=<?= $session; ?>" title="Add User"><i class="fa fa-user-plus"></i> Add</a>
+    &nbsp; | &nbsp; <a class="mp-header-action" href="./?user-profile=add&session=<?= $session; ?>" title="Add User"><i class="fa fa-user-plus"></i> Add</a>
 	</h3>
 </div>
 <!-- /.card-header -->

@@ -33,7 +33,7 @@ if (!isset($_SESSION["mikhmon"])) {
 <div class="col-12">
 <div class="mp-card">
 <div class="mp-card-header">
-    <h3><i class=" fa fa-align-justify"></i> <?= $_hotspot_log ?> &nbsp; | &nbsp;&nbsp;<i onclick="location.reload();" class="fa fa-refresh pointer " title="<?= $_reload_data ?>"></i></h3>
+    <h3><i class=" fa fa-align-justify"></i> <?= $_hotspot_log ?> &nbsp; | &nbsp;&nbsp;<i onclick="location.reload();" class="fa fa-refresh pointer mp-header-action" title="<?= $_reload_data ?>"></i></h3>
 </div>
 <div class="mp-card-body">
 

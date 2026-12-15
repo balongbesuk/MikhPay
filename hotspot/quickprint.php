@@ -27,7 +27,7 @@ if (!isset($_SESSION["mikhmon"])) {
 <div class="col-12">
 <div class="mp-card">
 <div class="mp-card-header">
-	<h3><i class=" fa fa-print"></i> <?= $_quick_print ?> &nbsp;&nbsp; | &nbsp;&nbsp;<a class="pointer" onclick="location.href='./?hotspot=list-quick-print&session=<?= $session ?>';"  title="<?= $_quick_print_list ?>"><i class="fa fa-list"></i> <?= $_quick_print_list ?></a></h3>
+	<h3><i class=" fa fa-print"></i> <?= $_quick_print ?> &nbsp;&nbsp; | &nbsp;&nbsp;<a class="pointer mp-header-action" onclick="location.href='./?hotspot=list-quick-print&session=<?= $session ?>';"  title="<?= $_quick_print_list ?>"><i class="fa fa-list"></i> <?= $_quick_print_list ?></a></h3>
 </div>
 <div class="mp-card-body">
 <div class="overflow" style="max-height: 80vh">	

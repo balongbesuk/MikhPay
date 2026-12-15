@@ -130,7 +130,7 @@ if (!isset($_SESSION["mikhmon"])) {
   }
 }
 ?>
-<div class="row">
+<div class="row mp-profile-form">
 <div class="col-8">
 <div class="card box-bordered">
   <div class="card-header">

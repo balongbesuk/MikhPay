@@ -7690,3 +7690,130 @@ body.login-page input.login-input {
         padding: 9px 8px !important;
     }
 }
+
+/* ── Semua menu admin mobile: standar UI/UX proyek (v3.2.74) ──
+   Audit menu selain Pengguna/Edit Pengguna (v3.2.72-73). Desktop
+   (>768px) tidak tersentuh; semua aturan di blok ini ≤768px. */
+@media (max-width: 768px) {
+    /* Aksi di judul kartu (Add Profil, Quick Print List, Download
+       Export, ikon reload Log): target sentuh 44px. */
+    #main .mp-header-action {
+        display: inline-flex !important; align-items: center !important;
+        justify-content: center !important; min-height: 44px !important;
+        min-width: 44px !important; padding: 0 10px !important;
+        box-sizing: border-box !important; vertical-align: middle !important;
+    }
+    /* Empty state di tabel lebar (Daftar Profil, Active, Hosts,
+       Cookies, IP Binding, DHCP, Log, Scheduler, Selling, User Log,
+       List Quick Print): isi kosong tetap terlihat di viewport
+       pertama tanpa scroll horizontal. */
+    #main .mp-table td.mp-empty > *,
+    #main .qp-col-table td.mp-empty > * {
+        position: sticky !important; left: 16px !important;
+        max-width: calc(100vw - 92px) !important;
+    }
+    /* Tambah/Edit Profil: pola Edit Pengguna — label di atas input
+       selebar kartu ≤768, baris tersembunyi (validity/graceperiod)
+       tetap tersembunyi, tombol Close/Save grid 2 kolom rata,
+       kolom form/readme menumpuk. */
+    #main .mp-profile-form > .col-8,
+    #main .mp-profile-form > .col-4 {
+        width: 100% !important; max-width: 100% !important;
+        float: none !important; box-sizing: border-box !important;
+    }
+    #main .mp-profile-form form > div {
+        display: grid !important; grid-template-columns: 1fr 1fr !important;
+        gap: 8px !important; margin-bottom: 6px !important;
+    }
+    #main .mp-profile-form form > div .btn {
+        width: 100% !important; min-height: 44px !important; margin: 0 !important;
+        justify-content: center !important; box-sizing: border-box !important;
+    }
+    #main .mp-profile-form table.table,
+    #main .mp-profile-form table.table tbody,
+    #main .mp-profile-form table.table tr,
+    #main .mp-profile-form table.table td {
+        display: block !important; width: 100% !important; box-sizing: border-box !important;
+    }
+    #main .mp-profile-form table.table tr {
+        border-bottom: 1px solid var(--border-color) !important; padding: 10px 0 12px 0 !important;
+    }
+    #main .mp-profile-form table.table tr[style*="display:none"],
+    #main .mp-profile-form table.table tr[style*="display: none"] { display: none !important; }
+    #main .mp-profile-form table.table td { border-bottom: none !important; padding: 0 !important; }
+    #main .mp-profile-form table.table td:first-child {
+        font-size: 12.5px !important; font-weight: 700 !important; color: var(--text-muted) !important;
+        white-space: normal !important; padding-bottom: 6px !important; overflow-wrap: break-word !important;
+    }
+    #main .mp-profile-form .form-control,
+    #main .mp-profile-form input:not([type="checkbox"]),
+    #main .mp-profile-form select { min-height: 44px !important; }
+    /* Font kontrol 16px anti auto-zoom: blok <style> inline
+       Tambah/Generate/List Quick Print (14px) dan select Template
+       Editor (13px) lebih spesifik dari aturan generik. */
+    #main .gen-row-flex .form-field-group input.form-control,
+    #main .gen-row-flex .form-field-group select.form-control,
+    #main .qp-layout-row .form-field-group input.form-control,
+    #main .qp-layout-row .form-field-group select.form-control,
+    #main .mp-vouchereditor .editor-select-modern,
+    #main .mp-billing select.form-control,
+    #main .mp-billing input.form-control { font-size: 16px !important; }
+    /* Tambah Pengguna: tombol Batal/Simpan grid rata di semua lebar
+       HP (sebelumnya hanya ≤600), sekunder mengikuti variabel tema
+       (sebelumnya hard-code gelap, kontras rendah di dark mode),
+       toggle password 44px. */
+    #main .form-actions-footer {
+        display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important;
+    }
+    #main .form-actions-footer > * {
+        width: 100% !important; min-height: 44px !important; box-sizing: border-box !important;
+    }
+    #main .btn-modern-secondary {
+        background: var(--bg-card) !important; color: var(--text-main) !important;
+        border-color: var(--border-color) !important;
+    }
+    #main .btn-modern-secondary:hover {
+        background: var(--hover-bg) !important; color: var(--text-main) !important;
+    }
+    #main .modern-password-wrapper .password-toggle-btn { width: 44px !important; height: 44px !important; }
+    /* Generate: nilai panjang tabel Last Generate membungkus. */
+    #main .last-gen-table td { overflow-wrap: anywhere !important; }
+    /* Quick Print kartu paket: 1 kolom, tanpa scroll bersarang,
+       nama paket panjang membungkus. */
+    #main .mp-card .row > .col-4 {
+        width: 100% !important; max-width: 100% !important; float: none !important;
+        flex: 1 1 100% !important; box-sizing: border-box !important;
+    }
+    #main .mp-card-body > .overflow { max-height: none !important; overflow: visible !important; }
+    #main .mp-quick-card h3, #main .mp-quick-card span { overflow-wrap: anywhere !important; }
+    /* List Quick Print: kolom form/tabel dipaku selebar kartu,
+       padding sel ramping, ikon aksi 36px, Close netral. */
+    #main .qp-layout-row {
+        width: 100% !important; max-width: 100% !important;
+        min-width: 0 !important; box-sizing: border-box !important;
+    }
+    #main .qp-col-form, #main .qp-col-table {
+        flex: 1 1 100% !important; width: 100% !important; min-width: 0 !important;
+        max-width: 100% !important; box-sizing: border-box !important;
+    }
+    #main .qp-col-table .table-responsive-modern {
+        max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important;
+    }
+    #main .table-modern-qp th { padding: 9px 10px !important; }
+    #main .table-modern-qp td { padding: 8px 10px !important; }
+    #main .qp-action-icon { width: 36px !important; height: 36px !important; }
+    #main .qp-layout-row .btn-modern-action.btn-close {
+        background: var(--bg-card) !important; color: var(--text-main) !important;
+        border-color: var(--border-color) !important;
+    }
+    /* Billing/Transaksi Tertunda: kartu statistik analitik menumpuk
+       1 kolom (col-4 upstream menyempitkan 3 kartu di HP), tombol
+       retry target 44px. */
+    #main .mp-billing .col-4 {
+        width: 100% !important; max-width: 100% !important; flex: 1 1 100% !important;
+        float: none !important; box-sizing: border-box !important; margin-bottom: 12px !important;
+    }
+    #main .mp-billing .mp-retry-btn { min-height: 44px !important; padding: 8px 14px !important; }
+    /* Judul kartu panjang membungkus, tidak terpotong. */
+    #main .card-header h3, #main .mp-card-header h3 { overflow-wrap: anywhere !important; }
+}

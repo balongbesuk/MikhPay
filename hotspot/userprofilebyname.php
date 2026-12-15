@@ -219,7 +219,7 @@ if (!isset($_SESSION["mikhmon"])) {
   $s_sparent = htmlspecialchars($sparent, ENT_QUOTES, 'UTF-8');
 }
 ?>
-<div class="row">
+<div class="row mp-profile-form">
 <div class="col-8">
 <div class="card">
 <div class="card-header">

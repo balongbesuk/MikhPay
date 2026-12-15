@@ -372,7 +372,7 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
                                 <td colspan="14" class="mp-empty mp-empty-sm">
                                     <i class="fa fa-print"></i>
                                     <strong>Belum ada template Cetak Cepat</strong>
-                                    <span>Tambahkan template lewat formulir di sebelah kiri halaman ini.</span>
+                                    <span>Tambahkan template lewat formulir Tambah Cetak Cepat di halaman ini.</span>
                                 </td>
                             </tr>
                             <?php
