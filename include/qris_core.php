@@ -240,8 +240,13 @@ function processQrisSettlement($nominal, $meta = []) {
             . "<b>Nominal:</b> Rp " . number_format($nominal, 0, ',', '.') . "\n"
             . "Voucher telah otomatis diterbitkan.";
         sendTelegramNotification($telegramMessage);
+        // Pembeli via bot Telegram: kirim kode voucher ke chat-nya.
+        include_once(__DIR__ . '/telegram_bot.php');
+        mikhpay_tg_deliver_voucher($trans);
     } else {
         writeAppLog("QRIS_VERIFY_ERROR", "Gagal generate voucher (" . (isset($trans['router_error']) ? $trans['router_error'] : 'unknown') . ") saat verifikasi QRIS nominal: " . $nominal);
+        include_once(__DIR__ . '/telegram_bot.php');
+        mikhpay_tg_notify_paid_pending($trans);
     }
 
     // Simpan kembali data transaksi

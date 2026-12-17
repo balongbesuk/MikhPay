@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="1820" height="934" alt="image" src="https://github.com/user-attachments/assets/ab430d25-b86c-40d9-8f73-7d1801fe3650" />
+  <img src="img/logo.png" alt="MikhPay Logo" width="300" style="border-radius: 24px;" />
 </p>
 
 # MikhPay - Modernized with REST API & QRIS Mandiri
@@ -147,6 +147,15 @@ Di Linux, batasi `.env.php` agar hanya bisa dibaca user PHP, misalnya `chmod 600
 *   **Portal Mandiri Pelanggan**: `http://domainanda.com/` (Otomatis memuat `frontpage.php`)
 *   **REST API**: `http://domainanda.com/api.php`
 *   **Webhook Verifikasi QRIS**: `http://domainanda.com/qris_verify.php`
+*   **Webhook Bot Telegram** (opsional): `https://domainanda.com/telegram_webhook.php`
+
+### Langkah 7 (Opsional): Bot Telegram Pemesanan Voucher
+Pelanggan bisa pesan voucher lewat bot Telegram milik Anda sendiri:
+`/start` → pilih paket → bayar QRIS nominal unik → kode voucher dikirim
+ke chat. Default **mati**; aktif hanya setelah Anda membuat bot di
+@BotFather dan mengisi `TELEGRAM_BOT_TOKEN` + `TELEGRAM_WEBHOOK_SECRET`
+di `.env.php` lalu memasang webhook. Panduan lengkap untuk semua
+instalasi: [docs/telegram-bot.md](docs/telegram-bot.md).
 
 ---
 

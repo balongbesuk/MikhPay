@@ -53,6 +53,10 @@ if (is_array($files)) {
 
             if (generateHotspotVoucherForOrder($trans, $comment)) {
                 $username = $trans['username'];
+                // Pembeli via bot Telegram: kirim kode ke chat-nya
+                // (idempoten, telegram_delivered_at ikut tersimpan).
+                include_once(dirname(__FILE__) . '/../include/telegram_bot.php');
+                mikhpay_tg_deliver_voucher($trans);
                 if (strpos($file, '.php') !== false) {
                     writeTransactionFile($file, $trans);
                 } else {

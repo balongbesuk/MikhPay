@@ -296,6 +296,22 @@ if (isset($_GET['claim_order']) && !empty(trim($_GET['claim_order']))) {
             || empty($trans['session_id'])
             || $trans['session_id'] === session_id()
             || isset($_SESSION['mikhmon']);
+        // Pembeli bot Telegram membuka tautan pembayaran dari chat-nya:
+        // token klaim sekali pakai (hash tersimpan di transaksi) membuktikan
+        // kepemilikan, lalu order diikat ke sesi browser ini dan token
+        // dimatikan supaya tautan tidak bisa dipakai ulang/diteruskan.
+        if (!$isOwner && $trans && !empty($_GET['claim_token'])
+            && !empty($trans['telegram_claim_hash'])
+            && hash_equals((string)$trans['telegram_claim_hash'], hash('sha256', (string)$_GET['claim_token']))) {
+            $isOwner = true;
+            $trans['session_id'] = session_id();
+            unset($trans['telegram_claim_hash'], $trans['telegram_claim_token']);
+            if (strpos($filepath, '.php') !== false) {
+                writeTransactionFile($filepath, $trans);
+            } else {
+                file_put_contents($filepath, json_encode($trans));
+            }
+        }
         if (!$isOwner) {
             $error_msg = "Order ID ini tidak dapat diklaim dari perangkat/sesi ini. Silakan klaim dari perangkat yang sama saat membeli, atau hubungi Admin.";
             $trans = null;

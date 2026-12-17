@@ -2,6 +2,13 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.77] - 2026-12-17
+
+### Ditambahkan (bot Telegram pemesanan voucher, opsional & default mati)
+- Pelanggan bisa pesan voucher lewat bot Telegram milik instalasi masing-masing: `/start` menampilkan paket router sebagai tombol, pilih paket membuat pesanan pending + QRIS nominal unik persis portal (harga dibaca ulang dari router, gerbang token GoPay, alokasi kode unik 1–99 di bawah `settlement.lock`, batas pesanan global berbagi berkas dengan portal), pembayaran terverifikasi jalur yang sudah ada (forwarder/GoPay), voucher dibuat di MikroTik lalu kodenya dikirim ke chat pribadi pembeli (`/status` kirim ulang, `/batal` batalkan pending).
+- Generik untuk repo publik: tidak ada domain/username bot/token yang di-hardcode. Aktif hanya bila `TELEGRAM_BOT_TOKEN` + `TELEGRAM_WEBHOOK_SECRET` diisi di `.env.php`; webhook `telegram_webhook.php` terkunci header secret Telegram (hash_equals), deduplikasi `update_id`, batas 20 pesan/chat/10 menit, hanya chat pribadi, satu pending per pembeli, pengiriman voucher idempoten (`telegram_delivered_at`, termasuk jalur retry cron). Tautan pembayaran portal memakai token klaim sekali pakai; kepemilikan sesi portal/H7 tidak berubah.
+- Panduan setup BotFather + setWebhook untuk publik di `docs/telegram-bot.md`; contoh konfigurasi di `.env.php.example`; uji lokal transport mock tanpa token asli di `tests/test-telegram-bot.php` (15 pemeriksaan lulus). Belum deploy live pada ronde ini.
+
 ### [MikhPay v3.2.76] - 2026-12-15
 
 ### Diperbaiki (hotfix kompilasi Android `MainActivity.kt`)
