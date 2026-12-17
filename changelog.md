@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.84] - 2026-12-17
+
+### Ditambahkan (Voucher Saya + Putuskan Koneksi di bot Telegram)
+- Perintah `/voucher` + tombol shortcut **🎫 Voucher Saya**: riwayat 10 pesanan terakhir milik chat itu sendiri (paket, kode voucher, tanggal, status — termasuk 🟢 Terhubung/⚪ tidak terhubung dari sesi aktif hotspot MikroTik, atau status belum dibayar/dibatalkan). Voucher chat lain tidak pernah tampil.
+- Tombol **🔌 Putuskan Koneksi** per voucher lunas untuk kasus gagal masuk karena MAC acak/ganti perangkat: konfirmasi dulu, kepemilikan diverifikasi ulang (pesanan harus milik chat + user Telegram peminta; tombol yang diteruskan ke chat lain ditolak), lalu sesi aktif + cookie login username voucher itu dihapus di MikroTik (`/ip/hotspot/active/remove`, `/ip/hotspot/cookie/remove`) agar bisa login lagi dengan kode yang sama. Cooldown 5 menit per chat+voucher (anti-spam router), audit log `TELEGRAM_BOT_DISCONNECT*` tanpa kode voucher penuh (tersamar). Voucher di luar bot tidak bisa diputuskan lewat bot. Shortcut `/voucher` terpasang saat admin menekan Sambungkan (bot yang sudah terhubung: tekan Sambungkan sekali lagi). Generik untuk repo publik, tanpa konfigurasi baru. Uji mock diperluas (riwayat milik sendiri, konfirmasi, pemilik berhasil, cooldown, voucher orang lain ditolak, shortcut). Belum push/deploy pada ronde ini.
+
 ### [MikhPay v3.2.83] - 2026-12-17
 
 ### Ditambahkan (kabar GoPay aktif lagi untuk pengguna bot yang sempat ditolak)

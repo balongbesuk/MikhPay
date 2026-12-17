@@ -336,8 +336,8 @@ foreach ($apiCalls as $call) {
     if ($call[0] === 'setChatMenuButton') $menuCall = $call;
 }
 $commandNames = array_column($commandsCall[1]['commands'] ?? [], 'command');
-check('shortcut: setMyCommands 5 perintah saat sambungkan',
-    $commandNames === ['start', 'paket', 'status', 'batal', 'bantuan']
+check('shortcut: setMyCommands 6 perintah saat sambungkan',
+    $commandNames === ['start', 'paket', 'status', 'voucher', 'batal', 'bantuan']
     && ($commandsCall[2] ?? '') === 'token-uji-valid');
 check('shortcut: tombol menu bot = commands',
     ($menuCall[1]['menu_button']['type'] ?? '') === 'commands');
@@ -442,6 +442,93 @@ $lastCall = $apiCalls[count($apiCalls) - 1];
 check('tombol paket kabar membuka daftar paket',
     $lastCall[0] === 'sendMessage'
     && count($lastCall[1]['reply_markup']['inline_keyboard'] ?? []) === 2);
+
+
+// Voucher Saya + Putuskan Koneksi: hanya voucher milik chat itu.
+$mine = [
+    'status' => 'settlement', 'order_id' => 'MK-TEST-VOUCHER-1',
+    'session' => 'sesi', 'profile' => '1-Hari', 'price' => 5045,
+    'created_at' => time() - 3600, 'paid_at' => time() - 3500,
+    'username' => 'kode1234', 'password' => 'kode1234',
+    'channel' => 'telegram', 'telegram_chat_id' => '111', 'telegram_user_id' => '111',
+];
+writeTransactionFile($base . '/voucher/trans-' . $mine['order_id'] . '.php', $mine);
+$theirs = $mine;
+$theirs['order_id'] = 'MK-TEST-VOUCHER-2';
+$theirs['username'] = 'milik999';
+$theirs['telegram_chat_id'] = '222';
+$theirs['telegram_user_id'] = '222';
+writeTransactionFile($base . '/voucher/trans-' . $theirs['order_id'] . '.php', $theirs);
+$GLOBALS['mikhpay_tg_active_users_override'] = function ($orders) {
+    return ['kode1234' => 1];
+};
+mikhpay_tg_handle_update(['update_id' => 100, 'message' => [
+    'chat' => ['id' => 111, 'type' => 'private'], 'from' => ['id' => 111], 'text' => '/voucher',
+]]);
+$listCall = $apiCalls[count($apiCalls) - 1];
+$listText = $listCall[1]['text'] ?? '';
+$listKb = $listCall[1]['reply_markup']['inline_keyboard'] ?? [];
+check('voucher saya: kode+paket+status terhubung tampil',
+    strpos($listText, 'kode1234') !== false && strpos($listText, '1-Hari') !== false
+    && strpos($listText, 'Terhubung') !== false);
+check('voucher saya: voucher chat lain tidak tampil',
+    strpos($listText, 'milik999') === false);
+$dcData = $listKb[0][0]['callback_data'] ?? '';
+check('voucher saya: tombol putuskan per voucher', strpos($dcData, 'dc:') === 0);
+
+// Tekan Putuskan -> konfirmasi dulu, router belum disentuh.
+$disconnectCalls = 0;
+$GLOBALS['mikhpay_tg_disconnect_override'] = function ($trans) use (&$disconnectCalls) {
+    $disconnectCalls++;
+    return [true, 1, ''];
+};
+mikhpay_tg_handle_update(['update_id' => 101, 'callback_query' => [
+    'id' => 'cb101', 'from' => ['id' => 111], 'data' => $dcData,
+    'message' => ['chat' => ['id' => 111, 'type' => 'private']],
+]]);
+$askCall = $apiCalls[count($apiCalls) - 1];
+check('putuskan: konfirmasi dulu sebelum eksekusi',
+    $disconnectCalls === 0
+    && strpos($askCall[1]['text'] ?? '', 'Putuskan koneksi voucher ini?') !== false
+    && strpos($askCall[1]['reply_markup']['inline_keyboard'][0][0]['callback_data'] ?? '', 'dcok:') === 0);
+
+// Konfirmasi pemilik -> sesi diputus.
+mikhpay_tg_handle_update(['update_id' => 102, 'callback_query' => [
+    'id' => 'cb102', 'from' => ['id' => 111],
+    'data' => $askCall[1]['reply_markup']['inline_keyboard'][0][0]['callback_data'],
+    'message' => ['chat' => ['id' => 111, 'type' => 'private']],
+]]);
+check('putuskan: pemilik berhasil, 1 sesi diputus',
+    $disconnectCalls === 1
+    && strpos(lastText($apiCalls), 'diputuskan (1 sesi)') !== false);
+
+// Cooldown: konfirmasi lagi langsung ditolak tanpa menyentuh router.
+mikhpay_tg_handle_update(['update_id' => 103, 'callback_query' => [
+    'id' => 'cb103', 'from' => ['id' => 111],
+    'data' => $askCall[1]['reply_markup']['inline_keyboard'][0][0]['callback_data'],
+    'message' => ['chat' => ['id' => 111, 'type' => 'private']],
+]]);
+check('putuskan: cooldown anti-spam',
+    $disconnectCalls === 1 && strpos(lastText($apiCalls), 'Tunggu') !== false);
+
+// Chat lain memakai tombol voucher 111 -> ditolak, router tidak disentuh.
+mikhpay_tg_handle_update(['update_id' => 104, 'callback_query' => [
+    'id' => 'cb104', 'from' => ['id' => 222],
+    'data' => $askCall[1]['reply_markup']['inline_keyboard'][0][0]['callback_data'],
+    'message' => ['chat' => ['id' => 222, 'type' => 'private']],
+]]);
+check('putuskan: voucher orang lain ditolak',
+    $disconnectCalls === 1
+    && strpos(lastText($apiCalls), 'tidak ditemukan di riwayat chat ini') !== false);
+
+// Label shortcut Voucher Saya = /voucher.
+mikhpay_tg_handle_update(['update_id' => 105, 'message' => [
+    'chat' => ['id' => 111, 'type' => 'private'], 'from' => ['id' => 111],
+    'text' => '🎫 Voucher Saya',
+]]);
+check('shortcut Voucher Saya membuka riwayat',
+    strpos(lastText($apiCalls), 'Voucher Saya') !== false);
+check('mask kode untuk log audit', mikhpay_tg_mask_code('kode1234') === 'ko***');
 
 foreach (glob($base . '/voucher/*') ?: [] as $f) unlink($f);
 foreach (glob($base . '/data/*') ?: [] as $f) unlink($f);

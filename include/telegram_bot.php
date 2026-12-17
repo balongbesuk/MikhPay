@@ -436,6 +436,7 @@ if (!function_exists('mikhpay_tg_token')) {
                 ['command' => 'start', 'description' => 'Pilih paket voucher'],
                 ['command' => 'paket', 'description' => 'Lihat daftar paket'],
                 ['command' => 'status', 'description' => 'Cek pesanan / kirim ulang kode'],
+                ['command' => 'voucher', 'description' => 'Voucher saya & putuskan koneksi'],
                 ['command' => 'batal', 'description' => 'Batalkan pesanan pending'],
                 ['command' => 'bantuan', 'description' => 'Cara membeli voucher'],
             ],
@@ -471,8 +472,9 @@ if (!function_exists('mikhpay_tg_token')) {
     function mikhpay_tg_shortcut_keyboard() {
         return [
             'keyboard' => [
-                [['text' => '📦 Paket'], ['text' => '🧾 Status']],
-                [['text' => '❌ Batal'], ['text' => '❓ Bantuan']],
+                [['text' => '📦 Paket'], ['text' => '🎫 Voucher Saya']],
+                [['text' => '🧾 Status'], ['text' => '❌ Batal']],
+                [['text' => '❓ Bantuan']],
             ],
             'resize_keyboard' => true,
             'is_persistent' => true,
@@ -1089,6 +1091,314 @@ if (!function_exists('mikhpay_tg_token')) {
             . 'Ketik /start untuk pesanan baru.', null, true);
     }
 
+
+    /** Semua pesanan milik satu chat, terbaru dulu (riwayat Voucher Saya). */
+    function mikhpay_tg_orders($chatId) {
+        $orders = [];
+        foreach (mikhpay_tg_trans_files() as $file) {
+            $trans = readTransactionFile($file);
+            if (!$trans || (string)($trans['telegram_chat_id'] ?? '') !== (string)$chatId) {
+                continue;
+            }
+            $orders[] = $trans;
+        }
+        usort($orders, function ($a, $b) {
+            return (int)($b['created_at'] ?? 0) <=> (int)($a['created_at'] ?? 0);
+        });
+        return $orders;
+    }
+
+    /** Sidik order untuk callback_data (maks 64 byte), bukan order_id penuh. */
+    function mikhpay_tg_order_hash($trans) {
+        return substr(sha1((string)($trans['order_id'] ?? '')), 0, 16);
+    }
+
+    /**
+     * Cari pesanan dari sidik callback HANYA di antara pesanan chat ini.
+     * Tombol voucher orang lain (diteruskan/diutak-atik) tidak akan cocok
+     * di chat lain, jadi kepemilikan terbukti dari chat + order sekaligus.
+     */
+    function mikhpay_tg_order_by_hash($chatId, $hash) {
+        foreach (mikhpay_tg_orders($chatId) as $trans) {
+            if (hash_equals(mikhpay_tg_order_hash($trans), (string)$hash)) {
+                return $trans;
+            }
+        }
+        return null;
+    }
+
+    /** Koneksi RouterOS sesi tertentu; [api|null, pesan_error]. */
+    function mikhpay_tg_router_api($session) {
+        global $data;
+        if (!isset($data)) {
+            @include_once(__DIR__ . '/config.php');
+        }
+        if ($session === '' || !isset($data[$session])) {
+            $session = mikhpay_tg_router_session();
+        }
+        if ($session === '' || !isset($data[$session])) {
+            return [null, 'Sesi router belum dikonfigurasi. Hubungi admin.'];
+        }
+        include_once(__DIR__ . '/../lib/routeros_api.class.php');
+        $iphost = explode('!', $data[$session][1])[1];
+        $userhost = explode('@|@', $data[$session][2])[1];
+        $passwdhost = explode('#|#', $data[$session][3])[1];
+        $api = new RouterosAPI();
+        $api->debug = false;
+        if (!@$api->connect($iphost, $userhost, decrypt($passwdhost))) {
+            return [null, 'Router sedang offline. Coba lagi nanti atau hubungi admin.'];
+        }
+        return [$api, ''];
+    }
+
+    /**
+     * Username voucher yang sedang terhubung (sesi aktif hotspot), untuk
+     * status di Voucher Saya. Mengembalikan peta username=>jumlah sesi,
+     * atau null bila router tidak bisa ditanya (status tidak ditampilkan
+     * sebagai "tidak terhubung" yang menyesatkan).
+     */
+    function mikhpay_tg_active_users($orders) {
+        if (isset($GLOBALS['mikhpay_tg_active_users_override'])) {
+            return call_user_func($GLOBALS['mikhpay_tg_active_users_override'], $orders);
+        }
+        $sessions = [];
+        foreach ($orders as $trans) {
+            if (($trans['status'] ?? '') === 'settlement' && !empty($trans['username'])) {
+                $sessions[(string)($trans['session'] ?? '')] = true;
+            }
+        }
+        if (empty($sessions)) {
+            return [];
+        }
+        $active = [];
+        foreach (array_keys($sessions) as $session) {
+            list($api, $error) = mikhpay_tg_router_api($session);
+            if ($api === null) {
+                return null;
+            }
+            $rows = $api->comm('/ip/hotspot/active/print', ['.proplist' => 'user']);
+            $api->disconnect();
+            if (is_array($rows)) {
+                foreach ($rows as $row) {
+                    if (!empty($row['user'])) {
+                        $active[(string)$row['user']] = ($active[(string)$row['user']] ?? 0) + 1;
+                    }
+                }
+            }
+        }
+        return $active;
+    }
+
+    /**
+     * "Voucher Saya": riwayat voucher yang dibeli chat ini (paket, kode,
+     * tanggal, status) + tombol Putuskan Koneksi per voucher lunas.
+     * Hanya pesanan chat ini yang pernah dibaca/ditampilkan.
+     */
+    function mikhpay_tg_send_my_vouchers($chatId) {
+        $orders = array_slice(mikhpay_tg_orders($chatId), 0, 10);
+        if (empty($orders)) {
+            return mikhpay_tg_send($chatId,
+                'Belum ada voucher yang dibeli lewat bot ini. Ketik /start untuk memilih paket.',
+                null, true);
+        }
+        $active = mikhpay_tg_active_users($orders);
+        $statusLabel = [
+            'pending' => '⏳ Belum dibayar',
+            'processing' => '💰 Dibayar, voucher dibuat',
+            'paid_pending_generate' => '💰 Dibayar, voucher dibuat',
+            'cancelled' => '❌ Dibatalkan',
+            'expired' => '⌛ Kedaluwarsa',
+        ];
+        $text = "🎫 <b>Voucher Saya</b>\n";
+        $keyboard = [];
+        foreach ($orders as $trans) {
+            $status = (string)($trans['status'] ?? 'pending');
+            $when = (int)($trans['paid_at'] ?? $trans['created_at'] ?? 0);
+            $text .= "\n• <b>" . htmlspecialchars((string)($trans['profile'] ?? '')) . '</b>'
+                . ($when > 0 ? ' — ' . date('d/m/Y H:i', $when) : '') . "\n";
+            if ($status === 'settlement' && !empty($trans['username'])) {
+                $text .= '  Kode: <code>' . htmlspecialchars((string)$trans['username']) . "</code>\n";
+                if ($active === null) {
+                    $text .= "  Status: ✅ Lunas (koneksi tidak bisa dicek saat ini)\n";
+                } elseif (!empty($active[(string)$trans['username']])) {
+                    $text .= '  Status: 🟢 Terhubung (' . (int)$active[(string)$trans['username']]
+                        . " sesi aktif)\n";
+                } else {
+                    $text .= "  Status: ⚪ Lunas, tidak sedang terhubung\n";
+                }
+                $keyboard[] = [[
+                    'text' => '🔌 Putuskan Koneksi — ' . (string)($trans['profile'] ?? ''),
+                    'callback_data' => 'dc:' . mikhpay_tg_order_hash($trans),
+                ]];
+            } else {
+                $text .= '  Status: ' . ($statusLabel[$status] ?? htmlspecialchars($status)) . "\n";
+            }
+        }
+        $text .= "\nGagal masuk karena MAC acak / ganti perangkat? Tekan "
+            . '<b>Putuskan Koneksi</b> pada voucher itu, lalu login lagi. '
+            . 'Sebaiknya matikan MAC acak untuk jaringan wifi ini agar tidak terulang.';
+        return mikhpay_tg_send($chatId, $text, $keyboard !== [] ? $keyboard : null, $keyboard === []);
+    }
+
+    /**
+     * Cooldown putuskan koneksi per chat+voucher (anti-spam router):
+     * mengembalikan sisa detik bila masih cooldown, 0 bila boleh dan
+     * percobaan ini dicatat. Berkas di data/ pola flock yang sama.
+     */
+    function mikhpay_tg_disconnect_cooldown($chatId, $orderHash, $seconds = 300) {
+        $dir = mikhpay_tg_base_dir() . '/data';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $fp = @fopen($dir . '/telegram_disconnect_cooldown.json', 'c+');
+        if (!$fp || !flock($fp, LOCK_EX)) {
+            if ($fp) fclose($fp);
+            return 0;
+        }
+        $size = (int)(fstat($fp)['size'] ?? 0);
+        $data = ($size > 0) ? json_decode(fread($fp, $size), true) : [];
+        if (!is_array($data)) $data = [];
+        $now = time();
+        foreach ($data as $k => $ts) {
+            if (($now - (int)$ts) >= 86400) unset($data[$k]);
+        }
+        $key = (string)$chatId . ':' . (string)$orderHash;
+        $remaining = isset($data[$key]) ? ($seconds - ($now - (int)$data[$key])) : 0;
+        if ($remaining <= 0) {
+            $data[$key] = $now;
+            if (count($data) > 1000) {
+                asort($data);
+                $data = array_slice($data, -1000, null, true);
+            }
+            ftruncate($fp, 0);
+            rewind($fp);
+            fwrite($fp, json_encode($data));
+            fflush($fp);
+            $remaining = 0;
+        }
+        flock($fp, LOCK_UN);
+        fclose($fp);
+        return $remaining;
+    }
+
+    /**
+     * Putuskan sesi aktif hotspot + cookie login untuk username voucher
+     * ini saja di MikroTik (kasus MAC acak: sesi lama menahan shared-users).
+     * Mengembalikan [sukses, jumlah_sesi_diputus, pesan_error].
+     */
+    function mikhpay_tg_disconnect_voucher($trans) {
+        if (isset($GLOBALS['mikhpay_tg_disconnect_override'])) {
+            return call_user_func($GLOBALS['mikhpay_tg_disconnect_override'], $trans);
+        }
+        $username = (string)($trans['username'] ?? '');
+        if ($username === '') {
+            return [false, 0, 'Voucher ini belum terbit.'];
+        }
+        list($api, $error) = mikhpay_tg_router_api((string)($trans['session'] ?? ''));
+        if ($api === null) {
+            return [false, 0, $error];
+        }
+        $removed = 0;
+        $rows = $api->comm('/ip/hotspot/active/print', [
+            '?user' => $username,
+            '.proplist' => '.id,user',
+        ]);
+        if (is_array($rows)) {
+            foreach ($rows as $row) {
+                // Verifikasi ulang di sisi router: hanya sesi username ini.
+                if (($row['user'] ?? '') !== $username || empty($row['.id'])) {
+                    continue;
+                }
+                $api->comm('/ip/hotspot/active/remove', ['.id' => $row['.id']]);
+                $removed++;
+            }
+        }
+        // Cookie login MAC lama bisa membuat perangkat lama masuk lagi
+        // otomatis; hapus cookie username ini juga.
+        $cookies = $api->comm('/ip/hotspot/cookie/print', [
+            '?user' => $username,
+            '.proplist' => '.id,user',
+        ]);
+        if (is_array($cookies)) {
+            foreach ($cookies as $row) {
+                if (($row['user'] ?? '') !== $username || empty($row['.id'])) {
+                    continue;
+                }
+                $api->comm('/ip/hotspot/cookie/remove', ['.id' => $row['.id']]);
+            }
+        }
+        $api->disconnect();
+        return [true, $removed, ''];
+    }
+
+    /** Samarkan kode voucher untuk log audit (jangan log kode penuh). */
+    function mikhpay_tg_mask_code($code) {
+        $code = (string)$code;
+        return strlen($code) <= 2 ? '**' : substr($code, 0, 2) . '***';
+    }
+
+    /** Langkah 1 putuskan: konfirmasi dulu, belum menyentuh router. */
+    function mikhpay_tg_handle_disconnect_ask($chatId, $userId, $hash) {
+        $trans = mikhpay_tg_order_by_hash($chatId, $hash);
+        if (!$trans || ($trans['status'] ?? '') !== 'settlement' || empty($trans['username'])
+            || (!empty($trans['telegram_user_id']) && (string)$trans['telegram_user_id'] !== (string)$userId)) {
+            return mikhpay_tg_send($chatId,
+                'Voucher itu tidak ditemukan di riwayat chat ini. Ketik /voucher untuk voucher kamu.',
+                null, true);
+        }
+        $text = "🔌 <b>Putuskan koneksi voucher ini?</b>\n\n"
+            . 'Paket: <b>' . htmlspecialchars((string)($trans['profile'] ?? '')) . "</b>\n"
+            . 'Kode: <code>' . htmlspecialchars((string)$trans['username']) . "</code>\n\n"
+            . 'Semua perangkat yang sedang memakai voucher ini akan terputus. '
+            . 'Setelah itu login lagi dengan kode yang sama (sebaiknya matikan '
+            . 'MAC acak untuk jaringan wifi ini).';
+        $keyboard = [[
+            ['text' => '✅ Ya, Putuskan', 'callback_data' => 'dcok:' . $hash],
+            ['text' => 'Batal', 'callback_data' => 'tg:voucher'],
+        ]];
+        return mikhpay_tg_send($chatId, $text, $keyboard);
+    }
+
+    /** Langkah 2 putuskan: verifikasi kepemilikan lagi, cooldown, eksekusi. */
+    function mikhpay_tg_handle_disconnect_confirm($chatId, $userId, $hash) {
+        $trans = mikhpay_tg_order_by_hash($chatId, $hash);
+        if (!$trans || ($trans['status'] ?? '') !== 'settlement' || empty($trans['username'])
+            || (!empty($trans['telegram_user_id']) && (string)$trans['telegram_user_id'] !== (string)$userId)) {
+            writeAppLog('TELEGRAM_BOT_DISCONNECT_DENIED',
+                'Putuskan koneksi ditolak: voucher bukan milik chat peminta.');
+            return mikhpay_tg_send($chatId,
+                'Voucher itu tidak ditemukan di riwayat chat ini. Ketik /voucher untuk voucher kamu.',
+                null, true);
+        }
+        $remaining = mikhpay_tg_disconnect_cooldown($chatId, $hash);
+        if ($remaining > 0) {
+            return mikhpay_tg_send($chatId,
+                'Baru saja dicoba. Tunggu ±' . max(1, (int)ceil($remaining / 60))
+                . ' menit sebelum memutuskan koneksi voucher ini lagi, '
+                . 'atau hubungi admin bila tetap gagal masuk.', null, true);
+        }
+        list($ok, $removed, $error) = mikhpay_tg_disconnect_voucher($trans);
+        writeAppLog($ok ? 'TELEGRAM_BOT_DISCONNECT' : 'TELEGRAM_BOT_DISCONNECT_FAILED',
+            'Putuskan koneksi via bot: order ' . ($trans['order_id'] ?? '?')
+            . ' paket ' . ($trans['profile'] ?? '?')
+            . ' kode ' . mikhpay_tg_mask_code($trans['username'])
+            . ' sesi diputus ' . (int)$removed . ($ok ? '' : ' gagal: ' . $error));
+        if (!$ok) {
+            return mikhpay_tg_send($chatId, '⚠️ ' . htmlspecialchars($error), null, true);
+        }
+        if ($removed === 0) {
+            return mikhpay_tg_send($chatId,
+                'Tidak ada sesi aktif untuk voucher ini — koneksi lama sudah tidak menahan. '
+                . 'Coba login lagi; bila tetap gagal, matikan MAC acak untuk jaringan wifi ini '
+                . 'lalu lupakan dan sambungkan ulang jaringannya.', null, true);
+        }
+        return mikhpay_tg_send($chatId,
+            '✅ Koneksi voucher <b>' . htmlspecialchars((string)($trans['profile'] ?? ''))
+            . '</b> diputuskan (' . (int)$removed . ' sesi). Silakan login lagi dengan kode '
+            . '<code>' . htmlspecialchars((string)$trans['username']) . '</code>.',
+            null, true);
+    }
+
     /**
      * Proses satu update Telegram. Deduplikasi update_id + batas frekuensi
      * per chat ada di telegram_webhook.php; fungsi ini murni logika bot
@@ -1125,6 +1435,18 @@ if (!function_exists('mikhpay_tg_token')) {
             }
             if ($data === 'tg:cancel') {
                 mikhpay_tg_handle_cancel($chatId);
+                return;
+            }
+            if ($data === 'tg:voucher') {
+                mikhpay_tg_send_my_vouchers($chatId);
+                return;
+            }
+            if (strpos($data, 'dcok:') === 0) {
+                mikhpay_tg_handle_disconnect_confirm($chatId, $userId, substr($data, 5));
+                return;
+            }
+            if (strpos($data, 'dc:') === 0) {
+                mikhpay_tg_handle_disconnect_ask($chatId, $userId, substr($data, 3));
                 return;
             }
             if (strpos($data, 'buy:') !== 0) {
@@ -1178,6 +1500,7 @@ if (!function_exists('mikhpay_tg_token')) {
         $shortcutLabels = [
             '📦 paket' => '/paket',
             '🧾 status' => '/status',
+            '🎫 voucher saya' => '/voucher',
             '❌ batal' => '/batal',
             '❓ bantuan' => '/bantuan',
         ];
@@ -1194,6 +1517,10 @@ if (!function_exists('mikhpay_tg_token')) {
             case '/status':
                 mikhpay_tg_handle_status($chatId);
                 break;
+            case '/voucher':
+            case '/vouchersaya':
+                mikhpay_tg_send_my_vouchers($chatId);
+                break;
             case '/batal':
                 mikhpay_tg_handle_cancel($chatId);
                 break;
@@ -1201,7 +1528,7 @@ if (!function_exists('mikhpay_tg_token')) {
             case '/help':
                 mikhpay_tg_send($chatId,
                     "<b>Cara beli voucher</b>\n/start atau /paket — pilih paket\n/status — cek pesanan & kirim ulang kode\n"
-                    . "/batal — batalkan pesanan pending\n\nBayar QRIS sesuai nominal persis, "
+                    . "/voucher — voucher saya & putuskan koneksi\n/batal — batalkan pesanan pending\n\nBayar QRIS sesuai nominal persis, "
                     . 'kode voucher dikirim otomatis ke chat ini. '
                     . 'Gunakan juga tombol pintas di bawah kolom ketik atau tombol menu bot.',
                     null, true);

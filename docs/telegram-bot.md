@@ -16,15 +16,30 @@ Pelanggan bisa membeli voucher hotspot langsung dari Telegram:
    pelanggan, tersimpan di riwayat chat sehingga tidak hilang.
 
 Perintah pelanggan: `/start` atau `/paket` (pilih paket), `/status`
-(cek pesanan / kirim ulang kode), `/batal` (batalkan pesanan pending),
-`/bantuan`. Perintah ini terpasang otomatis sebagai shortcut chat
+(cek pesanan / kirim ulang kode), `/voucher` (**Voucher Saya**: riwayat
+voucher yang dibeli chat itu — paket, kode, tanggal, status terhubung —
+plus tombol **Putuskan Koneksi** per voucher), `/batal` (batalkan
+pesanan pending), `/bantuan`. Perintah ini terpasang otomatis sebagai shortcut chat
 (daftar perintah + tombol menu bot) saat Anda menekan **Sambungkan**,
-dan bot juga menampilkan keyboard shortcut persisten (Paket, Status,
-Batal, Bantuan) di bawah kolom ketik pelanggan. Bila pesanan
+dan bot juga menampilkan keyboard shortcut persisten (Paket, Voucher Saya,
+Status, Batal, Bantuan) di bawah kolom ketik pelanggan. Bila pesanan
 sebelumnya belum dibayar lalu pelanggan menekan paket lain, bot
 mengingatkan pesanan yang masih aktif (paket, nominal, Order ID)
 dengan tombol Bayar/Cek Status/Batalkan — pesanan baru tidak dibuat
 sebelum pesanan aktif dibayar atau dibatalkan.
+
+**Putuskan Koneksi** membantu pelanggan yang gagal masuk karena MAC
+acak/ganti perangkat (sesi lama menahan batas perangkat): bot meminta
+konfirmasi, lalu menghapus sesi aktif hotspot + cookie login voucher itu
+di MikroTik (`/ip/hotspot/active/remove`, `/ip/hotspot/cookie/remove`)
+agar bisa login lagi dengan kode yang sama. Hanya voucher yang dibeli
+lewat bot oleh chat itu sendiri yang bisa diputuskan — tombol voucher
+orang lain tidak bekerja di chat lain — dengan cooldown 5 menit per
+voucher dan audit log tanpa kode voucher penuh. Voucher yang dibeli di
+luar bot (portal/kasir) tidak muncul di Voucher Saya; pelanggan seperti
+itu tetap hubungi admin. Bot yang sudah terhubung perlu menekan
+**Sambungkan** sekali lagi di menu Aplikasi Telegram agar shortcut
+`/voucher` terpasang.
 
 Begitu bot terhubung, halaman website/portal pelanggan otomatis
 menampilkan tautan **Pesan lewat Bot Telegram** (menu navigasi, tombol
