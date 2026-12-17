@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.79] - 2026-12-17
+
+### Diperbaiki (deteksi alamat HTTPS webhook Telegram di belakang tunnel)
+- Menu **Aplikasi Telegram** bisa gagal Sambungkan dengan "Webhook Telegram wajib HTTPS" pada instalasi di belakang Cloudflare Tunnel/reverse proxy: PHP hanya melihat HTTP lokal dan skema publik tidak selalu terbaca. Deteksi alamat webhook kini berlapis — `MIKHPAY_PUBLIC_URL` (.env.php) > alamat tersimpan dari menu > turunan request yang menghormati `X-Forwarded-Proto`/`X-Forwarded-Host`, header `Forwarded`, dan `CF-Visitor` **hanya** dari koneksi langsung beralamat privat/loopback (proxy lokal; dari internet header forwarded bisa dipalsukan sehingga diabaikan), host forwarded divalidasi ketat, dan domain publik tanpa header dinaikkan ke HTTPS (Telegram hanya mengirim webhook ke HTTPS bersertifikat valid; Sambungkan tetap khusus admin login + CSRF). Host IP lokal/`.test` tetap HTTP dan ditolak seperti sebelumnya.
+- Kolom **Alamat Webhook** di menu kini bisa diedit: admin yang membuka panel lewat alamat lokal cukup menggantinya dengan alamat HTTPS publik instalasinya lalu menekan Sambungkan — alamat divalidasi (wajib HTTPS, tanpa userinfo/query), tersimpan di pengaturan aplikasi, dan dipakai juga untuk Tes Koneksi + tautan pembayaran, tanpa mengedit `.env.php`. Panduan `docs/telegram-bot.md` diperbarui; uji mock ditambah kasus tunnel/CF-Visitor/Forwarded/tanpa header/header palsu dari publik/koreksi alamat admin (41 pemeriksaan lulus). Belum deploy live pada ronde ini.
+
 ### [MikhPay v3.2.78] - 2026-12-17
 
 ### Ditambahkan (menu Aplikasi Telegram: setting bot dari aplikasi)

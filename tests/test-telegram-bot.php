@@ -134,6 +134,69 @@ check('/batal bekerja', strpos(lastText($sent), 'dibatalkan') !== false
 // Default mati tanpa token+secret
 check('default mati tanpa env', mikhpay_tg_enabled() === false);
 
+// --- Deteksi URL publik di belakang tunnel/proxy (tanpa env) ---
+unset($_ENV['MIKHPAY_PUBLIC_URL']);
+$GLOBALS['mikhpay_tg_settings_override'] = [];
+$_SERVER['SCRIPT_NAME'] = '/admin.php';
+unset($_SERVER['HTTPS'], $_SERVER['SERVER_PORT'],
+    $_SERVER['HTTP_X_FORWARDED_PROTO'], $_SERVER['HTTP_X_FORWARDED_HOST'],
+    $_SERVER['HTTP_FORWARDED'], $_SERVER['HTTP_CF_VISITOR']);
+// Tunnel: PHP melihat HTTP lokal, header forwarded dari proxy privat
+$_SERVER['REMOTE_ADDR'] = '172.16.0.5';
+$_SERVER['HTTP_HOST'] = 'situs-lokal:2727';
+$_SERVER['HTTP_X_FORWARDED_PROTO'] = 'https';
+$_SERVER['HTTP_X_FORWARDED_HOST'] = 'contoh.com';
+check('tunnel: forwarded proto+host dihormati',
+    mikhpay_tg_webhook_url() === 'https://contoh.com/telegram_webhook.php');
+// Cloudflare: hanya CF-Visitor, host publik diteruskan apa adanya
+unset($_SERVER['HTTP_X_FORWARDED_PROTO'], $_SERVER['HTTP_X_FORWARDED_HOST']);
+$_SERVER['HTTP_HOST'] = 'contoh.com';
+$_SERVER['HTTP_CF_VISITOR'] = '{"scheme":"https"}';
+check('tunnel: CF-Visitor https',
+    mikhpay_tg_webhook_url() === 'https://contoh.com/telegram_webhook.php');
+unset($_SERVER['HTTP_CF_VISITOR']);
+// RFC 7239 Forwarded
+$_SERVER['HTTP_HOST'] = 'situs-lokal';
+$_SERVER['HTTP_FORWARDED'] = 'for=203.0.113.9;proto=https;host=contoh.com';
+check('tunnel: header Forwarded',
+    mikhpay_tg_webhook_url() === 'https://contoh.com/telegram_webhook.php');
+unset($_SERVER['HTTP_FORWARDED']);
+// Tanpa header apa pun, domain publik -> https (TLS di proxy/tunnel)
+$_SERVER['HTTP_HOST'] = 'contoh.com';
+check('tanpa header: domain publik naik https',
+    mikhpay_tg_webhook_url() === 'https://contoh.com/telegram_webhook.php');
+// Tanpa header, host lokal tetap http (ditolak saat Sambungkan)
+$_SERVER['HTTP_HOST'] = '192.168.1.10:2727';
+check('tanpa header: IP lokal tetap http',
+    mikhpay_tg_webhook_url() === 'http://192.168.1.10:2727/telegram_webhook.php');
+$_SERVER['HTTP_HOST'] = 'mikhpay.test';
+check('tanpa header: .test tetap http',
+    mikhpay_tg_webhook_url() === 'http://mikhpay.test/telegram_webhook.php');
+// Header forwarded dari internet (REMOTE publik) = palsu, diabaikan
+$_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+$_SERVER['HTTP_HOST'] = '192.168.1.10';
+$_SERVER['HTTP_X_FORWARDED_PROTO'] = 'https';
+$_SERVER['HTTP_X_FORWARDED_HOST'] = 'jahat.example.com';
+check('forwarded dari publik diabaikan',
+    mikhpay_tg_webhook_url() === 'http://192.168.1.10/telegram_webhook.php');
+unset($_SERVER['HTTP_X_FORWARDED_PROTO'], $_SERVER['HTTP_X_FORWARDED_HOST']);
+// Host forwarded tidak valid diabaikan walau dari proxy privat
+$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+$_SERVER['HTTP_HOST'] = 'contoh.com';
+$_SERVER['HTTP_X_FORWARDED_HOST'] = 'jahat.com@evil.com';
+check('forwarded host tidak valid diabaikan',
+    mikhpay_tg_webhook_url() === 'https://contoh.com/telegram_webhook.php');
+unset($_SERVER['HTTP_X_FORWARDED_HOST'], $_SERVER['REMOTE_ADDR']);
+// Normalisasi alamat ketikan admin
+check('normalisasi basis domain',
+    mikhpay_tg_normalize_webhook_url('https://contoh.com') === 'https://contoh.com/telegram_webhook.php');
+check('normalisasi subdirektori',
+    mikhpay_tg_normalize_webhook_url('https://contoh.com/mikhpay/') === 'https://contoh.com/mikhpay/telegram_webhook.php');
+check('normalisasi tolak http/userinfo/query',
+    mikhpay_tg_normalize_webhook_url('http://contoh.com') === ''
+    && mikhpay_tg_normalize_webhook_url('https://user:pass@contoh.com') === ''
+    && mikhpay_tg_normalize_webhook_url('https://contoh.com/?x=1') === '');
+
 // --- Menu Aplikasi Telegram: sambungkan/tes/putuskan (mock Bot API) ---
 $GLOBALS['mikhpay_tg_settings_override'] = [];
 $apiCalls = [];
@@ -209,6 +272,23 @@ check('putuskan: token tetap untuk notifikasi', mikhpay_tg_token() === 'token-uj
 // Sambungkan lagi tanpa tempel token (pakai tersimpan)
 list($ok) = mikhpay_tg_connect('', mikhpay_tg_webhook_url());
 check('sambungkan ulang token tersimpan', $ok === true && mikhpay_tg_enabled() === true);
+check('alamat publik tersimpan dari menu',
+    ($GLOBALS['mikhpay_tg_settings_override']['telegram_public_url'] ?? '') === 'https://contoh.com');
+
+// Admin mengoreksi alamat webhook di kolom menu (panel via alamat lokal):
+// basis domain diterima, tersimpan, dan mengalahkan turunan request.
+$_SERVER['HTTP_HOST'] = '192.168.1.10';
+unset($_SERVER['HTTPS']);
+list($ok) = mikhpay_tg_connect('', 'https://toko.contoh.com');
+$hookCall = null;
+foreach ($apiCalls as $call) {
+    if ($call[0] === 'setWebhook') $hookCall = $call;
+}
+check('sambungkan alamat koreksi admin', $ok === true
+    && $hookCall !== null
+    && $hookCall[1]['url'] === 'https://toko.contoh.com/telegram_webhook.php'
+    && mikhpay_tg_webhook_url() === 'https://toko.contoh.com/telegram_webhook.php'
+    && mikhpay_tg_public_url() === 'https://toko.contoh.com');
 unset($_ENV['TELEGRAM_BOT_TOKEN'], $_ENV['TELEGRAM_WEBHOOK_SECRET']);
 
 foreach (glob($base . '/voucher/*') ?: [] as $f) unlink($f);

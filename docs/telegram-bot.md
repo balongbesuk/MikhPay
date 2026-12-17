@@ -65,9 +65,16 @@ Token yang sama juga dipakai notifikasi Telegram admin — isi Chat ID
 di **Pengaturan > Telegram & Retensi** bila ingin notifikasi penjualan.
 Token tidak pernah ditampilkan kembali di halaman admin.
 
-Syaratnya hanya panel admin dibuka lewat alamat **HTTPS** instalasi
-Anda (webhook Telegram wajib HTTPS). Bila alamat publik instalasi
-berbeda dari alamat panel, isi `MIKHPAY_PUBLIC_URL` di `.env.php`.
+Kolom **Alamat Webhook** terisi otomatis dari alamat panel, termasuk
+bila instalasi berada di belakang tunnel/reverse proxy HTTPS (mis.
+Cloudflare Tunnel) yang membuat server lokal hanya melihat HTTP.
+Webhook Telegram wajib HTTPS; bila alamat otomatisnya belum benar —
+misalnya panel dibuka lewat alamat IP lokal — ganti kolom itu dengan
+alamat HTTPS publik instalasi Anda (mis.
+`https://domain-anda.com/telegram_webhook.php`) sebelum menekan
+Sambungkan. Alamatnya tersimpan di pengaturan aplikasi, jadi tidak
+perlu mengedit berkas. `MIKHPAY_PUBLIC_URL` di `.env.php` tetap
+dihormati bila sudah diisi.
 
 ### Alternatif lama: konfigurasi .env.php manual
 

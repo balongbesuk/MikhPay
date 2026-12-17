@@ -220,9 +220,11 @@ if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
     }
     include_once('./include/telegram_bot.php');
     if ($_POST['action'] === 'telegram_bot_connect') {
+        $mpTgWebhookUrl = isset($_POST['telegram_webhook_url'])
+            ? trim((string)$_POST['telegram_webhook_url']) : '';
         list($ok, $message, $username) = mikhpay_tg_connect(
             isset($_POST['telegram_token']) ? (string)$_POST['telegram_token'] : '',
-            mikhpay_tg_webhook_url()
+            $mpTgWebhookUrl !== '' ? $mpTgWebhookUrl : mikhpay_tg_webhook_url()
         );
     } elseif ($_POST['action'] === 'telegram_bot_test') {
         list($ok, $message, $username) = mikhpay_tg_test();
@@ -238,6 +240,7 @@ if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
         'disabled' => $status['disabled'],
         'username' => $username !== '' ? $username : $status['username'],
         'token_source' => $status['token_source'],
+        'webhook_url' => mikhpay_tg_webhook_url(),
     ), $ok ? 200 : 400);
 }
 

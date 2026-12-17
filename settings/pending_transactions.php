@@ -1324,9 +1324,9 @@ uasort($profileSales, function($a, $b) {
                             <div class="mp-android-field">
                                 <label for="mpTgWebhookUrl">Alamat Webhook (dipasang otomatis)</label>
                                 <div class="mp-android-control">
-                                    <input class="mp-android-input" type="text" id="mpTgWebhookUrl" value="<?= htmlspecialchars($tgWebhookUrl, ENT_QUOTES, 'UTF-8') ?>" readonly />
+                                    <input class="mp-android-input" type="url" id="mpTgWebhookUrl" value="<?= htmlspecialchars($tgWebhookUrl, ENT_QUOTES, 'UTF-8') ?>" placeholder="https://domain-anda.com/telegram_webhook.php" autocomplete="off" />
                                 </div>
-                                <div class="mp-android-hint">Anda tidak perlu memasang alamat ini manual. Telegram mewajibkan HTTPS; bila alamat di atas bukan HTTPS, buka panel lewat alamat HTTPS instalasi ini.</div>
+                                <div class="mp-android-hint">Terisi otomatis dari alamat panel ini, termasuk di belakang tunnel/proxy HTTPS. Telegram mewajibkan HTTPS; bila alamat di atas belum benar (mis. panel dibuka lewat alamat lokal), ganti dengan alamat HTTPS publik instalasi ini lalu tekan Sambungkan — alamatnya tersimpan.</div>
                             </div>
                         </div>
 
@@ -1958,6 +1958,8 @@ function mpTgAction(action, btn) {
     var extra = {};
     if (action === 'telegram_bot_connect') {
         extra.telegram_token = tokenEl ? tokenEl.value.trim() : '';
+        var webhookEl = document.getElementById('mpTgWebhookUrl');
+        extra.telegram_webhook_url = webhookEl ? webhookEl.value.trim() : '';
     }
     btn.disabled = true;
     mpAndroidPost(action, extra).then(function(data) {
@@ -1970,6 +1972,8 @@ function mpTgAction(action, btn) {
         }
         var disconnectBtn = document.getElementById('mpTgDisconnectBtn');
         if (disconnectBtn) disconnectBtn.disabled = !data.connected;
+        var webhookEl2 = document.getElementById('mpTgWebhookUrl');
+        if (webhookEl2 && data.webhook_url) webhookEl2.value = data.webhook_url;
         var sourceEl = document.getElementById('mpTgSource');
         if (sourceEl && data.token_source === 'database') {
             sourceEl.textContent = 'Token tersimpan di pengaturan aplikasi. Kosongkan kolom token untuk memakai token tersimpan.';

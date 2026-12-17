@@ -143,34 +143,145 @@ if (!function_exists('mikhpay_tg_token')) {
         return is_array($res) && !empty($res['ok']);
     }
 
+    /** Host[:port] valid untuk URL publik (tanpa userinfo/path). */
+    function mikhpay_tg_valid_host($host) {
+        return (bool)preg_match('/^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*|\[[0-9A-Fa-f:]+\])(?::[0-9]{1,5})?$/', (string)$host);
+    }
+
     /**
-     * URL webhook instalasi ini: MIKHPAY_PUBLIC_URL bila diisi, selain
-     * itu host+direktori request admin saat ini (tanpa hardcode domain).
-     * Skema mengikuti request (header forwarded hanya dari egress
-     * lokal/privat, pola menu Aplikasi Android); Telegram mewajibkan
-     * HTTPS, jadi pemanggil menolak URL non-HTTPS.
+     * Normalisasi alamat webhook yang diketik admin di menu: terima
+     * https://host[/direktori] atau URL penuh .../telegram_webhook.php.
+     * Wajib HTTPS, tanpa userinfo/query/fragment. '' bila tidak valid.
+     */
+    function mikhpay_tg_normalize_webhook_url($url) {
+        $url = trim((string)$url);
+        $parts = parse_url($url);
+        if (!is_array($parts) || strtolower((string)($parts['scheme'] ?? '')) !== 'https'
+            || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])
+            || isset($parts['query']) || isset($parts['fragment'])) {
+            return '';
+        }
+        $host = (string)$parts['host'];
+        if (strpos($host, ':') !== false) {
+            $host = '[' . $host . ']';
+        }
+        if (!empty($parts['port'])) {
+            if ((int)$parts['port'] < 1 || (int)$parts['port'] > 65535) {
+                return '';
+            }
+            $host .= ':' . (int)$parts['port'];
+        }
+        if (!mikhpay_tg_valid_host($host)) {
+            return '';
+        }
+        $path = rtrim((string)($parts['path'] ?? ''), '/');
+        if ($path === '' || substr($path, -strlen('/telegram_webhook.php')) !== '/telegram_webhook.php') {
+            $path .= '/telegram_webhook.php';
+        }
+        return 'https://' . $host . $path;
+    }
+
+    /** Basis URL publik tersimpan: .env.php > menu aplikasi (database). */
+    function mikhpay_tg_saved_public_base() {
+        $base = trim((string)mikhmonEnv('MIKHPAY_PUBLIC_URL', ''));
+        if ($base === '') {
+            $base = mikhpay_tg_setting('telegram_public_url');
+        }
+        return rtrim($base, '/');
+    }
+
+    /**
+     * URL webhook instalasi ini (tanpa hardcode domain), berurutan:
+     * MIKHPAY_PUBLIC_URL (.env.php) > alamat yang disimpan admin lewat
+     * menu Aplikasi Telegram > turunan request admin saat ini.
+     *
+     * Di belakang tunnel/reverse proxy (mis. Cloudflare Tunnel) PHP
+     * hanya melihat HTTP lokal, jadi skema+host publik dibaca dari
+     * header forwarded (X-Forwarded-Proto/Host, Forwarded, CF-Visitor)
+     * HANYA bila koneksi langsung datang dari alamat privat/loopback
+     * (proxy lokal) — dari internet header itu bisa dipalsukan, jadi
+     * diabaikan. Host forwarded tetap divalidasi ketat. Bila skema
+     * tetap http tapi host-nya domain publik, dinaikkan ke https:
+     * Telegram memang hanya mengirim webhook ke HTTPS bersertifikat
+     * valid untuk domain itu, dan Sambungkan hanya bisa ditekan admin
+     * login + CSRF; bila domain itu ternyata tidak punya HTTPS,
+     * setWebhook gagal dengan pesan jelas. Host lokal/IP/.test tetap
+     * http sehingga ditolak pemanggil, dan admin bisa mengoreksi
+     * alamatnya langsung di kolom menu (tersimpan, tanpa edit berkas).
      */
     function mikhpay_tg_webhook_url() {
-        $base = trim((string)mikhmonEnv('MIKHPAY_PUBLIC_URL', ''));
+        $base = mikhpay_tg_saved_public_base();
         if ($base !== '') {
-            return rtrim($base, '/') . '/telegram_webhook.php';
+            $normalized = mikhpay_tg_normalize_webhook_url($base);
+            if ($normalized !== '') {
+                return $normalized;
+            }
         }
         $host = isset($_SERVER['HTTP_HOST']) ? trim((string)$_SERVER['HTTP_HOST'])
             : (isset($_SERVER['SERVER_NAME']) ? trim((string)$_SERVER['SERVER_NAME']) : '');
-        if (!preg_match('/^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\])(?::[0-9]{1,5})?$/', $host)) {
-            return '';
-        }
         $scheme = 'http';
         if ((!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
             || (isset($_SERVER['SERVER_PORT']) && (string)$_SERVER['SERVER_PORT'] === '443')) {
             $scheme = 'https';
-        } elseif (!empty($_SERVER['HTTP_X_FORWARDED_PROTO'])) {
-            $remoteAddr = isset($_SERVER['REMOTE_ADDR']) ? (string)$_SERVER['REMOTE_ADDR'] : '';
-            $remotePrivate = $remoteAddr === ''
-                || filter_var($remoteAddr, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
-            $forwardedProto = strtolower(trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_PROTO'])[0]));
-            if ($remotePrivate && in_array($forwardedProto, ['http', 'https'], true)) {
+        }
+        $remoteAddr = isset($_SERVER['REMOTE_ADDR']) ? (string)$_SERVER['REMOTE_ADDR'] : '';
+        $trustedProxy = $remoteAddr === ''
+            || filter_var($remoteAddr, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+        if ($trustedProxy) {
+            $forwardedProto = '';
+            $forwardedHost = '';
+            if (!empty($_SERVER['HTTP_X_FORWARDED_PROTO'])) {
+                $forwardedProto = strtolower(trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_PROTO'])[0]));
+            }
+            if (!empty($_SERVER['HTTP_X_FORWARDED_HOST'])) {
+                $forwardedHost = trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_HOST'])[0]);
+            }
+            if (!empty($_SERVER['HTTP_FORWARDED'])) {
+                $first = explode(',', (string)$_SERVER['HTTP_FORWARDED'])[0];
+                foreach (explode(';', $first) as $pair) {
+                    $kv = explode('=', $pair, 2);
+                    if (count($kv) !== 2) {
+                        continue;
+                    }
+                    $k = strtolower(trim($kv[0]));
+                    $v = trim(trim($kv[1]), '"');
+                    if ($k === 'proto' && $forwardedProto === '') {
+                        $forwardedProto = strtolower($v);
+                    } elseif ($k === 'host' && $forwardedHost === '') {
+                        $forwardedHost = $v;
+                    }
+                }
+            }
+            if ($forwardedProto === '' && !empty($_SERVER['HTTP_CF_VISITOR'])) {
+                $cf = json_decode((string)$_SERVER['HTTP_CF_VISITOR'], true);
+                if (is_array($cf) && isset($cf['scheme'])) {
+                    $forwardedProto = strtolower(trim((string)$cf['scheme']));
+                }
+            }
+            if (in_array($forwardedProto, ['http', 'https'], true)) {
                 $scheme = $forwardedProto;
+            }
+            if ($forwardedHost !== '' && mikhpay_tg_valid_host($forwardedHost)) {
+                $host = $forwardedHost;
+            }
+        }
+        if (!mikhpay_tg_valid_host($host)) {
+            return '';
+        }
+        // Buang port bawaan yang bertabrakan dengan skema publik
+        // (mis. host lokal :80 di belakang tunnel HTTPS).
+        if ($scheme === 'https' && substr($host, -3) === ':80') {
+            $host = substr($host, 0, -3);
+        } elseif ($scheme === 'http' && substr($host, -4) === ':443') {
+            $host = substr($host, 0, -4);
+        }
+        if ($scheme === 'http') {
+            $bareHost = preg_replace('/:\d+$/', '', $host);
+            $tld = strtolower((string)substr(strrchr($bareHost, '.'), 1));
+            if (strpos($bareHost, '.') !== false
+                && filter_var(trim($bareHost, '[]'), FILTER_VALIDATE_IP) === false
+                && !in_array($tld, ['local', 'test', 'lan', 'internal', 'home', 'arpa', 'invalid', 'example'], true)) {
+                $scheme = 'https';
             }
         }
         $scriptDir = str_replace('\\', '/', dirname(isset($_SERVER['SCRIPT_NAME']) ? (string)$_SERVER['SCRIPT_NAME'] : '/admin.php'));
@@ -195,8 +306,9 @@ if (!function_exists('mikhpay_tg_token')) {
         if ($token === '') {
             return [false, 'Tempel token bot dari @BotFather dulu.', ''];
         }
-        if (strpos($webhookUrl, 'https://') !== 0) {
-            return [false, 'Webhook Telegram wajib HTTPS. Buka panel admin lewat alamat HTTPS instalasi ini (atau isi MIKHPAY_PUBLIC_URL), lalu coba lagi.', ''];
+        $webhookUrl = mikhpay_tg_normalize_webhook_url($webhookUrl);
+        if ($webhookUrl === '') {
+            return [false, 'Alamat webhook wajib HTTPS yang valid, mis. https://domain-anda.com/telegram_webhook.php. Periksa kolom Alamat Webhook lalu coba lagi.', ''];
         }
         $me = mikhpay_tg_api_raw($token, 'getMe', []);
         if (!is_array($me) || empty($me['ok']) || empty($me['result']['username'])) {
@@ -207,6 +319,11 @@ if (!function_exists('mikhpay_tg_token')) {
         $secret = bin2hex(random_bytes(32));
         // Simpan dulu sebelum setWebhook: webhook yang terpasang harus
         // selalu cocok dengan secret yang endpoint kenal.
+        // Simpan basis alamat publik agar Tes Koneksi & tautan
+        // pembayaran memakai alamat yang sama walau admin berikutnya
+        // membuka panel lewat alamat lokal.
+        mikhpay_tg_setting_set('telegram_public_url',
+            substr($webhookUrl, 0, -strlen('/telegram_webhook.php')));
         if (!mikhpay_tg_setting_set('telegram_bot_token', $token)
             || !mikhpay_tg_setting_set('telegram_webhook_secret', $secret)
             || !mikhpay_tg_setting_set('telegram_bot_username', $username)
@@ -580,11 +697,11 @@ if (!function_exists('mikhpay_tg_token')) {
         return [$trans, ''];
     }
 
-    /** URL publik instalasi untuk tautan pembayaran (env > host webhook). */
+    /** URL publik instalasi untuk tautan pembayaran (env > menu > host). */
     function mikhpay_tg_public_url() {
-        $url = trim((string)mikhmonEnv('MIKHPAY_PUBLIC_URL', ''));
+        $url = mikhpay_tg_saved_public_base();
         if ($url !== '') {
-            return rtrim($url, '/');
+            return $url;
         }
         $host = isset($_SERVER['HTTP_HOST']) ? preg_replace('/[^a-zA-Z0-9.\-:]/', '', $_SERVER['HTTP_HOST']) : '';
         return $host !== '' ? 'https://' . $host : '';
