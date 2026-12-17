@@ -195,12 +195,63 @@ if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
     ));
 }
 
+// Menu Aplikasi Telegram: sambungkan/tes/putuskan bot pemesanan voucher.
+// Token hanya lewat POST ini sesudah gerbang sesi admin + CSRF, tidak
+// pernah ada di HTML awal/URL/log; server yang memvalidasi getMe,
+// membuat webhook secret, menyimpan ke database, dan memasang
+// setWebhook (include/telegram_bot.php). .env.php tidak ditulis dari web.
+if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
+    && isset($_POST['action'])
+    && in_array($_POST['action'], array('telegram_bot_connect', 'telegram_bot_test', 'telegram_bot_disconnect'), true)) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, private');
+    $mpTgJson = function($payload, $status = 200) {
+        http_response_code($status);
+        echo json_encode($payload);
+        exit;
+    };
+    if (!isset($_SESSION['mikhmon'])) {
+        $mpTgJson(array('success' => false, 'message' => 'Sesi admin berakhir. Silakan login ulang.'), 403);
+    }
+    $mpTgCsrf = isset($_POST['_csrf_token']) ? (string)$_POST['_csrf_token'] : '';
+    if ($mpTgCsrf === '' || empty($_SESSION['_csrf_token'])
+        || !hash_equals($_SESSION['_csrf_token'], $mpTgCsrf)) {
+        $mpTgJson(array('success' => false, 'message' => 'Token CSRF tidak valid. Muat ulang halaman lalu coba lagi.'), 403);
+    }
+    include_once('./include/telegram_bot.php');
+    if ($_POST['action'] === 'telegram_bot_connect') {
+        list($ok, $message, $username) = mikhpay_tg_connect(
+            isset($_POST['telegram_token']) ? (string)$_POST['telegram_token'] : '',
+            mikhpay_tg_webhook_url()
+        );
+    } elseif ($_POST['action'] === 'telegram_bot_test') {
+        list($ok, $message, $username) = mikhpay_tg_test();
+    } else {
+        list($ok, $message) = mikhpay_tg_disconnect();
+        $username = mikhpay_tg_setting('telegram_bot_username');
+    }
+    $status = mikhpay_tg_status();
+    $mpTgJson(array(
+        'success' => $ok,
+        'message' => $message,
+        'connected' => $status['connected'],
+        'disabled' => $status['disabled'],
+        'username' => $username !== '' ? $username : $status['username'],
+        'token_source' => $status['token_source'],
+    ), $ok ? 200 : 400);
+}
+
 // PRG: Intercept save_settings POST before any HTML output
 // so accent color changes take effect immediately on redirect
 if ($id == 'pending-transactions' && isset($_POST['action']) && $_POST['action'] === 'save_settings' && isset($_SESSION['mikhmon'])) {
     csrf_verify();
     $earlySettings = new \App\Models\AppSettings();
-    $earlySettings->set('telegram_bot_token', isset($_POST['telegram_bot_token']) ? trim($_POST['telegram_bot_token']) : '');
+    // Token bot tidak pernah dirender ke HTML; kolom kosong = pertahankan
+    // token tersimpan (kelola lewat menu Aplikasi Telegram).
+    $postedTgToken = isset($_POST['telegram_bot_token']) ? trim($_POST['telegram_bot_token']) : '';
+    if ($postedTgToken !== '') {
+        $earlySettings->set('telegram_bot_token', $postedTgToken);
+    }
     $earlySettings->set('telegram_chat_id', isset($_POST['telegram_chat_id']) ? trim($_POST['telegram_chat_id']) : '');
     $earlySettings->set('log_retention_days', isset($_POST['log_retention_days']) ? (int)$_POST['log_retention_days'] : 2);
     $earlySettings->set('portal_title', isset($_POST['portal_title']) ? trim($_POST['portal_title']) : '');

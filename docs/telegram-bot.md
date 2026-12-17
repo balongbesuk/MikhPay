@@ -48,45 +48,37 @@ yang sama dengan portal web.
    bantuan - Cara membeli
    ```
 
-## Langkah 2 — Isi konfigurasi server
+## Langkah 2 — Sambungkan dari aplikasi (cara utama)
 
-Di berkas `.env.php` instalasi Anda, tambahkan (lihat juga
-`.env.php.example`):
+1. Login panel admin, buka menu **Pembayaran > Aplikasi Telegram**.
+2. Tempel token bot dari BotFather ke kolom **Token Bot**.
+3. Tekan **Sambungkan**. Server memvalidasi token ke Telegram, membuat
+   webhook secret acak, menyimpan token+secret di pengaturan aplikasi,
+   dan memasang webhook sendiri — Anda tidak perlu mengedit berkas
+   atau menjalankan perintah apa pun.
+4. Status berubah menjadi **Terhubung — @usernamebot**. Tombol
+   **Tes Koneksi** memeriksa token + webhook kapan pun; **Putuskan**
+   mematikan pemesanan via bot (token tetap tersimpan untuk notifikasi
+   admin, dan Sambungkan mengaktifkan lagi tanpa tempel ulang).
 
-```ini
-TELEGRAM_BOT_TOKEN="TOKEN_DARI_BOTFATHER"
-TELEGRAM_WEBHOOK_SECRET="STRING_ACAK_PANJANG_BUATAN_ANDA"
-# Opsional:
-# TELEGRAM_ROUTER_SESSION=""        # kosong = sesi router pertama
-# MIKHPAY_PUBLIC_URL="https://contoh.com"  # kosong = host webhook
-```
+Token yang sama juga dipakai notifikasi Telegram admin — isi Chat ID
+di **Pengaturan > Telegram & Retensi** bila ingin notifikasi penjualan.
+Token tidak pernah ditampilkan kembali di halaman admin.
 
-`TELEGRAM_WEBHOOK_SECRET` adalah string acak panjang yang Anda buat
-sendiri (mis. hasil `openssl rand -hex 32`). Telegram mengirimkannya
-kembali di setiap webhook; server menolak request yang secret-nya
-tidak cocok, jadi hanya Telegram yang bisa memicu bot.
+Syaratnya hanya panel admin dibuka lewat alamat **HTTPS** instalasi
+Anda (webhook Telegram wajib HTTPS). Bila alamat publik instalasi
+berbeda dari alamat panel, isi `MIKHPAY_PUBLIC_URL` di `.env.php`.
 
-Catatan: token bot pemesanan dibaca dari `.env.php` (bukan panel
-admin) supaya webhook dan pengiriman voucher selalu memakai bot yang
-sama. Bila Anda juga memakai notifikasi Telegram admin, pakai token
-bot yang sama di kedua tempat agar tidak bingung.
+### Alternatif lama: konfigurasi .env.php manual
 
-## Langkah 3 — Pasang webhook
+Instalasi yang sudah terlanjur memakai cara manual tetap bekerja:
+isi `TELEGRAM_BOT_TOKEN` + `TELEGRAM_WEBHOOK_SECRET` di `.env.php`
+lalu pasang webhook sekali dengan curl `setWebhook` (lihat
+`.env.php.example`). Pengaturan dari menu aplikasi lebih diutamakan
+bila keduanya ada, dan tombol **Putuskan** di menu mematikan bot
+walau `.env.php` masih terisi.
 
-Jalankan sekali dari komputer/server Anda (ganti domain, token, dan
-secret dengan milik Anda — jangan bagikan perintah berisi token ini):
-
-```bash
-curl "https://api.telegram.org/bot<TOKEN>/setWebhook" \
-  -d "url=https://contoh.com/telegram_webhook.php" \
-  -d "secret_token=<TELEGRAM_WEBHOOK_SECRET>" \
-  -d "allowed_updates=[\"message\",\"callback_query\"]"
-```
-
-Jawaban sukses: `{"ok":true,...}`. Cek statusnya kapan pun dengan
-`getWebhookInfo` pada pola URL yang sama.
-
-## Langkah 4 — Uji
+## Langkah 3 — Uji
 
 1. Buka bot Anda di Telegram, ketik `/start` — daftar paket harus muncul.
 2. Pilih paket termurah, pastikan nominal = harga + kode unik 1–99 dan
@@ -98,13 +90,11 @@ Jawaban sukses: `{"ok":true,...}`. Cek statusnya kapan pun dengan
 
 ## Mematikan / mencabut
 
-- Kosongkan `TELEGRAM_BOT_TOKEN` atau `TELEGRAM_WEBHOOK_SECRET` di
-  `.env.php` — endpoint langsung menjawab 503 dan bot berhenti
-  memproses pesanan (pesanan pending yang sudah ada tetap bisa lunas
-  lewat jalur biasa, tapi kode tidak dikirim ke chat).
-- Hapus webhook: panggil `deleteWebhook` pada pola URL di atas.
-- Token bocor: `/revoke` di BotFather, lalu ulangi Langkah 2–3 dengan
-  token baru.
+- Tekan **Putuskan** di menu **Aplikasi Telegram** — webhook dihapus
+  dan endpoint langsung menjawab 503 (pesanan pending yang sudah ada
+  tetap bisa lunas lewat jalur biasa, tapi kode tidak dikirim ke chat).
+- Token bocor: `/revoke` di BotFather, lalu tempel token baru di menu
+  **Aplikasi Telegram** dan tekan **Sambungkan**.
 
 ## Keamanan ringkas
 

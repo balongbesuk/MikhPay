@@ -134,6 +134,83 @@ check('/batal bekerja', strpos(lastText($sent), 'dibatalkan') !== false
 // Default mati tanpa token+secret
 check('default mati tanpa env', mikhpay_tg_enabled() === false);
 
+// --- Menu Aplikasi Telegram: sambungkan/tes/putuskan (mock Bot API) ---
+$GLOBALS['mikhpay_tg_settings_override'] = [];
+$apiCalls = [];
+$GLOBALS['mikhpay_tg_transport'] = function ($method, $params, $token = '') use (&$apiCalls) {
+    $apiCalls[] = [$method, $params, $token];
+    if ($method === 'getMe') {
+        return $token === 'token-uji-valid'
+            ? ['ok' => true, 'result' => ['username' => 'bot_uji']]
+            : ['ok' => false, 'description' => 'Unauthorized'];
+    }
+    if ($method === 'getWebhookInfo') {
+        return ['ok' => true, 'result' => ['url' => 'https://contoh.com/telegram_webhook.php', 'pending_update_count' => 0]];
+    }
+    return ['ok' => true, 'result' => true];
+};
+$_SERVER['HTTP_HOST'] = 'contoh.com';
+$_SERVER['HTTPS'] = 'on';
+$_SERVER['SCRIPT_NAME'] = '/admin.php';
+check('webhook url dari host request', mikhpay_tg_webhook_url() === 'https://contoh.com/telegram_webhook.php');
+
+// Token salah ditolak, tidak ada yang tersimpan
+list($ok) = mikhpay_tg_connect('token-salah', mikhpay_tg_webhook_url());
+check('token salah ditolak', $ok === false && mikhpay_tg_enabled() === false
+    && ($GLOBALS['mikhpay_tg_settings_override']['telegram_bot_token'] ?? '') === '');
+
+// URL non-HTTPS ditolak sebelum memanggil Telegram
+$callsBefore = count($apiCalls);
+list($ok) = mikhpay_tg_connect('token-uji-valid', 'http://contoh.com/telegram_webhook.php');
+check('webhook http ditolak', $ok === false && count($apiCalls) === $callsBefore);
+
+// Sambungkan: getMe -> secret acak tersimpan -> setWebhook secret sama
+list($ok, $msg, $username) = mikhpay_tg_connect('token-uji-valid', mikhpay_tg_webhook_url());
+$savedSecret = $GLOBALS['mikhpay_tg_settings_override']['telegram_webhook_secret'] ?? '';
+$hookCall = null;
+foreach ($apiCalls as $call) {
+    if ($call[0] === 'setWebhook') $hookCall = $call;
+}
+check('sambungkan berhasil + username', $ok === true && $username === 'bot_uji');
+check('secret acak 64 hex tersimpan', (bool)preg_match('/^[0-9a-f]{64}$/', $savedSecret));
+check('setWebhook url+secret cocok', $hookCall !== null
+    && $hookCall[1]['url'] === 'https://contoh.com/telegram_webhook.php'
+    && $hookCall[1]['secret_token'] === $savedSecret
+    && $hookCall[2] === 'token-uji-valid');
+check('bot aktif dari database', mikhpay_tg_enabled() === true
+    && mikhpay_tg_token() === 'token-uji-valid'
+    && mikhpay_tg_webhook_secret() === $savedSecret);
+$status = mikhpay_tg_status();
+check('status tanpa nilai rahasia', $status['connected'] === true
+    && $status['username'] === 'bot_uji' && $status['token_source'] === 'database'
+    && strpos(json_encode($status), 'token-uji-valid') === false
+    && strpos(json_encode($status), $savedSecret) === false);
+
+// Database mengalahkan .env.php lama
+$_ENV['TELEGRAM_BOT_TOKEN'] = 'token-env-lama';
+$_ENV['TELEGRAM_WEBHOOK_SECRET'] = 'secret-env-lama';
+check('database prioritas atas env', mikhpay_tg_token() === 'token-uji-valid'
+    && mikhpay_tg_webhook_secret() === $savedSecret);
+
+// Tes koneksi
+list($ok, $msg) = mikhpay_tg_test();
+check('tes koneksi ok', $ok === true && strpos($msg, '@bot_uji') !== false);
+
+// Putuskan: deleteWebhook + mati walau env lama terisi, token tetap ada
+list($ok) = mikhpay_tg_disconnect();
+$deleted = false;
+foreach ($apiCalls as $call) {
+    if ($call[0] === 'deleteWebhook') $deleted = true;
+}
+check('putuskan: webhook dihapus + bot mati', $ok === true && $deleted
+    && mikhpay_tg_enabled() === false);
+check('putuskan: token tetap untuk notifikasi', mikhpay_tg_token() === 'token-uji-valid');
+
+// Sambungkan lagi tanpa tempel token (pakai tersimpan)
+list($ok) = mikhpay_tg_connect('', mikhpay_tg_webhook_url());
+check('sambungkan ulang token tersimpan', $ok === true && mikhpay_tg_enabled() === true);
+unset($_ENV['TELEGRAM_BOT_TOKEN'], $_ENV['TELEGRAM_WEBHOOK_SECRET']);
+
 foreach (glob($base . '/voucher/*') ?: [] as $f) unlink($f);
 foreach (glob($base . '/data/*') ?: [] as $f) unlink($f);
 @rmdir($base . '/voucher'); @rmdir($base . '/data'); @rmdir($base);

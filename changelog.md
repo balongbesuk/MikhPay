@@ -2,6 +2,13 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.78] - 2026-12-17
+
+### Ditambahkan (menu Aplikasi Telegram: setting bot dari aplikasi)
+- Menu admin baru **Pembayaran > Aplikasi Telegram** sejajar Aplikasi Android: tempel token bot dari @BotFather lalu tekan **Sambungkan** — server memvalidasi token (`getMe`), membuat webhook secret acak (`random_bytes(32)`), menyimpan token+secret+username di pengaturan aplikasi/database (pola `telegram_bot_token`/`qris_webhook_token`; `.env.php` tidak pernah ditulis dari web), dan memasang `setWebhook` sendiri ke `telegram_webhook.php` instalasi ini. Status terhubung + username bot, tombol **Tes Koneksi** (`getMe`+`getWebhookInfo`) dan **Putuskan** (`deleteWebhook` + flag nonaktif; token tetap tersimpan untuk notifikasi admin).
+- Webhook + pengiriman voucher kini membaca token/secret dari sumber yang sama: database (menu aplikasi) lebih dulu, `.env.php` sebagai fallback instalasi lama; flag Putuskan mengalahkan keduanya. Token hanya lewat POST + sesi admin + CSRF, tidak pernah ada di HTML awal/URL/log audit (audit hanya username/status); kolom Bot Token lama di Pengaturan > Telegram & Retensi kini tertutup (password, kosong = pertahankan tersimpan) — sebelumnya nilai token dirender ke HTML.
+- Generik untuk repo publik: alamat webhook diturunkan dari host instalasi (atau `MIKHPAY_PUBLIC_URL`), tanpa hardcode domain/username/token; webhook non-HTTPS ditolak dengan pesan jelas. Panduan `docs/telegram-bot.md` + README menjadikan cara aplikasi sebagai utama, cara `.env.php`+curl sebagai alternatif lama. Uji mock diperluas (sambung/token salah/HTTP ditolak/prioritas database/tes/putuskan/sambung ulang). Belum deploy live pada ronde ini.
+
 ### [MikhPay v3.2.77] - 2026-12-17
 
 ### Ditambahkan (bot Telegram pemesanan voucher, opsional & default mati)

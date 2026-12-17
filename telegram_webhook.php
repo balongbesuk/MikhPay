@@ -2,11 +2,13 @@
 /**
  * Webhook bot Telegram pemesanan voucher MikhPay.
  *
- * Default MATI: tanpa TELEGRAM_BOT_TOKEN + TELEGRAM_WEBHOOK_SECRET di
- * .env.php endpoint ini menjawab 503 dan tidak memproses apa pun.
+ * Default MATI: tanpa token + webhook secret (menu admin "Aplikasi
+ * Telegram", atau .env.php instalasi lama) endpoint ini menjawab 503
+ * dan tidak memproses apa pun. Tombol Putuskan di menu juga mematikan
+ * endpoint ini walau .env.php lama masih terisi.
  * Keamanan: header X-Telegram-Bot-Api-Secret-Token wajib cocok
- * (hash_equals) dengan TELEGRAM_WEBHOOK_SECRET — hanya Telegram yang
- * tahu nilainya karena dipasang lewat setWebhook secret_token.
+ * (hash_equals) dengan webhook secret — hanya Telegram yang tahu
+ * nilainya karena dipasang lewat setWebhook secret_token.
  * Panduan pemasangan: docs/telegram-bot.md
  */
 

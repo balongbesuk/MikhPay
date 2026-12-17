@@ -240,6 +240,7 @@ $_router = "Router";
 $_qris = "QRIS";
 $_gopay_token = "GoPay Token";
 $_android_app = "Android App";
+$_telegram_app = "Telegram App";
 $_last_contact = "Last contact";
 $_no_contact_yet = "No contact yet";
 $_just_now = "just now";

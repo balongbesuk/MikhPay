@@ -143,6 +143,9 @@ function mp_menu_leaf_active($item, $active_key, $is_billing, $billing_tab) {
   if (isset($item['key']) && $item['key'] === 'android-app') {
     return ($is_billing && $billing_tab === 'tab-android');
   }
+  if (isset($item['key']) && $item['key'] === 'telegram-app') {
+    return ($is_billing && $billing_tab === 'tab-telegram');
+  }
   if (isset($item['key']) && $item['key'] === 'gopay-token') {
     return ($is_billing && $billing_tab === 'tab-gopay');
   }
@@ -335,6 +338,7 @@ if (!isset($_SESSION["mikhmon"])) {
       array('key' => 'payment-group', 'label' => $_menu_payment, 'icon' => 'fa-credit-card', 'badge' => $mp_pending_count, 'children' => array(
         array('key' => 'tab-pending', 'tab' => 'tab-pending', 'label' => $_pending_queue, 'icon' => 'fa-clock-o', 'url' => './admin.php?id=pending-transactions&tab=tab-pending', 'cls' => 'bare', 'badge' => $mp_pending_count),
         array('key' => 'android-app', 'label' => $_android_app, 'icon' => 'fa-mobile', 'url' => './admin.php?id=pending-transactions&tab=tab-android', 'cls' => 'bare'),
+        array('key' => 'telegram-app', 'label' => $_telegram_app, 'icon' => 'fa-paper-plane', 'url' => './admin.php?id=pending-transactions&tab=tab-telegram', 'cls' => 'bare'),
         array('key' => 'gopay-token', 'label' => $_gopay_token, 'icon' => 'fa-key', 'url' => './admin.php?id=pending-transactions&tab=tab-gopay', 'cls' => 'bare', 'status_state' => $mp_gopay_token_state, 'status_label' => $mp_gopay_status_label),
         array('key' => 'tab-settings', 'tab' => 'tab-settings', 'label' => $_settings_backup, 'icon' => 'fa-sliders', 'url' => './admin.php?id=pending-transactions&tab=tab-settings', 'cls' => 'bare'),
       )),

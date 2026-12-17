@@ -3,9 +3,16 @@
  * Bot Telegram pemesanan voucher MikhPay (opsional, default MATI).
  *
  * Generik untuk semua instalasi: tidak ada domain/username bot/token yang
- * di-hardcode. Fitur hanya aktif bila pemilik instalasi mengisi di .env.php:
+ * di-hardcode. Cara utama mengaktifkan: menu admin "Aplikasi Telegram"
+ * (tempel token -> Sambungkan; server memvalidasi getMe, membuat webhook
+ * secret acak, menyimpan token+secret di pengaturan aplikasi/database,
+ * lalu memasang setWebhook sendiri). Instalasi lama yang sudah mengisi
+ * .env.php tetap bekerja sebagai fallback:
  *   TELEGRAM_BOT_TOKEN      token bot dari @BotFather
  *   TELEGRAM_WEBHOOK_SECRET string acak panjang (secret_token webhook)
+ * Prioritas: database (menu aplikasi) lebih dulu, lalu .env.php.
+ * Tombol Putuskan di menu menyimpan flag nonaktif yang mengalahkan
+ * keduanya, jadi bot benar-benar mati tanpa mengedit berkas.
  * Opsional:
  *   TELEGRAM_ROUTER_SESSION nama sesi router (default: sesi pertama)
  *   MIKHPAY_PUBLIC_URL      URL publik instalasi, mis. https://contoh.com
@@ -20,14 +27,74 @@
  */
 
 if (!function_exists('mikhpay_tg_token')) {
+    /**
+     * Baca/tulis pengaturan aplikasi (AppSettings/database, pola yang sama
+     * dengan qris_webhook_token & telegram_bot_token notifikasi). Nilai
+     * rahasia tidak pernah ditulis ke .env.php dari web dan tidak pernah
+     * dimasukkan ke HTML awal. Override global hanya untuk uji lokal.
+     */
+    function mikhpay_tg_setting($key) {
+        if (isset($GLOBALS['mikhpay_tg_settings_override'])
+            && is_array($GLOBALS['mikhpay_tg_settings_override'])) {
+            $v = $GLOBALS['mikhpay_tg_settings_override'][$key] ?? '';
+            return is_string($v) ? trim($v) : '';
+        }
+        if (!class_exists('App\\Models\\AppSettings')) {
+            return '';
+        }
+        try {
+            $v = (new \App\Models\AppSettings())->get($key, '');
+        } catch (Throwable $e) {
+            return '';
+        }
+        return is_string($v) ? trim($v) : '';
+    }
+    function mikhpay_tg_setting_set($key, $value) {
+        if (isset($GLOBALS['mikhpay_tg_settings_override'])
+            && is_array($GLOBALS['mikhpay_tg_settings_override'])) {
+            $GLOBALS['mikhpay_tg_settings_override'][$key] = $value;
+            return true;
+        }
+        if (!class_exists('App\\Models\\AppSettings')) {
+            return false;
+        }
+        try {
+            return (bool)(new \App\Models\AppSettings())->set($key, $value);
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
+
+    /** Token bot: database (menu Aplikasi Telegram) > .env.php (lama). */
     function mikhpay_tg_token() {
-        return trim((string)mikhmonEnv('TELEGRAM_BOT_TOKEN', ''));
+        $db = mikhpay_tg_setting('telegram_bot_token');
+        return $db !== '' ? $db : trim((string)mikhmonEnv('TELEGRAM_BOT_TOKEN', ''));
     }
     function mikhpay_tg_webhook_secret() {
-        return trim((string)mikhmonEnv('TELEGRAM_WEBHOOK_SECRET', ''));
+        $db = mikhpay_tg_setting('telegram_webhook_secret');
+        return $db !== '' ? $db : trim((string)mikhmonEnv('TELEGRAM_WEBHOOK_SECRET', ''));
+    }
+    function mikhpay_tg_disabled() {
+        return mikhpay_tg_setting('telegram_bot_disabled') === '1';
     }
     function mikhpay_tg_enabled() {
-        return mikhpay_tg_token() !== '' && mikhpay_tg_webhook_secret() !== '';
+        return !mikhpay_tg_disabled()
+            && mikhpay_tg_token() !== '' && mikhpay_tg_webhook_secret() !== '';
+    }
+
+    /** Metadata status untuk menu admin — tanpa nilai rahasia apa pun. */
+    function mikhpay_tg_status() {
+        $dbToken = mikhpay_tg_setting('telegram_bot_token') !== '';
+        $dbSecret = mikhpay_tg_setting('telegram_webhook_secret') !== '';
+        return [
+            'connected' => mikhpay_tg_enabled(),
+            'disabled' => mikhpay_tg_disabled(),
+            'username' => mikhpay_tg_setting('telegram_bot_username'),
+            'token_source' => $dbToken ? 'database'
+                : (trim((string)mikhmonEnv('TELEGRAM_BOT_TOKEN', '')) !== '' ? 'env' : 'none'),
+            'secret_source' => $dbSecret ? 'database'
+                : (trim((string)mikhmonEnv('TELEGRAM_WEBHOOK_SECRET', '')) !== '' ? 'env' : 'none'),
+        ];
     }
 
     /** Direktori runtime; bisa dialihkan saat pengujian lokal. */
@@ -38,17 +105,19 @@ if (!function_exists('mikhpay_tg_token')) {
     }
 
     /**
-     * Panggil Bot API. Transport bisa diganti saat pengujian lokal lewat
-     * $GLOBALS['mikhpay_tg_transport'] = callable($method, $params): bool
-     * sehingga uji tidak butuh token asli / jaringan.
+     * Panggil Bot API dengan token tertentu, kembalikan respons terdecode
+     * (array) atau null bila jaringan gagal. Transport bisa diganti saat
+     * pengujian lokal lewat $GLOBALS['mikhpay_tg_transport'] =
+     * callable($method, $params, $token): bool|array sehingga uji tidak
+     * butuh token asli / jaringan.
      */
-    function mikhpay_tg_api($method, $params) {
+    function mikhpay_tg_api_raw($token, $method, $params) {
         if (isset($GLOBALS['mikhpay_tg_transport']) && is_callable($GLOBALS['mikhpay_tg_transport'])) {
-            return (bool)call_user_func($GLOBALS['mikhpay_tg_transport'], $method, $params);
+            $res = call_user_func($GLOBALS['mikhpay_tg_transport'], $method, $params, $token);
+            return is_array($res) ? $res : ['ok' => (bool)$res];
         }
-        $token = mikhpay_tg_token();
         if ($token === '') {
-            return false;
+            return null;
         }
         $context = stream_context_create([
             'http' => [
@@ -63,10 +132,143 @@ if (!function_exists('mikhpay_tg_token')) {
         $result = @file_get_contents('https://api.telegram.org/bot' . $token . '/' . $method, false, $context);
         if ($result === false) {
             writeAppLog('TELEGRAM_BOT_ERROR', 'Gagal memanggil Bot API: ' . $method);
-            return false;
+            return null;
         }
         $decoded = json_decode($result, true);
-        return is_array($decoded) && !empty($decoded['ok']);
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    function mikhpay_tg_api($method, $params) {
+        $res = mikhpay_tg_api_raw(mikhpay_tg_token(), $method, $params);
+        return is_array($res) && !empty($res['ok']);
+    }
+
+    /**
+     * URL webhook instalasi ini: MIKHPAY_PUBLIC_URL bila diisi, selain
+     * itu host+direktori request admin saat ini (tanpa hardcode domain).
+     * Skema mengikuti request (header forwarded hanya dari egress
+     * lokal/privat, pola menu Aplikasi Android); Telegram mewajibkan
+     * HTTPS, jadi pemanggil menolak URL non-HTTPS.
+     */
+    function mikhpay_tg_webhook_url() {
+        $base = trim((string)mikhmonEnv('MIKHPAY_PUBLIC_URL', ''));
+        if ($base !== '') {
+            return rtrim($base, '/') . '/telegram_webhook.php';
+        }
+        $host = isset($_SERVER['HTTP_HOST']) ? trim((string)$_SERVER['HTTP_HOST'])
+            : (isset($_SERVER['SERVER_NAME']) ? trim((string)$_SERVER['SERVER_NAME']) : '');
+        if (!preg_match('/^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\])(?::[0-9]{1,5})?$/', $host)) {
+            return '';
+        }
+        $scheme = 'http';
+        if ((!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
+            || (isset($_SERVER['SERVER_PORT']) && (string)$_SERVER['SERVER_PORT'] === '443')) {
+            $scheme = 'https';
+        } elseif (!empty($_SERVER['HTTP_X_FORWARDED_PROTO'])) {
+            $remoteAddr = isset($_SERVER['REMOTE_ADDR']) ? (string)$_SERVER['REMOTE_ADDR'] : '';
+            $remotePrivate = $remoteAddr === ''
+                || filter_var($remoteAddr, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+            $forwardedProto = strtolower(trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_PROTO'])[0]));
+            if ($remotePrivate && in_array($forwardedProto, ['http', 'https'], true)) {
+                $scheme = $forwardedProto;
+            }
+        }
+        $scriptDir = str_replace('\\', '/', dirname(isset($_SERVER['SCRIPT_NAME']) ? (string)$_SERVER['SCRIPT_NAME'] : '/admin.php'));
+        if ($scriptDir === '.' || $scriptDir === '') {
+            $scriptDir = '/';
+        }
+        return $scheme . '://' . $host . rtrim($scriptDir, '/') . '/telegram_webhook.php';
+    }
+
+    /**
+     * Sambungkan bot dari menu admin: validasi token (getMe), buat
+     * webhook secret acak, simpan token+secret+username di database,
+     * pasang setWebhook. Token kosong = pakai token tersimpan (pasang
+     * ulang). Mengembalikan [sukses, pesan, username]; pesan & log tidak
+     * pernah memuat token/secret.
+     */
+    function mikhpay_tg_connect($token, $webhookUrl) {
+        $token = trim((string)$token);
+        if ($token === '') {
+            $token = mikhpay_tg_token();
+        }
+        if ($token === '') {
+            return [false, 'Tempel token bot dari @BotFather dulu.', ''];
+        }
+        if (strpos($webhookUrl, 'https://') !== 0) {
+            return [false, 'Webhook Telegram wajib HTTPS. Buka panel admin lewat alamat HTTPS instalasi ini (atau isi MIKHPAY_PUBLIC_URL), lalu coba lagi.', ''];
+        }
+        $me = mikhpay_tg_api_raw($token, 'getMe', []);
+        if (!is_array($me) || empty($me['ok']) || empty($me['result']['username'])) {
+            writeAppLog('TELEGRAM_BOT_CONNECT_FAILED', 'Validasi token bot (getMe) gagal dari menu Aplikasi Telegram.');
+            return [false, 'Token tidak diterima Telegram. Periksa token dari @BotFather lalu coba lagi.', ''];
+        }
+        $username = (string)$me['result']['username'];
+        $secret = bin2hex(random_bytes(32));
+        // Simpan dulu sebelum setWebhook: webhook yang terpasang harus
+        // selalu cocok dengan secret yang endpoint kenal.
+        if (!mikhpay_tg_setting_set('telegram_bot_token', $token)
+            || !mikhpay_tg_setting_set('telegram_webhook_secret', $secret)
+            || !mikhpay_tg_setting_set('telegram_bot_username', $username)
+            || !mikhpay_tg_setting_set('telegram_bot_disabled', '')) {
+            writeAppLog('TELEGRAM_BOT_CONNECT_FAILED', 'Gagal menyimpan pengaturan bot dari menu Aplikasi Telegram.');
+            return [false, 'Gagal menyimpan pengaturan. Periksa izin tulis folder data/.', ''];
+        }
+        $hook = mikhpay_tg_api_raw($token, 'setWebhook', [
+            'url' => $webhookUrl,
+            'secret_token' => $secret,
+            'allowed_updates' => ['message', 'callback_query'],
+        ]);
+        if (!is_array($hook) || empty($hook['ok'])) {
+            writeAppLog('TELEGRAM_BOT_CONNECT_FAILED', 'setWebhook gagal untuk bot @' . $username . ' dari menu Aplikasi Telegram.');
+            return [false, 'Token valid (@' . $username . ') dan tersimpan, tapi memasang webhook gagal. Pastikan server bisa diakses publik lewat HTTPS, lalu tekan Sambungkan lagi.', $username];
+        }
+        writeAppLog('TELEGRAM_BOT_CONNECTED', 'Bot Telegram @' . $username . ' terhubung dari menu Aplikasi Telegram.');
+        return [true, 'Bot @' . $username . ' terhubung. Chat bot itu lalu ketik /start untuk uji.', $username];
+    }
+
+    /** Tes koneksi: getMe + getWebhookInfo, tanpa mengirim pesan. */
+    function mikhpay_tg_test() {
+        $token = mikhpay_tg_token();
+        if ($token === '') {
+            return [false, 'Belum ada token bot. Tempel token lalu tekan Sambungkan.', ''];
+        }
+        $me = mikhpay_tg_api_raw($token, 'getMe', []);
+        if (!is_array($me) || empty($me['ok']) || empty($me['result']['username'])) {
+            return [false, 'Token bot tidak diterima Telegram (mungkin sudah di-revoke di @BotFather).', ''];
+        }
+        $username = (string)$me['result']['username'];
+        if (mikhpay_tg_disabled()) {
+            return [false, 'Bot @' . $username . ' valid, tapi pemesanan sedang diputuskan dari menu ini. Tekan Sambungkan untuk mengaktifkan lagi.', $username];
+        }
+        $info = mikhpay_tg_api_raw($token, 'getWebhookInfo', []);
+        $url = is_array($info) && !empty($info['ok']) ? (string)($info['result']['url'] ?? '') : '';
+        if ($url === '') {
+            return [false, 'Bot @' . $username . ' valid, tapi webhook belum terpasang. Tekan Sambungkan.', $username];
+        }
+        if ($url !== mikhpay_tg_webhook_url()) {
+            return [false, 'Webhook bot @' . $username . ' menunjuk ke alamat lain. Tekan Sambungkan untuk memasangnya ke instalasi ini.', $username];
+        }
+        $pending = (int)($info['result']['pending_update_count'] ?? 0);
+        return [true, 'Bot @' . $username . ' terhubung, webhook aktif di instalasi ini'
+            . ($pending > 0 ? ' (' . $pending . ' update antre).' : '.'), $username];
+    }
+
+    /**
+     * Putuskan pemesanan via bot: hapus webhook + flag nonaktif (mengalahkan
+     * token/secret .env.php lama). Token TIDAK dihapus — token yang sama
+     * dipakai notifikasi admin; Sambungkan mengaktifkan lagi tanpa tempel
+     * ulang.
+     */
+    function mikhpay_tg_disconnect() {
+        $token = mikhpay_tg_token();
+        if ($token !== '') {
+            mikhpay_tg_api_raw($token, 'deleteWebhook', ['drop_pending_updates' => false]);
+        }
+        mikhpay_tg_setting_set('telegram_webhook_secret', '');
+        mikhpay_tg_setting_set('telegram_bot_disabled', '1');
+        writeAppLog('TELEGRAM_BOT_DISCONNECTED', 'Bot Telegram pemesanan diputuskan dari menu Aplikasi Telegram.');
+        return [true, 'Bot diputuskan. Pelanggan tidak bisa pesan lewat Telegram sampai Anda menekan Sambungkan lagi. Notifikasi admin tidak berubah.'];
     }
 
     function mikhpay_tg_send($chatId, $text, $keyboard = null) {
@@ -441,7 +643,7 @@ if (!function_exists('mikhpay_tg_token')) {
 
     /** Kabari pembeli pembayaran diterima tapi voucher belum terbit. */
     function mikhpay_tg_notify_paid_pending($trans) {
-        if (empty($trans['telegram_chat_id'])) {
+        if (empty($trans['telegram_chat_id']) || !mikhpay_tg_enabled()) {
             return;
         }
         mikhpay_tg_send($trans['telegram_chat_id'],

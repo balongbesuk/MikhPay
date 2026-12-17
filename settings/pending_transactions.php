@@ -355,6 +355,21 @@ $androidWebhookSourceLabel = isset($androidWebhookSourceLabels[$androidWebhookSo
 $androidAdminConfigured = isset($GLOBALS['mikhmon_api_key'])
     && is_string($GLOBALS['mikhmon_api_key']) && $GLOBALS['mikhmon_api_key'] !== '';
 
+// Menu Aplikasi Telegram: metadata status SAJA — token/secret tidak
+// dimasukkan ke HTML awal; Sambungkan/Tes/Putuskan lewat POST + CSRF
+// ke handler di admin.php.
+include_once(__DIR__ . '/../include/telegram_bot.php');
+$tgStatus = mikhpay_tg_status();
+$tgWebhookUrl = mikhpay_tg_webhook_url();
+$tgStatusLabel = $tgStatus['connected']
+    ? 'Terhubung' . ($tgStatus['username'] !== '' ? ' — @' . $tgStatus['username'] : '')
+    : ($tgStatus['disabled'] ? 'Diputuskan (pemesanan via bot mati)' : 'Belum terhubung');
+$tgSourceLabel = $tgStatus['token_source'] === 'database'
+    ? 'Token tersimpan di pengaturan aplikasi. Kosongkan kolom token untuk memakai token tersimpan.'
+    : ($tgStatus['token_source'] === 'env'
+        ? 'Token dari .env.php (instalasi lama). Tekan Sambungkan untuk memindahkannya ke pengaturan aplikasi, atau tempel token baru.'
+        : 'Belum ada token. Buat bot di @BotFather, salin tokennya, tempel di sini.');
+
 // Load and group transactions + Calculate Sales Analytics (Omzet 30 hari & Paket Terlaris)
 $dir = __DIR__ . '/../voucher/';
 $files = array_merge(
@@ -664,6 +679,9 @@ uasort($profileSales, function($a, $b) {
                 </button>
                 <button class="tab-header-btn" onclick="openTab('tab-android', this)">
                     <i class="fa fa-android"></i> <?= $_android_app ?>
+                </button>
+                <button class="tab-header-btn" onclick="openTab('tab-telegram', this)">
+                    <i class="fa fa-paper-plane"></i> <?= $_telegram_app ?>
                 </button>
                 <button class="tab-header-btn" onclick="openTab('tab-settings', this)">
                     <i class="fa fa-sliders"></i> <?= $_settings ?>
@@ -1272,6 +1290,58 @@ uasort($profileSales, function($a, $b) {
                 </div>
             </div>
 
+            <!-- Panel Aplikasi Telegram -->
+            <div id="tab-telegram" class="tab-panel">
+                <div class="mp-card">
+                    <div class="mp-card-header">
+                        <h3><i class="fa fa-paper-plane"></i> Aplikasi Telegram (Bot Pemesanan Voucher)</h3>
+                    </div>
+                    <div class="mp-card-body">
+                        <div class="gopay-guide-box">
+                            Pelanggan pesan voucher lewat bot Telegram Anda: pilih paket, bayar QRIS, kode voucher dikirim ke chat. Cukup tempel token bot lalu tekan <b>Sambungkan</b> — server memvalidasi token, membuat secret, dan memasang webhook sendiri. Token tidak ditampilkan kembali di halaman ini; jangan bagikan ke siapa pun.
+                        </div>
+
+                        <div class="mp-android-grid">
+                            <div class="mp-android-field">
+                                <label>Status Bot</label>
+                                <div class="mp-android-control">
+                                    <input class="mp-android-input" type="text" id="mpTgStatus" value="<?= htmlspecialchars($tgStatusLabel, ENT_QUOTES, 'UTF-8') ?>" readonly />
+                                    <button type="button" class="mp-android-btn" onclick="mpTgAction('telegram_bot_test', this)"><i class="fa fa-check-circle"></i> Tes Koneksi</button>
+                                    <button type="button" class="mp-android-btn" id="mpTgDisconnectBtn" onclick="mpTgDisconnect(this)" <?= $tgStatus['connected'] ? '' : 'disabled' ?>><i class="fa fa-unlink"></i> Putuskan</button>
+                                </div>
+                                <div class="mp-android-hint" id="mpTgSource"><?= htmlspecialchars($tgSourceLabel, ENT_QUOTES, 'UTF-8') ?></div>
+                            </div>
+
+                            <div class="mp-android-field">
+                                <label for="mpTgToken">Token Bot (dari @BotFather)</label>
+                                <div class="mp-android-control">
+                                    <input class="mp-android-input" type="password" id="mpTgToken" value="" placeholder="123456789:ABCdef..." autocomplete="off" />
+                                    <button type="button" class="mp-android-btn mp-android-btn-primary" onclick="mpTgAction('telegram_bot_connect', this)"><i class="fa fa-plug"></i> Sambungkan</button>
+                                </div>
+                                <div class="mp-android-hint">Kosongkan bila token sudah tersimpan dan Anda hanya ingin memasang ulang webhook. Token yang sama juga dipakai notifikasi admin (Chat ID di Pengaturan &gt; Telegram &amp; Retensi).</div>
+                            </div>
+
+                            <div class="mp-android-field">
+                                <label for="mpTgWebhookUrl">Alamat Webhook (dipasang otomatis)</label>
+                                <div class="mp-android-control">
+                                    <input class="mp-android-input" type="text" id="mpTgWebhookUrl" value="<?= htmlspecialchars($tgWebhookUrl, ENT_QUOTES, 'UTF-8') ?>" readonly />
+                                </div>
+                                <div class="mp-android-hint">Anda tidak perlu memasang alamat ini manual. Telegram mewajibkan HTTPS; bila alamat di atas bukan HTTPS, buka panel lewat alamat HTTPS instalasi ini.</div>
+                            </div>
+                        </div>
+
+                        <div class="mp-android-steps">
+                            <strong>Cara menghubungkan:</strong>
+                            <ol>
+                                <li>Di Telegram buka <b>@BotFather</b>, kirim <b>/newbot</b>, ikuti petunjuknya, lalu salin token bot.</li>
+                                <li>Tempel token di kolom di atas dan tekan <b>Sambungkan</b>.</li>
+                                <li>Buka bot Anda di Telegram, ketik <b>/start</b>, dan uji beli paket termurah sampai kode voucher masuk chat.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Panel Settings & Backup -->
             <div id="tab-settings" class="tab-panel">
 
@@ -1299,7 +1369,7 @@ uasort($profileSales, function($a, $b) {
                             <form method="post" action="" autocomplete="off">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="action" value="save_settings" />
-                                <input type="hidden" name="telegram_bot_token" value="<?= htmlspecialchars($telegram_bot_token) ?>" />
+                                <input type="hidden" name="telegram_bot_token" value="" />
                                 <input type="hidden" name="telegram_chat_id" value="<?= htmlspecialchars($telegram_chat_id) ?>" />
                                 <input type="hidden" name="log_retention_days" value="<?= $log_retention_days ?>" />
 
@@ -1380,7 +1450,7 @@ uasort($profileSales, function($a, $b) {
                                 <div class="settings-form-grid">
                                     <div class="form-group">
                                         <label for="telegram_bot_token">Bot Token</label>
-                                        <input class="form-control" type="text" id="telegram_bot_token" name="telegram_bot_token" value="<?= htmlspecialchars($telegram_bot_token) ?>" placeholder="123456789:ABCdef..."/>
+                                        <input class="form-control" type="password" id="telegram_bot_token" name="telegram_bot_token" value="" autocomplete="off" placeholder="<?= !empty($telegram_bot_token) ? '•••••••• (tersimpan, kosongkan bila tidak diganti)' : '123456789:ABCdef...' ?>"/>
                                     </div>
                                     
                                     <div class="form-group">
@@ -1417,7 +1487,7 @@ uasort($profileSales, function($a, $b) {
                             <form method="post" action="" style="margin: 0;">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="action" value="save_settings" />
-                                <input type="hidden" name="telegram_bot_token" value="<?= htmlspecialchars($telegram_bot_token) ?>" />
+                                <input type="hidden" name="telegram_bot_token" value="" />
                                 <input type="hidden" name="telegram_chat_id" value="<?= htmlspecialchars($telegram_chat_id) ?>" />
                                 <input type="hidden" name="portal_title" value="<?= htmlspecialchars($portal_title) ?>" />
                                 <input type="hidden" name="portal_logo_url" value="<?= htmlspecialchars($portal_logo_url) ?>" />
@@ -1878,6 +1948,44 @@ function mpAndroidGenerateWebhookToken(btn) {
                 showToastNotification('Aplikasi Android', err.message);
             }).finally(function() { btn.disabled = false; });
         }
+    );
+}
+
+// Menu Aplikasi Telegram: token hanya dikirim lewat POST + CSRF ke
+// admin.php dan langsung dikosongkan dari kolom sesudahnya.
+function mpTgAction(action, btn) {
+    var tokenEl = document.getElementById('mpTgToken');
+    var extra = {};
+    if (action === 'telegram_bot_connect') {
+        extra.telegram_token = tokenEl ? tokenEl.value.trim() : '';
+    }
+    btn.disabled = true;
+    mpAndroidPost(action, extra).then(function(data) {
+        if (tokenEl) tokenEl.value = '';
+        var statusEl = document.getElementById('mpTgStatus');
+        if (statusEl) {
+            statusEl.value = data.connected
+                ? 'Terhubung' + (data.username ? ' — @' + data.username : '')
+                : (data.disabled ? 'Diputuskan (pemesanan via bot mati)' : 'Belum terhubung');
+        }
+        var disconnectBtn = document.getElementById('mpTgDisconnectBtn');
+        if (disconnectBtn) disconnectBtn.disabled = !data.connected;
+        var sourceEl = document.getElementById('mpTgSource');
+        if (sourceEl && data.token_source === 'database') {
+            sourceEl.textContent = 'Token tersimpan di pengaturan aplikasi. Kosongkan kolom token untuk memakai token tersimpan.';
+        }
+        showToastNotification('Aplikasi Telegram', data.message || 'Berhasil.');
+    }).catch(function(err) {
+        showToastNotification('Aplikasi Telegram', err.message);
+    }).finally(function() { btn.disabled = false; });
+}
+
+function mpTgDisconnect(btn) {
+    mpConfirm(
+        'Putuskan Bot Telegram',
+        'Pelanggan tidak bisa pesan voucher lewat Telegram sampai Anda menekan Sambungkan lagi. Token tetap tersimpan dan notifikasi admin tidak berubah.',
+        'Ya, Putuskan',
+        function() { mpTgAction('telegram_bot_disconnect', btn); }
     );
 }
 

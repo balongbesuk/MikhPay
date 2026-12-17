@@ -152,10 +152,11 @@ Di Linux, batasi `.env.php` agar hanya bisa dibaca user PHP, misalnya `chmod 600
 ### Langkah 7 (Opsional): Bot Telegram Pemesanan Voucher
 Pelanggan bisa pesan voucher lewat bot Telegram milik Anda sendiri:
 `/start` → pilih paket → bayar QRIS nominal unik → kode voucher dikirim
-ke chat. Default **mati**; aktif hanya setelah Anda membuat bot di
-@BotFather dan mengisi `TELEGRAM_BOT_TOKEN` + `TELEGRAM_WEBHOOK_SECRET`
-di `.env.php` lalu memasang webhook. Panduan lengkap untuk semua
-instalasi: [docs/telegram-bot.md](docs/telegram-bot.md).
+ke chat. Default **mati**; aktif setelah Anda membuat bot di @BotFather lalu
+menempel tokennya di menu **Pembayaran > Aplikasi Telegram** dan
+menekan **Sambungkan** — server memasang webhook sendiri, tanpa edit
+berkas. Panduan lengkap untuk semua instalasi:
+[docs/telegram-bot.md](docs/telegram-bot.md).
 
 ---
 
