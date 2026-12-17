@@ -371,6 +371,10 @@ if (!function_exists('mikhpay_tg_token')) {
             writeAppLog('TELEGRAM_BOT_CONNECT_FAILED', 'setWebhook gagal untuk bot @' . $username . ' dari menu Aplikasi Telegram.');
             return [false, 'Token valid (@' . $username . ') dan tersimpan, tapi memasang webhook gagal. Pastikan server bisa diakses publik lewat HTTPS, lalu tekan Sambungkan lagi.', $username];
         }
+        // Shortcut chat: daftar perintah (muncul saat mengetik "/") +
+        // tombol menu di samping kolom ketik. Kegagalan di sini tidak
+        // membatalkan sambungan — bot tetap bekerja tanpa shortcut.
+        mikhpay_tg_install_shortcuts($token);
         writeAppLog('TELEGRAM_BOT_CONNECTED', 'Bot Telegram @' . $username . ' terhubung dari menu Aplikasi Telegram.');
         return [true, 'Bot @' . $username . ' terhubung. Chat bot itu lalu ketik /start untuk uji.', $username];
     }
@@ -408,10 +412,32 @@ if (!function_exists('mikhpay_tg_token')) {
      * dipakai notifikasi admin; Sambungkan mengaktifkan lagi tanpa tempel
      * ulang.
      */
+    /** Pasang shortcut perintah + tombol menu bot (setMyCommands). */
+    function mikhpay_tg_install_shortcuts($token) {
+        $commands = mikhpay_tg_api_raw($token, 'setMyCommands', [
+            'commands' => [
+                ['command' => 'start', 'description' => 'Pilih paket voucher'],
+                ['command' => 'paket', 'description' => 'Lihat daftar paket'],
+                ['command' => 'status', 'description' => 'Cek pesanan / kirim ulang kode'],
+                ['command' => 'batal', 'description' => 'Batalkan pesanan pending'],
+                ['command' => 'bantuan', 'description' => 'Cara membeli voucher'],
+            ],
+        ]);
+        $menu = mikhpay_tg_api_raw($token, 'setChatMenuButton', [
+            'menu_button' => ['type' => 'commands'],
+        ]);
+        if (empty($commands['ok']) || empty($menu['ok'])) {
+            writeAppLog('TELEGRAM_BOT_ERROR', 'Gagal memasang shortcut perintah bot (bot tetap terhubung).');
+            return false;
+        }
+        return true;
+    }
+
     function mikhpay_tg_disconnect() {
         $token = mikhpay_tg_token();
         if ($token !== '') {
             mikhpay_tg_api_raw($token, 'deleteWebhook', ['drop_pending_updates' => false]);
+            mikhpay_tg_api_raw($token, 'deleteMyCommands', []);
         }
         mikhpay_tg_setting_set('telegram_webhook_secret', '');
         mikhpay_tg_setting_set('telegram_bot_disabled', '1');
@@ -419,7 +445,24 @@ if (!function_exists('mikhpay_tg_token')) {
         return [true, 'Bot diputuskan. Pelanggan tidak bisa pesan lewat Telegram sampai Anda menekan Sambungkan lagi. Notifikasi admin tidak berubah.'];
     }
 
-    function mikhpay_tg_send($chatId, $text, $keyboard = null) {
+    /**
+     * Keyboard shortcut persisten di bawah kolom ketik. Menempel pada
+     * pesan teks (bukan pesan bertombol inline — Telegram hanya
+     * mengizinkan satu reply_markup per pesan) dan tetap tampil sampai
+     * diganti; labelnya dikenali mikhpay_tg_handle_update.
+     */
+    function mikhpay_tg_shortcut_keyboard() {
+        return [
+            'keyboard' => [
+                [['text' => '📦 Paket'], ['text' => '🧾 Status']],
+                [['text' => '❌ Batal'], ['text' => '❓ Bantuan']],
+            ],
+            'resize_keyboard' => true,
+            'is_persistent' => true,
+        ];
+    }
+
+    function mikhpay_tg_send($chatId, $text, $keyboard = null, $withShortcuts = false) {
         $params = [
             'chat_id' => $chatId,
             'text' => $text,
@@ -428,6 +471,8 @@ if (!function_exists('mikhpay_tg_token')) {
         ];
         if ($keyboard !== null) {
             $params['reply_markup'] = ['inline_keyboard' => $keyboard];
+        } elseif ($withShortcuts) {
+            $params['reply_markup'] = mikhpay_tg_shortcut_keyboard();
         }
         return mikhpay_tg_api('sendMessage', $params);
     }
@@ -812,7 +857,7 @@ if (!function_exists('mikhpay_tg_token')) {
             . 'Password: <code>' . htmlspecialchars((string)($trans['password'] ?? $trans['username'])) . "</code>\n\n"
             . 'Sambungkan ke wifi hotspot lalu masukkan kode di atas sebagai username & password. '
             . 'Simpan chat ini — kodemu tetap ada di sini.';
-        if (!mikhpay_tg_send($trans['telegram_chat_id'], $text)) {
+        if (!mikhpay_tg_send($trans['telegram_chat_id'], $text, null, true)) {
             writeAppLog('TELEGRAM_BOT_ERROR', 'Gagal mengirim voucher ke chat pembeli, order '
                 . ($trans['order_id'] ?? '?'));
             return false;
@@ -831,12 +876,47 @@ if (!function_exists('mikhpay_tg_token')) {
             . 'Kode akan dikirim ke chat ini; ketik /status untuk mengecek.');
     }
 
+    /**
+     * Notifikasi pesanan sebelumnya masih aktif/belum dibayar: pelanggan
+     * yang menekan paket lain (atau /start) tidak dibuatkan pesanan baru,
+     * melainkan diingatkan pesanan aktifnya + tombol bayar/status/batal.
+     */
+    function mikhpay_tg_send_active_order($chatId, $trans, $attemptedProfile = null) {
+        $remaining = (int)($trans['created_at'] ?? 0) + 900 - time();
+        $text = "⚠️ <b>Pesanan sebelumnya masih aktif</b>\n\n";
+        if ($attemptedProfile !== null && $attemptedProfile !== ''
+            && $attemptedProfile !== (string)($trans['profile'] ?? '')) {
+            $text .= 'Kamu menekan paket <b>' . htmlspecialchars((string)$attemptedProfile)
+                . '</b>, tapi pesanan di bawah ini belum dibayar:' . "\n\n";
+        }
+        $text .= 'Paket: <b>' . htmlspecialchars((string)($trans['profile'] ?? '')) . "</b>\n"
+            . 'Bayar tepat: <b>' . mikhpay_tg_rupiah($trans['price'] ?? 0) . "</b>\n"
+            . 'Order ID: <code>' . htmlspecialchars((string)($trans['order_id'] ?? '')) . "</code>\n";
+        $text .= $remaining > 0
+            ? 'Sisa waktu bayar: ±' . max(1, (int)ceil($remaining / 60)) . " menit.\n\n"
+            : "Masa bayar 15 menit pesanan ini sudah lewat.\n\n";
+        $text .= 'Silakan <b>bayar pesanan ini</b> atau <b>batalkan dulu</b> '
+            . 'sebelum pesan paket yang lain.';
+        $keyboard = [
+            [['text' => '📷 Bayar / Tampilkan QRIS', 'callback_data' => 'tg:pay']],
+            [
+                ['text' => '🧾 Cek Status', 'callback_data' => 'tg:status'],
+                ['text' => '❌ Batalkan Pesanan', 'callback_data' => 'tg:cancel'],
+            ],
+        ];
+        return mikhpay_tg_send($chatId, $text, $keyboard);
+    }
+
     function mikhpay_tg_send_packages($chatId) {
+        $pending = mikhpay_tg_pending_order($chatId);
+        if ($pending) {
+            return mikhpay_tg_send_active_order($chatId, $pending);
+        }
         $profiles = mikhpay_tg_profiles();
         if (empty($profiles)) {
             return mikhpay_tg_send($chatId,
                 'Maaf, paket belum bisa ditampilkan (router offline atau belum ada paket berbayar). '
-                . 'Coba lagi nanti atau hubungi admin.');
+                . 'Coba lagi nanti atau hubungi admin.', null, true);
         }
         $keyboard = [];
         foreach ($profiles as $prof) {
@@ -858,7 +938,7 @@ if (!function_exists('mikhpay_tg_token')) {
     function mikhpay_tg_handle_status($chatId) {
         $trans = mikhpay_tg_latest_order($chatId);
         if (!$trans) {
-            return mikhpay_tg_send($chatId, 'Belum ada pesanan. Ketik /start untuk memilih paket.');
+            return mikhpay_tg_send($chatId, 'Belum ada pesanan. Ketik /start untuk memilih paket.', null, true);
         }
         $status = (string)($trans['status'] ?? 'pending');
         if ($status === 'settlement' && !empty($trans['username'])) {
@@ -870,16 +950,16 @@ if (!function_exists('mikhpay_tg_token')) {
         }
         if (in_array($status, ['processing', 'paid_pending_generate'], true)) {
             return mikhpay_tg_send($chatId,
-                '💰 Pembayaran sudah diterima, voucher sedang dibuat. Tunggu sebentar lalu ketik /status lagi.');
+                '💰 Pembayaran sudah diterima, voucher sedang dibuat. Tunggu sebentar lalu ketik /status lagi.', null, true);
         }
         return mikhpay_tg_send($chatId,
-            'Pesanan terakhir berstatus <b>' . htmlspecialchars($status) . '</b>. Ketik /start untuk pesanan baru.');
+            'Pesanan terakhir berstatus <b>' . htmlspecialchars($status) . '</b>. Ketik /start untuk pesanan baru.', null, true);
     }
 
     function mikhpay_tg_handle_cancel($chatId) {
         $trans = mikhpay_tg_pending_order($chatId);
         if (!$trans) {
-            return mikhpay_tg_send($chatId, 'Tidak ada pesanan pending yang bisa dibatalkan.');
+            return mikhpay_tg_send($chatId, 'Tidak ada pesanan pending yang bisa dibatalkan.', null, true);
         }
         $trans['status'] = 'cancelled';
         $trans['cancelled_at'] = time();
@@ -892,7 +972,7 @@ if (!function_exists('mikhpay_tg_token')) {
         }
         return mikhpay_tg_send($chatId,
             'Pesanan <code>' . htmlspecialchars((string)$trans['order_id']) . '</code> dibatalkan. '
-            . 'Ketik /start untuk pesanan baru.');
+            . 'Ketik /start untuk pesanan baru.', null, true);
     }
 
     /**
@@ -911,6 +991,24 @@ if (!function_exists('mikhpay_tg_token')) {
                 return;
             }
             $data = (string)($cb['data'] ?? '');
+            // Tombol pada notifikasi pesanan aktif.
+            if ($data === 'tg:pay') {
+                $pending = mikhpay_tg_pending_order($chatId);
+                if ($pending) {
+                    mikhpay_tg_send_payment($chatId, $pending);
+                } else {
+                    mikhpay_tg_send($chatId, 'Tidak ada pesanan aktif. Ketik /start untuk memilih paket.', null, true);
+                }
+                return;
+            }
+            if ($data === 'tg:status') {
+                mikhpay_tg_handle_status($chatId);
+                return;
+            }
+            if ($data === 'tg:cancel') {
+                mikhpay_tg_handle_cancel($chatId);
+                return;
+            }
             if (strpos($data, 'buy:') !== 0) {
                 return;
             }
@@ -923,12 +1021,24 @@ if (!function_exists('mikhpay_tg_token')) {
                 }
             }
             if ($profileName === null) {
-                mikhpay_tg_send($chatId, 'Paket itu sudah tidak tersedia. Ketik /start untuk daftar terbaru.');
+                mikhpay_tg_send($chatId, 'Paket itu sudah tidak tersedia. Ketik /start untuk daftar terbaru.', null, true);
+                return;
+            }
+            // Pesanan sebelumnya belum dibayar: ingatkan dulu, jangan
+            // buat pesanan baru (satu pending per pelanggan).
+            $pending = mikhpay_tg_pending_order($chatId);
+            if ($pending) {
+                mikhpay_tg_send_active_order($chatId, $pending, $profileName);
                 return;
             }
             list($trans, $error) = mikhpay_tg_create_order($chatId, $userId, $profileName);
             if (!$trans) {
-                mikhpay_tg_send($chatId, '⚠️ ' . htmlspecialchars($error));
+                mikhpay_tg_send($chatId, '⚠️ ' . htmlspecialchars($error), null, true);
+                return;
+            }
+            // Balapan dua ketukan: yang kembali pesanan lama paket lain.
+            if ((string)($trans['profile'] ?? '') !== (string)$profileName) {
+                mikhpay_tg_send_active_order($chatId, $trans, $profileName);
                 return;
             }
             mikhpay_tg_send_payment($chatId, $trans);
@@ -946,6 +1056,17 @@ if (!function_exists('mikhpay_tg_token')) {
         }
         $text = trim((string)($message['text'] ?? ''));
         $command = strtolower(strtok($text, " \t\n@"));
+        // Label keyboard shortcut persisten = perintah yang sama.
+        $shortcutLabels = [
+            '📦 paket' => '/paket',
+            '🧾 status' => '/status',
+            '❌ batal' => '/batal',
+            '❓ bantuan' => '/bantuan',
+        ];
+        $lowerText = function_exists('mb_strtolower') ? mb_strtolower($text) : strtolower($text);
+        if (isset($shortcutLabels[$lowerText])) {
+            $command = $shortcutLabels[$lowerText];
+        }
         switch ($command) {
             case '/start':
             case '/paket':
@@ -961,12 +1082,14 @@ if (!function_exists('mikhpay_tg_token')) {
             case '/bantuan':
             case '/help':
                 mikhpay_tg_send($chatId,
-                    "<b>Cara beli voucher</b>\n/start — pilih paket\n/status — cek pesanan & kirim ulang kode\n"
+                    "<b>Cara beli voucher</b>\n/start atau /paket — pilih paket\n/status — cek pesanan & kirim ulang kode\n"
                     . "/batal — batalkan pesanan pending\n\nBayar QRIS sesuai nominal persis, "
-                    . 'kode voucher dikirim otomatis ke chat ini.');
+                    . 'kode voucher dikirim otomatis ke chat ini. '
+                    . 'Gunakan juga tombol pintas di bawah kolom ketik atau tombol menu bot.',
+                    null, true);
                 break;
             default:
-                mikhpay_tg_send($chatId, 'Ketik /start untuk memilih paket voucher.');
+                mikhpay_tg_send($chatId, 'Ketik /start untuk memilih paket voucher.', null, true);
         }
     }
 }

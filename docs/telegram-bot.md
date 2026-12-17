@@ -15,8 +15,16 @@ Pelanggan bisa membeli voucher hotspot langsung dari Telegram:
 5. Voucher dibuat di MikroTik dan kodenya dikirim otomatis ke chat
    pelanggan, tersimpan di riwayat chat sehingga tidak hilang.
 
-Perintah pelanggan: `/start` (pilih paket), `/status` (cek pesanan /
-kirim ulang kode), `/batal` (batalkan pesanan pending), `/bantuan`.
+Perintah pelanggan: `/start` atau `/paket` (pilih paket), `/status`
+(cek pesanan / kirim ulang kode), `/batal` (batalkan pesanan pending),
+`/bantuan`. Perintah ini terpasang otomatis sebagai shortcut chat
+(daftar perintah + tombol menu bot) saat Anda menekan **Sambungkan**,
+dan bot juga menampilkan keyboard shortcut persisten (Paket, Status,
+Batal, Bantuan) di bawah kolom ketik pelanggan. Bila pesanan
+sebelumnya belum dibayar lalu pelanggan menekan paket lain, bot
+mengingatkan pesanan yang masih aktif (paket, nominal, Order ID)
+dengan tombol Bayar/Cek Status/Batalkan — pesanan baru tidak dibuat
+sebelum pesanan aktif dibayar atau dibatalkan.
 
 Fitur ini **default mati**. Tidak ada domain, username bot, atau token
 yang tertanam di kode — setiap instalasi memakai bot dan servernya
@@ -41,14 +49,8 @@ yang sama dengan portal web.
    issue, atau commit. Bila terlanjur tersebar, kirim `/revoke` ke
    BotFather untuk menggantinya.
 3. Opsional: atur deskripsi/foto profil bot lewat `/setdescription`
-   dan `/setuserpic`, dan daftar perintah lewat `/setcommands`:
-
-   ```
-   start - Pilih paket voucher
-   status - Cek pesanan / kirim ulang kode
-   batal - Batalkan pesanan pending
-   bantuan - Cara membeli
-   ```
+   dan `/setuserpic`. Daftar perintah shortcut tidak perlu diatur
+   manual — terpasang otomatis saat Sambungkan (langkah 2).
 
 ## Langkah 2 — Sambungkan dari aplikasi (cara utama)
 

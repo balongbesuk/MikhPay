@@ -106,6 +106,79 @@ mikhpay_tg_handle_update(['update_id' => 4, 'callback_query' => [
 ]]);
 check('anti-dobel: tetap 1 pesanan', $ordersCreated === 1);
 
+// Tekan paket LAIN saat pesanan belum dibayar -> notif pesanan aktif,
+// tidak ada pesanan baru, ada tombol bayar/status/batal
+$otherBuyData = $kb[0][0]['callback_data'];
+mikhpay_tg_handle_update(['update_id' => 41, 'callback_query' => [
+    'id' => 'cb2b', 'from' => ['id' => 111], 'data' => $otherBuyData,
+    'message' => ['chat' => ['id' => 111, 'type' => 'private']],
+]]);
+$activeText = lastText($sent);
+$activeKb = $sent[count($sent) - 1][1]['reply_markup']['inline_keyboard'] ?? [];
+$activeCallbacks = [];
+foreach ($activeKb as $row) {
+    foreach ($row as $btn) $activeCallbacks[] = $btn['callback_data'] ?? '';
+}
+check('paket lain saat pending: tetap 1 pesanan', $ordersCreated === 1);
+check('notif pesanan masih aktif + paket/nominal/order aktif',
+    strpos($activeText, 'masih aktif') !== false
+    && strpos($activeText, '2-Jam') !== false
+    && strpos($activeText, '1-Hari') !== false
+    && strpos($activeText, 'Rp 5.045') !== false
+    && strpos($activeText, 'MK-TEST-1') !== false
+    && strpos($activeText, 'batalkan dulu') !== false);
+check('notif aktif: tombol bayar/status/batal',
+    $activeCallbacks === ['tg:pay', 'tg:status', 'tg:cancel']);
+
+// /start saat pending juga mengingatkan, bukan daftar paket baru
+mikhpay_tg_handle_update(['update_id' => 42, 'message' => [
+    'chat' => ['id' => 111, 'type' => 'private'], 'from' => ['id' => 111], 'text' => '/start',
+]]);
+check('/start saat pending: notif aktif', strpos(lastText($sent), 'masih aktif') !== false
+    && $ordersCreated === 1);
+
+// Tombol Bayar pada notif aktif mengirim ulang QRIS pesanan aktif
+mikhpay_tg_handle_update(['update_id' => 43, 'callback_query' => [
+    'id' => 'cb2c', 'from' => ['id' => 111], 'data' => 'tg:pay',
+    'message' => ['chat' => ['id' => 111, 'type' => 'private']],
+]]);
+check('tombol bayar: QRIS pesanan aktif terkirim ulang',
+    $sent[count($sent) - 1][0] === 'sendPhoto'
+    && strpos($sent[count($sent) - 1][1]['caption'] ?? '', 'MK-TEST-1') !== false
+    && $ordersCreated === 1);
+
+// Tombol Batalkan pada notif aktif membatalkan, lalu bisa pesan lagi
+mikhpay_tg_handle_update(['update_id' => 44, 'callback_query' => [
+    'id' => 'cb2d', 'from' => ['id' => 333], 'data' => $buyData,
+    'message' => ['chat' => ['id' => 333, 'type' => 'private']],
+]]);
+mikhpay_tg_handle_update(['update_id' => 45, 'callback_query' => [
+    'id' => 'cb2e', 'from' => ['id' => 333], 'data' => 'tg:cancel',
+    'message' => ['chat' => ['id' => 333, 'type' => 'private']],
+]]);
+check('tombol batalkan: pending batal + keyboard shortcut',
+    mikhpay_tg_pending_order(333) === null
+    && strpos(lastText($sent), 'dibatalkan') !== false
+    && !empty($sent[count($sent) - 1][1]['reply_markup']['is_persistent']));
+
+// Label keyboard shortcut bekerja seperti perintah
+mikhpay_tg_handle_update(['update_id' => 46, 'message' => [
+    'chat' => ['id' => 444, 'type' => 'private'], 'from' => ['id' => 444], 'text' => '📦 Paket',
+]]);
+$shortcutKb = $sent[count($sent) - 1][1]['reply_markup']['inline_keyboard'] ?? [];
+check('shortcut Paket: daftar paket tampil', count($shortcutKb) === 2);
+mikhpay_tg_handle_update(['update_id' => 47, 'message' => [
+    'chat' => ['id' => 444, 'type' => 'private'], 'from' => ['id' => 444], 'text' => '❓ Bantuan',
+]]);
+check('shortcut Bantuan: bantuan + keyboard persisten',
+    strpos(lastText($sent), 'Cara beli voucher') !== false
+    && !empty($sent[count($sent) - 1][1]['reply_markup']['is_persistent'])
+    && ($sent[count($sent) - 1][1]['reply_markup']['keyboard'][0][0]['text'] ?? '') === '📦 Paket');
+mikhpay_tg_handle_update(['update_id' => 48, 'message' => [
+    'chat' => ['id' => 444, 'type' => 'private'], 'from' => ['id' => 444], 'text' => '🧾 Status',
+]]);
+check('shortcut Status bekerja', strpos(lastText($sent), 'Belum ada pesanan') !== false);
+
 // Paket tidak dikenal ditolak
 mikhpay_tg_handle_update(['update_id' => 5, 'callback_query' => [
     'id' => 'cb3', 'from' => ['id' => 111], 'data' => 'buy:0000000000000000',
@@ -256,6 +329,18 @@ check('setWebhook url+secret cocok', $hookCall !== null
     && $hookCall[1]['url'] === 'https://contoh.com/telegram_webhook.php'
     && $hookCall[1]['secret_token'] === $savedSecret
     && $hookCall[2] === 'token-uji-valid');
+$commandsCall = null;
+$menuCall = null;
+foreach ($apiCalls as $call) {
+    if ($call[0] === 'setMyCommands') $commandsCall = $call;
+    if ($call[0] === 'setChatMenuButton') $menuCall = $call;
+}
+$commandNames = array_column($commandsCall[1]['commands'] ?? [], 'command');
+check('shortcut: setMyCommands 5 perintah saat sambungkan',
+    $commandNames === ['start', 'paket', 'status', 'batal', 'bantuan']
+    && ($commandsCall[2] ?? '') === 'token-uji-valid');
+check('shortcut: tombol menu bot = commands',
+    ($menuCall[1]['menu_button']['type'] ?? '') === 'commands');
 check('bot aktif dari database', mikhpay_tg_enabled() === true
     && mikhpay_tg_token() === 'token-uji-valid'
     && mikhpay_tg_webhook_secret() === $savedSecret);

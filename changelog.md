@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.81] - 2026-12-17
+
+### Diperbaiki/Ditambahkan (notifikasi pesanan aktif + shortcut chat bot Telegram)
+- Bila pesanan sebelumnya belum dibayar lalu pelanggan menekan paket lain (atau `/start`/`/paket`), bot kini memberi notifikasi jelas bahwa pesanan sebelumnya masih aktif — menampilkan paket yang ditekan, paket + nominal persis + Order ID pesanan aktif, dan sisa waktu bayar — dengan tombol **Bayar / Tampilkan QRIS**, **Cek Status**, dan **Batalkan Pesanan**. Tidak ada pesanan baru yang dibuat; pelanggan diminta membayar atau membatalkan dulu sebelum pesan paket lain. Sebelumnya pesanan pending yang sama diam-diam dikirim ulang seolah pesanan baru.
+- Shortcut di chat: saat admin menekan **Sambungkan** di menu Aplikasi Telegram, server memasang daftar perintah bot (`setMyCommands`: `/start`, `/paket`, `/status`, `/batal`, `/bantuan` — muncul saat mengetik "/") dan tombol menu bot (`setChatMenuButton`), tanpa perlu `/setcommands` manual di BotFather; **Putuskan** menghapus daftar perintahnya. Pesan teks bot (bantuan, pembatalan, pengiriman voucher, dsb.) juga membawa keyboard shortcut persisten (📦 Paket, 🧾 Status, ❌ Batal, ❓ Bantuan) yang bekerja seperti perintahnya. Generik untuk repo publik, tanpa konfigurasi baru. Uji mock diperluas (notif aktif, tombol bayar/batal, label shortcut, setMyCommands/menu). Belum push/deploy pada ronde ini.
+
 ### [MikhPay v3.2.80] - 2026-12-17
 
 ### Ditambahkan (QRIS sebagai gambar langsung di chat Telegram)
