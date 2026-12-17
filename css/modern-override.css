@@ -5603,12 +5603,14 @@ body.theme-light, body.theme-blue, body.theme-green, body.theme-pink {
     border-radius: 10px !important;
 }
 #sidenav .dropdown-container {
-    background: rgba(0, 0, 0, 0.22) !important;
-    /* v3.2.63: wadah submenu menjorok 16px dari menu induk +
-       garis pemandu kiri halus, supaya hierarki terbaca. */
-    margin: 2px 0 6px 16px !important;
-    border-left: 2px solid rgba(255, 255, 255, 0.16) !important;
-    border-radius: 10px !important;
+    /* Tanpa kotak: latar transparan, tanpa border/radius (permintaan
+       ilham 2026-12-17). Hierarki cukup dari indentasi wadah 18px
+       (16px lama + 2px bekas border) sehingga posisi daun tidak
+       bergeser dan tetap menjorok jelas dari menu induk. */
+    background: transparent !important;
+    margin: 2px 0 6px 18px !important;
+    border: none !important;
+    border-radius: 0 !important;
     padding: 5px !important;
 }
 #sidenav .dropdown-container a {
@@ -7260,8 +7262,9 @@ td.mp-empty { padding: 28px 16px !important; }
     flex: 0 0 auto !important;
 }
 /* Daun aktif: satu-satunya hijau terang. Indentasi daun v3.2.63:
-   margin wadah 16px + border 2px + padding wadah 5px + daun 7px
-   = ikon daun di 30px, menu induk di 12px (menjorok 18px).
+   margin wadah 18px (tanpa kotak/border sejak v3.2.86) + padding
+   wadah 5px + daun 7px = ikon daun di 30px, menu induk di 12px
+   (menjorok 18px).
    Sebelumnya ikon daun sejajar induk (5px + 7px = 12px) sehingga
    submenu terlihat setara menu induk (laporan ilham 2026-12-13). */
 #sidenav .mp-sidebar-nav a.active {

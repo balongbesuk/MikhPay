@@ -2,6 +2,11 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.86] - 2026-12-17
+
+### Diubah (submenu sidebar tanpa kotak/border)
+- Wadah submenu sidebar admin (`#sidenav .dropdown-container`) tidak lagi tampil sebagai kotak: latar gelap, garis pemandu kiri, dan sudut membulat dihilangkan (permintaan ilham 2026-12-17, "kl gak pake border kekny lebih bagus"). Hierarki tetap terbaca dari indentasi yang sama persis (margin wadah 18px menggantikan 16px + border 2px, posisi ikon daun tidak bergeser, tetap menjorok 18px dari menu induk), berlaku desktop dan bottom sheet HP karena satu `#sidenav`. Tampilan lain tidak berubah. Belum push/deploy pada ronde ini.
+
 ### [MikhPay v3.2.85] - 2026-12-17
 
 ### Ditambahkan (pengingat voucher mau habis + Hubungi Admin + Beli Lagi di bot Telegram)
