@@ -222,7 +222,7 @@ class GoPayMerchantService {
                 $this->settings->set('gopay_phone', $phone);
                 $this->settings->set('gopay_auth_mode', 'otp');
                 $this->settings->set('gopay_sync_enabled', true);
-                $this->settings->set('gopay_token_status', 'active');
+                $this->markTokenActive();
                 $this->settings->set('gopay_token_updated_at', time());
 
                 unset($_SESSION['gopay_temp_phone']);
@@ -291,7 +291,7 @@ class GoPayMerchantService {
         }
         $this->settings->set('gopay_auth_mode', 'manual_token');
         $this->settings->set('gopay_sync_enabled', true);
-        $this->settings->set('gopay_token_status', 'active');
+        $this->markTokenActive();
         $this->settings->set('gopay_token_updated_at', time());
 
         $merchantMsg = '';
@@ -372,7 +372,7 @@ class GoPayMerchantService {
             $mName = isset($resp['data']['hits'][0]['merchant_name']) ? (string)$resp['data']['hits'][0]['merchant_name'] : 'GoPay Merchant';
             $this->settings->set('gopay_merchant_id', $mId);
             $this->settings->set('gopay_merchant_name', $mName);
-            $this->settings->set('gopay_token_status', 'active');
+            $this->markTokenActive();
             return ['id' => $mId, 'name' => $mName];
         }
 
@@ -433,7 +433,7 @@ class GoPayMerchantService {
         $resp = $this->makeHttpRequest('https://api.gobiz.co.id/v1/merchants/search', 'POST', $payload, $headers);
 
         if ($resp['success'] && isset($resp['data']['hits'][0]['id'])) {
-            $this->settings->set('gopay_token_status', 'active');
+            $this->markTokenActive();
             return true;
         }
 
@@ -547,7 +547,7 @@ class GoPayMerchantService {
                 if (!empty($newRefresh)) {
                     $this->settings->set('gopay_refresh_token', $newRefresh);
                 }
-                $this->settings->set('gopay_token_status', 'active');
+                $this->markTokenActive();
                 $this->settings->set('gopay_token_updated_at', time());
                 $this->settings->set('gopay_token_alert_sent', 0);
                 $this->settings->set('gopay_refresh_last_fail_at', 0);
@@ -646,6 +646,26 @@ class GoPayMerchantService {
             }
             writeAppLog('GOPAY_REFRESH', 'Percobaan refresh token GoPay: ' . $result
                 . ' (' . $detail . ', ' . $category . ').');
+        }
+    }
+
+    /**
+     * Tandai token aktif; pada transisi expired -> aktif (refresh sukses,
+     * heartbeat pulih, login/token manual baru) kabari sekali chat bot
+     * Telegram yang pesanannya sempat ditolak gerbang GoPay. Bukan
+     * broadcast: daftar tunggunya hanya berisi chat yang ditolak dan
+     * dikosongkan saat dikirim (include/telegram_bot.php).
+     */
+    private function markTokenActive() {
+        $wasExpired = $this->settings->get('gopay_token_status', 'active') === 'expired';
+        $this->settings->set('gopay_token_status', 'active');
+        if (!$wasExpired) {
+            return;
+        }
+        @include_once dirname(__FILE__) . '/../../include/env_config.php';
+        @include_once dirname(__FILE__) . '/../../include/telegram_bot.php';
+        if (function_exists('mikhpay_tg_notify_gopay_recovered')) {
+            mikhpay_tg_notify_gopay_recovered();
         }
     }
 

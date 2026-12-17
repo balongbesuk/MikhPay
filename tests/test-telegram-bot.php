@@ -407,6 +407,42 @@ check('tautan portal bot saat diputuskan disembunyikan',
     mikhpay_tg_portal_bot_url() === '');
 $GLOBALS['mikhpay_tg_settings_override']['telegram_bot_disabled'] = '';
 
+// Kabar GoPay aktif lagi: hanya chat yang sempat ditolak, dedupe,
+// kedaluwarsa 24 jam, sekali saja per kejadian, tombol paket.
+mikhpay_tg_record_gopay_waiter(111);
+mikhpay_tg_record_gopay_waiter(111);
+mikhpay_tg_record_gopay_waiter(222);
+$waiters = json_decode(file_get_contents($base . '/data/telegram_gopay_waiters.json'), true);
+$waiters['333'] = time() - 90000; // ditolak >24 jam lalu: tidak dikabari
+file_put_contents($base . '/data/telegram_gopay_waiters.json', json_encode($waiters));
+check('daftar tunggu dedupe per chat', count($waiters) === 3);
+$callsBefore = count($apiCalls);
+check('kabar GoPay aktif terkirim ke yang ditolak saja',
+    mikhpay_tg_notify_gopay_recovered() === 2);
+$recoveryCalls = array_slice($apiCalls, $callsBefore);
+$recoveryChats = array_map(function ($c) { return (string)$c[1]['chat_id']; }, $recoveryCalls);
+sort($recoveryChats);
+check('kabar hanya ke 111+222, bukan broadcast/kedaluwarsa',
+    $recoveryChats === ['111', '222']
+    && strpos($recoveryCalls[0][1]['text'], 'sudah bisa lagi') !== false
+    && ($recoveryCalls[0][1]['reply_markup']['inline_keyboard'][0][0]['callback_data'] ?? '') === 'tg:packages');
+check('kabar sekali saja per kejadian', mikhpay_tg_notify_gopay_recovered() === 0);
+// Bot diputuskan: kabar ditahan, daftar tidak hangus.
+mikhpay_tg_record_gopay_waiter(444);
+$GLOBALS['mikhpay_tg_settings_override']['telegram_bot_disabled'] = '1';
+check('bot mati: kabar ditahan', mikhpay_tg_notify_gopay_recovered() === 0);
+$GLOBALS['mikhpay_tg_settings_override']['telegram_bot_disabled'] = '';
+check('bot hidup lagi: kabar tertahan terkirim', mikhpay_tg_notify_gopay_recovered() === 1);
+// Tombol Lihat Paket pada kabar membuka daftar paket.
+mikhpay_tg_handle_update(['update_id' => 99, 'callback_query' => [
+    'id' => 'cb99', 'from' => ['id' => 111], 'data' => 'tg:packages',
+    'message' => ['chat' => ['id' => 555, 'type' => 'private']],
+]]);
+$lastCall = $apiCalls[count($apiCalls) - 1];
+check('tombol paket kabar membuka daftar paket',
+    $lastCall[0] === 'sendMessage'
+    && count($lastCall[1]['reply_markup']['inline_keyboard'] ?? []) === 2);
+
 foreach (glob($base . '/voucher/*') ?: [] as $f) unlink($f);
 foreach (glob($base . '/data/*') ?: [] as $f) unlink($f);
 @rmdir($base . '/voucher'); @rmdir($base . '/data'); @rmdir($base);

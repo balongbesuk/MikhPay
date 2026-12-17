@@ -32,6 +32,14 @@ di bagian atas halaman, dan navigasi bawah di HP) yang mengarah ke
 bot Anda — pelanggan tidak perlu tahu username-nya. Bila bot belum
 disambungkan atau diputuskan, tautan itu tidak tampil.
 
+Bila pembayaran QRIS otomatis sedang tidak bisa diverifikasi (mis.
+token GoPay kedaluwarsa), bot menolak pesanan baru — sama seperti
+portal web — supaya pelanggan tidak membayar pesanan yang tidak akan
+terdeteksi. Pelanggan yang sempat ditolak itu dicatat dan, begitu
+pembayaran aktif lagi, dikabari otomatis di chat yang sama lengkap
+tombol paket (sekali saja, hanya yang sempat ditolak dalam 24 jam
+terakhir — bukan siaran ke semua pengguna bot).
+
 Fitur ini **default mati**. Tidak ada domain, username bot, atau token
 yang tertanam di kode — setiap instalasi memakai bot dan servernya
 sendiri. Bot hanya melayani chat pribadi (bukan grup), satu pesanan

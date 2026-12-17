@@ -2,6 +2,11 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.83] - 2026-12-17
+
+### Ditambahkan (kabar GoPay aktif lagi untuk pengguna bot yang sempat ditolak)
+- Bila pesanan bot ditolak karena token GoPay kedaluwarsa (gerbang yang sama dengan portal), chat pelanggan itu dicatat di daftar tunggu (`data/telegram_gopay_waiters.json`, dedupe per chat, kedaluwarsa 24 jam, maks 500) dan pesan penolakannya menjanjikan kabar di chat yang sama. Begitu status GoPay kembali aktif — refresh token sukses, heartbeat pulih, atau login/token manual baru, semua lewat satu titik transisi `markTokenActive()` di `GoPayMerchantService` — bot mengirim kabar "Pembayaran QRIS sudah bisa lagi" + tombol **Lihat Paket** hanya ke chat yang sempat ditolak itu, sekali saja per kejadian (daftar diklaim+dikosongkan di bawah kunci sebelum mengirim; bukan broadcast ke semua pengguna). Bot yang sedang diputuskan menahan kabar tanpa menghanguskan daftar. Generik untuk repo publik, tanpa konfigurasi baru. Uji mock ditambah kasus daftar tunggu/kabar sekali/tombol paket. Belum push/deploy pada ronde ini.
+
 ### [MikhPay v3.2.82] - 2026-12-17
 
 ### Ditambahkan (menu Pesan lewat Bot Telegram di halaman website)

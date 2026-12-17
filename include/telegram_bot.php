@@ -665,6 +665,98 @@ if (!function_exists('mikhpay_tg_token')) {
     }
 
     /**
+     * Daftar tunggu kabar GoPay aktif lagi: hanya chat yang pesanannya
+     * ditolak gerbang GoPay expired yang dicatat (bukan broadcast semua
+     * pengguna). Dedupe per chat, kedaluwarsa 24 jam, dibatasi 500 chat
+     * tertua dibuang. Berkas di data/ pola yang sama dengan state bot.
+     */
+    function mikhpay_tg_gopay_waiters_file() {
+        return mikhpay_tg_base_dir() . '/data/telegram_gopay_waiters.json';
+    }
+
+    function mikhpay_tg_record_gopay_waiter($chatId) {
+        $dir = mikhpay_tg_base_dir() . '/data';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $fp = @fopen(mikhpay_tg_gopay_waiters_file(), 'c+');
+        if (!$fp || !flock($fp, LOCK_EX)) {
+            if ($fp) fclose($fp);
+            return false;
+        }
+        $size = (int)(fstat($fp)['size'] ?? 0);
+        $waiters = ($size > 0) ? json_decode(fread($fp, $size), true) : [];
+        if (!is_array($waiters)) $waiters = [];
+        $now = time();
+        foreach ($waiters as $id => $ts) {
+            if (($now - (int)$ts) >= 86400) unset($waiters[$id]);
+        }
+        $waiters[(string)$chatId] = $now;
+        if (count($waiters) > 500) {
+            asort($waiters);
+            $waiters = array_slice($waiters, -500, null, true);
+        }
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode($waiters));
+        fflush($fp);
+        flock($fp, LOCK_UN);
+        fclose($fp);
+        return true;
+    }
+
+    /**
+     * GoPay kembali aktif: kabari sekali saja chat yang sempat ditolak
+     * (belum kedaluwarsa 24 jam), lengkap tombol paket. Daftar diklaim
+     * dan dikosongkan di bawah kunci sebelum mengirim, jadi pemanggilan
+     * bersamaan/berulang tidak menggandakan kabar dan kejadian berikutnya
+     * mulai dari daftar kosong. Mengembalikan jumlah terkirim.
+     */
+    function mikhpay_tg_notify_gopay_recovered() {
+        if (!mikhpay_tg_enabled()) {
+            return 0;
+        }
+        $file = mikhpay_tg_gopay_waiters_file();
+        if (!file_exists($file)) {
+            return 0;
+        }
+        $fp = @fopen($file, 'c+');
+        if (!$fp || !flock($fp, LOCK_EX)) {
+            if ($fp) fclose($fp);
+            return 0;
+        }
+        $size = (int)(fstat($fp)['size'] ?? 0);
+        $waiters = ($size > 0) ? json_decode(fread($fp, $size), true) : [];
+        ftruncate($fp, 0);
+        fflush($fp);
+        flock($fp, LOCK_UN);
+        fclose($fp);
+        if (!is_array($waiters)) {
+            return 0;
+        }
+        $now = time();
+        $sent = 0;
+        foreach ($waiters as $chatId => $ts) {
+            if (($now - (int)$ts) >= 86400) {
+                continue;
+            }
+            if (mikhpay_tg_send($chatId,
+                "✅ <b>Pembayaran QRIS sudah bisa lagi!</b>\n\n"
+                . 'Maaf atas gangguannya — pembayaran otomatis tadi sempat '
+                . 'pemeliharaan dan sekarang sudah aktif kembali. '
+                . 'Silakan pilih paket untuk membeli voucher.',
+                [[['text' => '📦 Lihat Paket', 'callback_data' => 'tg:packages']]])) {
+                $sent++;
+            }
+        }
+        if ($sent > 0) {
+            writeAppLog('TELEGRAM_BOT_GOPAY_RECOVERED',
+                'Kabar GoPay aktif lagi dikirim ke ' . $sent . ' chat yang sempat ditolak.');
+        }
+        return $sent;
+    }
+
+    /**
      * Buat pesanan pending + QRIS nominal unik, meniru persis checkout
      * portal: harga dibaca ulang dari router, gerbang token GoPay,
      * alokasi kode unik 1-99 di bawah settlement.lock.
@@ -694,7 +786,12 @@ if (!function_exists('mikhpay_tg_token')) {
             $svc = new \App\Services\GoPayMerchantService();
             if (!$svc->tryRefreshAccessToken()) {
                 writeAppLog('TELEGRAM_BOT_BLOCKED', 'Pembuatan QRIS bot dicegah: token GoPay expired.');
-                return [null, 'Pembayaran QRIS otomatis sedang pemeliharaan. Silakan hubungi admin.'];
+                // Catat chat ini saja: dikabari sekali saat GoPay aktif
+                // lagi (mikhpay_tg_notify_gopay_recovered), bukan broadcast.
+                mikhpay_tg_record_gopay_waiter($chatId);
+                return [null, 'Pembayaran QRIS otomatis sedang pemeliharaan. '
+                    . 'Kami kabari di chat ini begitu pembayaran sudah bisa lagi; '
+                    . 'hubungi admin bila mendesak.'];
             }
         }
         include_once(__DIR__ . '/../lib/routeros_api.class.php');
@@ -1016,6 +1113,10 @@ if (!function_exists('mikhpay_tg_token')) {
                 } else {
                     mikhpay_tg_send($chatId, 'Tidak ada pesanan aktif. Ketik /start untuk memilih paket.', null, true);
                 }
+                return;
+            }
+            if ($data === 'tg:packages') {
+                mikhpay_tg_send_packages($chatId);
                 return;
             }
             if ($data === 'tg:status') {
