@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.88] - 2026-12-17
+
+### Diubah (tombol Voucher Saya bot Telegram)
+- Tombol **🔁 Beli Lagi** di **🎫 Voucher Saya** kini hanya satu, untuk paket voucher lunas terbaru, dan labelnya cukup paketnya saja (mis. "Beli Lagi — 4-Jam") tanpa kode voucher — karena ini pesanan baru paket yang sama, bukan perpanjangan voucher itu (permintaan ilham 2026-12-17).
+- Tombol **🔌 Putuskan Koneksi** kini hanya tampil per voucher lunas yang **sedang terhubung** (dicek dulu dari sesi aktif hotspot MikroTik), berlabel paket + kode voucher. Bila tidak ada voucher yang terhubung — atau koneksi tidak bisa dicek karena router tidak menjawab — tombolnya tidak ditampilkan sama sekali, dan catatan kaki soal Putuskan Koneksi ikut disembunyikan. Uji mock diperluas jadi 97 kasus (beli lagi satu tombol tanpa kode, putuskan hanya yang terhubung, tidak ada terhubung = tanpa tombol putuskan). Belum push/deploy pada ronde ini.
+
 ### [MikhPay v3.2.87] - 2026-12-17
 
 ### Diubah (Voucher Saya bot Telegram tanpa pesanan dibatalkan, tombol dirapikan)

@@ -1226,11 +1226,14 @@ if (!function_exists('mikhpay_tg_token')) {
     /**
      * "Voucher Saya": voucher lunas + pesanan menunggu bayar yang masih
      * aktif milik chat ini (paket, kode, tanggal, status). Tombol Beli
-     * Lagi/Putuskan Koneksi hanya untuk voucher lunas terbaru dan yang
-     * sedang terhubung (label berisi paket + kode) agar tidak berderet
-     * sama untuk semua riwayat. Pesanan dibatalkan, kedaluwarsa, dan
-     * pending yang sudah lewat masa bayarnya tidak ditampilkan. Hanya
-     * pesanan chat ini yang pernah dibaca/ditampilkan.
+     * Lagi hanya satu, untuk paket voucher lunas terbaru, tanpa kode
+     * voucher (ini pesanan baru paket yang sama, bukan perpanjangan
+     * voucher itu). Tombol Putuskan Koneksi hanya untuk voucher lunas
+     * yang sedang terhubung (label paket + kode); bila tidak ada yang
+     * terhubung — atau koneksi tidak bisa dicek — tombolnya tidak
+     * ditampilkan. Pesanan dibatalkan, kedaluwarsa, dan pending yang
+     * sudah lewat masa bayarnya tidak ditampilkan. Hanya pesanan chat
+     * ini yang pernah dibaca/ditampilkan.
      */
     function mikhpay_tg_send_my_vouchers($chatId) {
         $now = time();
@@ -1261,6 +1264,7 @@ if (!function_exists('mikhpay_tg_token')) {
         $text = "🎫 <b>Voucher Saya</b>\n";
         $keyboard = [];
         $paidSeen = false;
+        $hasDisconnect = false;
         foreach ($orders as $trans) {
             $status = (string)($trans['status'] ?? 'pending');
             $when = (int)($trans['paid_at'] ?? $trans['created_at'] ?? 0);
@@ -1276,21 +1280,25 @@ if (!function_exists('mikhpay_tg_token')) {
                 } else {
                     $text .= "  Status: ⚪ Lunas, tidak sedang terhubung\n";
                 }
-                // Tombol hanya untuk voucher lunas terbaru + yang sedang
-                // terhubung; riwayat lama cukup tampil di daftar.
+                // Beli Lagi: satu tombol untuk paket voucher lunas
+                // terbaru, tanpa kode (pesanan baru, bukan perpanjangan).
+                // Putuskan Koneksi: hanya voucher yang sedang terhubung,
+                // berlabel paket + kode; tidak terhubung = tanpa tombol.
                 $isNewestPaid = !$paidSeen;
                 $paidSeen = true;
                 $isConnected = $active !== null
                     && !empty($active[(string)$trans['username']]);
-                if ($isNewestPaid || $isConnected) {
-                    $label = (string)($trans['profile'] ?? '')
-                        . ' • ' . (string)$trans['username'];
+                if ($isNewestPaid) {
                     $keyboard[] = [[
-                        'text' => '🔁 Beli Lagi — ' . $label,
+                        'text' => '🔁 Beli Lagi — ' . (string)($trans['profile'] ?? ''),
                         'callback_data' => 'rebuy:' . mikhpay_tg_order_hash($trans),
                     ]];
+                }
+                if ($isConnected) {
+                    $hasDisconnect = true;
                     $keyboard[] = [[
-                        'text' => '🔌 Putuskan Koneksi — ' . $label,
+                        'text' => '🔌 Putuskan Koneksi — ' . (string)($trans['profile'] ?? '')
+                            . ' • ' . (string)$trans['username'],
                         'callback_data' => 'dc:' . mikhpay_tg_order_hash($trans),
                     ]];
                 }
@@ -1299,10 +1307,12 @@ if (!function_exists('mikhpay_tg_token')) {
             }
         }
         if ($keyboard !== []) {
-            $text .= "\nMasa aktif mau habis? Tekan <b>Beli Lagi</b> untuk paket yang sama. "
-                . 'Gagal masuk karena MAC acak / ganti perangkat? Tekan '
-                . '<b>Putuskan Koneksi</b> pada voucher itu, lalu login lagi. '
-                . 'Sebaiknya matikan MAC acak untuk jaringan wifi ini agar tidak terulang.';
+            $text .= "\nMasa aktif mau habis? Tekan <b>Beli Lagi</b> untuk paket yang sama.";
+            if ($hasDisconnect) {
+                $text .= ' Gagal masuk karena MAC acak / ganti perangkat? Tekan '
+                    . '<b>Putuskan Koneksi</b> pada voucher itu, lalu login lagi. '
+                    . 'Sebaiknya matikan MAC acak untuk jaringan wifi ini agar tidak terulang.';
+            }
         }
         return mikhpay_tg_send($chatId, $text, $keyboard !== [] ? $keyboard : null, $keyboard === []);
     }

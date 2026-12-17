@@ -582,13 +582,36 @@ check('voucher saya: dibatalkan/kedaluwarsa/pending basi disembunyikan',
     && strpos($vsText, 'Dibatalkan') === false
     && strpos($vsText, 'PaketKedaluwarsa') === false
     && strpos($vsText, 'PaketPendingBasi') === false);
-check('voucher saya: tombol terbaru+terhubung berlabel paket+kode',
-    in_array('🔁 Beli Lagi — PaketLunas • kode333', $vsKbTexts, true)
-    && in_array('🔌 Putuskan Koneksi — PaketLunas • kode333', $vsKbTexts, true)
-    && in_array('🔌 Putuskan Koneksi — PaketTerhubung • kode333aktif', $vsKbTexts, true));
+check('voucher saya: beli lagi satu tombol paket terbaru tanpa kode',
+    in_array('🔁 Beli Lagi — PaketLunas', $vsKbTexts, true)
+    && count(array_filter($vsKbTexts, function ($t) {
+        return strpos($t, 'Beli Lagi') !== false;
+    })) === 1
+    && strpos(implode('|', $vsKbTexts), 'Beli Lagi — PaketLunas •') === false);
+check('voucher saya: putuskan koneksi hanya yang terhubung, label paket+kode',
+    in_array('🔌 Putuskan Koneksi — PaketTerhubung • kode333aktif', $vsKbTexts, true)
+    && !in_array('🔌 Putuskan Koneksi — PaketLunas • kode333', $vsKbTexts, true));
 check('voucher saya: voucher lama tidak terhubung tanpa tombol',
-    count($vsKbTexts) === 4
+    count($vsKbTexts) === 2
     && strpos(implode('|', $vsKbTexts), 'PaketLama') === false);
+// Tidak ada voucher terhubung -> tombol Putuskan Koneksi tidak tampil,
+// Beli Lagi tetap satu untuk paket lunas terbaru.
+$GLOBALS['mikhpay_tg_active_users_override'] = function ($orders) {
+    return [];
+};
+mikhpay_tg_handle_update(['update_id' => 1053, 'message' => [
+    'chat' => ['id' => 333, 'type' => 'private'], 'from' => ['id' => 333], 'text' => '/voucher',
+]]);
+$vsKbTexts2 = [];
+foreach ($apiCalls[count($apiCalls) - 1][1]['reply_markup']['inline_keyboard'] ?? [] as $row) {
+    foreach ($row as $btn) $vsKbTexts2[] = $btn['text'];
+}
+check('voucher saya: tidak ada terhubung = tanpa tombol putuskan koneksi',
+    $vsKbTexts2 === ['🔁 Beli Lagi — PaketLunas']
+    && strpos(lastText($apiCalls), 'Putuskan Koneksi</b> pada voucher') === false);
+$GLOBALS['mikhpay_tg_active_users_override'] = function ($orders) {
+    return ['kode1234' => 1];
+};
 // Chat yang isinya hanya pesanan dibatalkan -> pesan kosong yang ramah.
 $mkOrder('MK-TEST-VS-HANYA-BATAL', 334, 'cancelled', 'PaketBatalSaja', 30);
 mikhpay_tg_handle_update(['update_id' => 1052, 'message' => [

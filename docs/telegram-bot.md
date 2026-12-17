@@ -20,9 +20,10 @@ Perintah pelanggan: `/start` atau `/paket` (pilih paket), `/status`
 lunas dan pesanan menunggu bayar yang masih aktif milik chat itu —
 paket, kode, tanggal, status terhubung; pesanan dibatalkan/kedaluwarsa
 tidak ditampilkan —
-plus tombol **Beli Lagi** untuk paket yang sama dan **Putuskan
-Koneksi** untuk voucher lunas terbaru/yang sedang terhubung, berlabel
-paket + kode voucher), `/batal` (batalkan
+plus satu tombol **Beli Lagi** untuk paket voucher lunas terbaru
+(tanpa kode voucher, karena pesanan baru bukan perpanjangan) dan
+**Putuskan Koneksi** hanya untuk voucher yang sedang terhubung,
+berlabel paket + kode voucher), `/batal` (batalkan
 pesanan pending), `/admin` (**Hubungi Admin**), `/bantuan`. Perintah ini terpasang otomatis sebagai shortcut chat
 (daftar perintah + tombol menu bot) saat Anda menekan **Sambungkan**,
 dan bot juga menampilkan keyboard shortcut persisten (Paket, Voucher Saya,
@@ -32,9 +33,11 @@ mengingatkan pesanan yang masih aktif (paket, nominal, Order ID)
 dengan tombol Bayar/Cek Status/Batalkan — pesanan baru tidak dibuat
 sebelum pesanan aktif dibayar atau dibatalkan.
 
-**Putuskan Koneksi** membantu pelanggan yang gagal masuk karena MAC
-acak/ganti perangkat (sesi lama menahan batas perangkat): bot meminta
-konfirmasi, lalu menghapus sesi aktif hotspot + cookie login voucher itu
+**Putuskan Koneksi** hanya muncul untuk voucher yang sedang terhubung
+(bot mengecek sesi aktif hotspot dulu; bila tidak ada yang terhubung,
+tombolnya tidak ditampilkan). Fitur ini membantu pelanggan yang gagal
+masuk karena MAC acak/ganti perangkat (sesi lama menahan batas
+perangkat): bot meminta konfirmasi, lalu menghapus sesi aktif hotspot + cookie login voucher itu
 di MikroTik (`/ip/hotspot/active/remove`, `/ip/hotspot/cookie/remove`)
 agar bisa login lagi dengan kode yang sama. Hanya voucher yang dibeli
 lewat bot oleh chat itu sendiri yang bisa diputuskan — tombol voucher
