@@ -2,6 +2,13 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.85] - 2026-12-17
+
+### Ditambahkan (pengingat voucher mau habis + Hubungi Admin + Beli Lagi di bot Telegram)
+- **Pengingat voucher mau habis**: pembeli bot dikabari sekali per voucher sebelum masa aktifnya habis (ambang sebanding durasi paket: jam-an 30 menit, 1–2 hari 3 jam, mingguan 1 hari, bulanan 3 hari), lengkap tombol **🔁 Beli Lagi** paket yang sama + Lihat Paket Lain. Kandidat disaring dari perkiraan beli+validity, lalu waktu habis pastinya dibaca dari komentar user hotspot MikroTik (diisi skrip on-login saat login pertama) — voucher belum pernah login tidak diingatkan, router offline dicoba lagi pada jalan cron berikutnya, voucher yang sudah habis ditandai tanpa mengirim pengingat terlambat. Berjalan lewat cron `process/cron_retry.php` yang sudah ada (jadwalkan berkala, mis. tiap 5–15 menit), terkunci anti-dobel antar-jalan cron, audit `TELEGRAM_BOT_EXPIRY_REMINDER`.
+- **🆘 Hubungi Admin**: perintah `/admin`, tombol di keyboard shortcut persisten dan di `/bantuan`, mengarah ke WhatsApp admin dari pengaturan **WhatsApp Support** portal yang sudah ada (`portal_support_wa`) — generik, tanpa hardcode nomor. Bila nomor belum diisi/tidak valid tombol tidak tampil dan `/admin` menjawab kontak admin belum diatur.
+- **🔁 Beli Lagi** di **Voucher Saya**: sekali tekan membuat pesanan baru paket yang sama (harga tetap dibaca ulang dari router, aturan satu pesanan pending + notif pesanan aktif tetap berlaku, tombol voucher orang lain ditolak di chat lain). Shortcut `/admin` terpasang saat admin menekan Sambungkan (bot yang sudah terhubung: tekan Sambungkan sekali lagi). Generik untuk repo publik, tanpa konfigurasi baru. Uji mock diperluas jadi 90 kasus (pengingat sekali/ambang/belum-login/sudah-habis, kontak admin tampil-sembunyi, beli lagi pemilik/orang lain). Belum push/deploy pada ronde ini.
+
 ### [MikhPay v3.2.84] - 2026-12-17
 
 ### Ditambahkan (Voucher Saya + Putuskan Koneksi di bot Telegram)

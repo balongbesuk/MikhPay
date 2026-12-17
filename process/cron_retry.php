@@ -80,14 +80,23 @@ if (is_array($files)) {
     }
 }
 
+// Pengingat voucher mau habis untuk pembeli bot Telegram (sekali per
+// voucher, tombol Beli Lagi). Bot mati/belum disambungkan = tidak ada
+// yang dikirim. Jadwalkan cron ini berkala (mis. tiap 5-15 menit)
+// agar pengingatnya tepat waktu.
+include_once(dirname(__FILE__) . '/../include/telegram_bot.php');
+$expiryReminders = mikhpay_tg_send_expiry_reminders();
+
 // Output summary response
 if (php_sapi_name() === 'cli') {
-    echo "Cron completed. Processed: " . $processedCount . ", Failed: " . $failedCount . "\n";
+    echo "Cron completed. Processed: " . $processedCount . ", Failed: " . $failedCount
+        . ", Expiry reminders: " . $expiryReminders . "\n";
 } else {
     echo json_encode([
         'status' => 'completed',
         'processed_retries' => $processedCount,
-        'failed_retries' => $failedCount
+        'failed_retries' => $failedCount,
+        'expiry_reminders' => $expiryReminders
     ]);
 }
 ?>

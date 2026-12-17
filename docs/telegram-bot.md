@@ -18,11 +18,12 @@ Pelanggan bisa membeli voucher hotspot langsung dari Telegram:
 Perintah pelanggan: `/start` atau `/paket` (pilih paket), `/status`
 (cek pesanan / kirim ulang kode), `/voucher` (**Voucher Saya**: riwayat
 voucher yang dibeli chat itu — paket, kode, tanggal, status terhubung —
-plus tombol **Putuskan Koneksi** per voucher), `/batal` (batalkan
-pesanan pending), `/bantuan`. Perintah ini terpasang otomatis sebagai shortcut chat
+plus tombol **Beli Lagi** untuk paket yang sama dan **Putuskan
+Koneksi** per voucher), `/batal` (batalkan
+pesanan pending), `/admin` (**Hubungi Admin**), `/bantuan`. Perintah ini terpasang otomatis sebagai shortcut chat
 (daftar perintah + tombol menu bot) saat Anda menekan **Sambungkan**,
 dan bot juga menampilkan keyboard shortcut persisten (Paket, Voucher Saya,
-Status, Batal, Bantuan) di bawah kolom ketik pelanggan. Bila pesanan
+Status, Batal, Bantuan, dan Hubungi Admin bila kontak admin diatur) di bawah kolom ketik pelanggan. Bila pesanan
 sebelumnya belum dibayar lalu pelanggan menekan paket lain, bot
 mengingatkan pesanan yang masih aktif (paket, nominal, Order ID)
 dengan tombol Bayar/Cek Status/Batalkan — pesanan baru tidak dibuat
@@ -40,6 +41,23 @@ luar bot (portal/kasir) tidak muncul di Voucher Saya; pelanggan seperti
 itu tetap hubungi admin. Bot yang sudah terhubung perlu menekan
 **Sambungkan** sekali lagi di menu Aplikasi Telegram agar shortcut
 `/voucher` terpasang.
+
+**Hubungi Admin** memakai nomor **WhatsApp Support** yang sudah Anda
+atur untuk portal pelanggan (pengaturan yang sama, tidak ada nomor yang
+tertanam di kode): tombolnya tampil di keyboard shortcut, di `/bantuan`,
+dan lewat perintah `/admin`, mengarah ke `https://wa.me/<nomor Anda>`.
+Bila nomor itu belum diisi, tombolnya tidak tampil dan `/admin`
+menjawab bahwa kontak admin belum diatur.
+
+**Pengingat voucher mau habis**: pembeli bot dikabari sekali per voucher
+sebelum masa aktifnya habis — paket jam-an 30 menit sebelumnya, paket
+1–2 hari 3 jam, paket mingguan 1 hari, paket bulanan 3 hari — lengkap
+tombol **Beli Lagi** untuk paket yang sama. Waktu habis dibaca dari
+komentar user hotspot MikroTik (diisi saat login pertama), jadi voucher
+yang belum pernah dipakai tidak diingatkan dan pengingatnya tidak
+mendahului masa aktif sebenarnya. Pengingat berjalan lewat cron
+`process/cron_retry.php` yang sudah ada; jadwalkan cron itu berkala
+(mis. tiap 5–15 menit) agar pengingat tepat waktu.
 
 Begitu bot terhubung, halaman website/portal pelanggan otomatis
 menampilkan tautan **Pesan lewat Bot Telegram** (menu navigasi, tombol
