@@ -1224,15 +1224,32 @@ if (!function_exists('mikhpay_tg_token')) {
     }
 
     /**
-     * "Voucher Saya": riwayat voucher yang dibeli chat ini (paket, kode,
-     * tanggal, status) + tombol Putuskan Koneksi per voucher lunas.
-     * Hanya pesanan chat ini yang pernah dibaca/ditampilkan.
+     * "Voucher Saya": voucher lunas + pesanan menunggu bayar yang masih
+     * aktif milik chat ini (paket, kode, tanggal, status). Tombol Beli
+     * Lagi/Putuskan Koneksi hanya untuk voucher lunas terbaru dan yang
+     * sedang terhubung (label berisi paket + kode) agar tidak berderet
+     * sama untuk semua riwayat. Pesanan dibatalkan, kedaluwarsa, dan
+     * pending yang sudah lewat masa bayarnya tidak ditampilkan. Hanya
+     * pesanan chat ini yang pernah dibaca/ditampilkan.
      */
     function mikhpay_tg_send_my_vouchers($chatId) {
-        $orders = array_slice(mikhpay_tg_orders($chatId), 0, 10);
+        $now = time();
+        $orders = array_values(array_filter(mikhpay_tg_orders($chatId),
+            function ($trans) use ($now) {
+                $status = (string)($trans['status'] ?? '');
+                if (in_array($status, ['settlement', 'processing', 'paid_pending_generate'], true)) {
+                    return true;
+                }
+                // Menunggu bayar aktif: batas yang sama dengan
+                // mikhpay_tg_pending_order().
+                return $status === 'pending'
+                    && ($now - (int)($trans['created_at'] ?? 0)) < 1200;
+            }));
+        $orders = array_slice($orders, 0, 10);
         if (empty($orders)) {
             return mikhpay_tg_send($chatId,
-                'Belum ada voucher yang dibeli lewat bot ini. Ketik /start untuk memilih paket.',
+                'Belum ada voucher lunas atau pesanan menunggu bayar lewat bot ini. '
+                . 'Ketik /start untuk memilih paket.',
                 null, true);
         }
         $active = mikhpay_tg_active_users($orders);
@@ -1240,11 +1257,10 @@ if (!function_exists('mikhpay_tg_token')) {
             'pending' => '⏳ Belum dibayar',
             'processing' => '💰 Dibayar, voucher dibuat',
             'paid_pending_generate' => '💰 Dibayar, voucher dibuat',
-            'cancelled' => '❌ Dibatalkan',
-            'expired' => '⌛ Kedaluwarsa',
         ];
         $text = "🎫 <b>Voucher Saya</b>\n";
         $keyboard = [];
+        $paidSeen = false;
         foreach ($orders as $trans) {
             $status = (string)($trans['status'] ?? 'pending');
             $when = (int)($trans['paid_at'] ?? $trans['created_at'] ?? 0);
@@ -1260,22 +1276,34 @@ if (!function_exists('mikhpay_tg_token')) {
                 } else {
                     $text .= "  Status: ⚪ Lunas, tidak sedang terhubung\n";
                 }
-                $keyboard[] = [[
-                    'text' => '🔁 Beli Lagi — ' . (string)($trans['profile'] ?? ''),
-                    'callback_data' => 'rebuy:' . mikhpay_tg_order_hash($trans),
-                ]];
-                $keyboard[] = [[
-                    'text' => '🔌 Putuskan Koneksi — ' . (string)($trans['profile'] ?? ''),
-                    'callback_data' => 'dc:' . mikhpay_tg_order_hash($trans),
-                ]];
+                // Tombol hanya untuk voucher lunas terbaru + yang sedang
+                // terhubung; riwayat lama cukup tampil di daftar.
+                $isNewestPaid = !$paidSeen;
+                $paidSeen = true;
+                $isConnected = $active !== null
+                    && !empty($active[(string)$trans['username']]);
+                if ($isNewestPaid || $isConnected) {
+                    $label = (string)($trans['profile'] ?? '')
+                        . ' • ' . (string)$trans['username'];
+                    $keyboard[] = [[
+                        'text' => '🔁 Beli Lagi — ' . $label,
+                        'callback_data' => 'rebuy:' . mikhpay_tg_order_hash($trans),
+                    ]];
+                    $keyboard[] = [[
+                        'text' => '🔌 Putuskan Koneksi — ' . $label,
+                        'callback_data' => 'dc:' . mikhpay_tg_order_hash($trans),
+                    ]];
+                }
             } else {
                 $text .= '  Status: ' . ($statusLabel[$status] ?? htmlspecialchars($status)) . "\n";
             }
         }
-        $text .= "\nMasa aktif mau habis? Tekan <b>Beli Lagi</b> untuk paket yang sama. "
-            . 'Gagal masuk karena MAC acak / ganti perangkat? Tekan '
-            . '<b>Putuskan Koneksi</b> pada voucher itu, lalu login lagi. '
-            . 'Sebaiknya matikan MAC acak untuk jaringan wifi ini agar tidak terulang.';
+        if ($keyboard !== []) {
+            $text .= "\nMasa aktif mau habis? Tekan <b>Beli Lagi</b> untuk paket yang sama. "
+                . 'Gagal masuk karena MAC acak / ganti perangkat? Tekan '
+                . '<b>Putuskan Koneksi</b> pada voucher itu, lalu login lagi. '
+                . 'Sebaiknya matikan MAC acak untuk jaringan wifi ini agar tidak terulang.';
+        }
         return mikhpay_tg_send($chatId, $text, $keyboard !== [] ? $keyboard : null, $keyboard === []);
     }
 

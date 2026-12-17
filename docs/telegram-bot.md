@@ -16,10 +16,13 @@ Pelanggan bisa membeli voucher hotspot langsung dari Telegram:
    pelanggan, tersimpan di riwayat chat sehingga tidak hilang.
 
 Perintah pelanggan: `/start` atau `/paket` (pilih paket), `/status`
-(cek pesanan / kirim ulang kode), `/voucher` (**Voucher Saya**: riwayat
-voucher yang dibeli chat itu — paket, kode, tanggal, status terhubung —
+(cek pesanan / kirim ulang kode), `/voucher` (**Voucher Saya**: voucher
+lunas dan pesanan menunggu bayar yang masih aktif milik chat itu —
+paket, kode, tanggal, status terhubung; pesanan dibatalkan/kedaluwarsa
+tidak ditampilkan —
 plus tombol **Beli Lagi** untuk paket yang sama dan **Putuskan
-Koneksi** per voucher), `/batal` (batalkan
+Koneksi** untuk voucher lunas terbaru/yang sedang terhubung, berlabel
+paket + kode voucher), `/batal` (batalkan
 pesanan pending), `/admin` (**Hubungi Admin**), `/bantuan`. Perintah ini terpasang otomatis sebagai shortcut chat
 (daftar perintah + tombol menu bot) saat Anda menekan **Sambungkan**,
 dan bot juga menampilkan keyboard shortcut persisten (Paket, Voucher Saya,

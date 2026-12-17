@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.87] - 2026-12-17
+
+### Diubah (Voucher Saya bot Telegram tanpa pesanan dibatalkan, tombol dirapikan)
+- **🎫 Voucher Saya** di bot Telegram kini hanya menampilkan voucher lunas (termasuk yang sedang dibuat setelah dibayar) dan pesanan menunggu bayar yang masih aktif (batas masa bayar yang sama dengan pesanan pending bot). Pesanan berstatus dibatalkan, kedaluwarsa, dan pending yang sudah lewat masa bayarnya tidak lagi ditampilkan (permintaan ilham 2026-12-17, "status dibatalkan itu gak perlu ditampilkan"); penyaringan dilakukan sebelum batas 10 teratas agar pesanan batal tidak menggeser voucher lunas yang lebih lama. Bila tidak ada yang tampil, bot menjawab belum ada voucher lunas/pesanan menunggu bayar dan mengarahkan ke `/start`.
+- Tombol **🔁 Beli Lagi** + **🔌 Putuskan Koneksi** tidak lagi berderet sama untuk semua riwayat: hanya voucher lunas terbaru dan yang sedang terhubung yang mendapat tombol, dengan label berisi paket + kode voucher (mis. "Putuskan Koneksi — 4-Jam • <kode>") agar jelas voucher mana yang dimaksud. Voucher lama yang tidak terhubung tetap tampil di daftar tanpa tombol. Uji mock diperluas jadi 95 kasus (lunas+pending aktif tampil, dibatalkan/kedaluwarsa/pending basi sembunyi, hanya-batal = pesan kosong, tombol terbaru+terhubung berlabel kode, voucher lama tanpa tombol). Belum push/deploy pada ronde ini.
+
 ### [MikhPay v3.2.86] - 2026-12-17
 
 ### Diubah (submenu sidebar tanpa kotak/border)

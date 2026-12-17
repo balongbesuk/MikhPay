@@ -535,6 +535,70 @@ check('shortcut Voucher Saya membuka riwayat',
     strpos(lastText($apiCalls), 'Voucher Saya') !== false);
 check('mask kode untuk log audit', mikhpay_tg_mask_code('kode1234') === 'ko***');
 
+// Voucher Saya hanya menampilkan lunas + menunggu bayar aktif;
+// dibatalkan/kedaluwarsa/pending basi disembunyikan.
+$mkOrder = function ($orderId, $chatId, $status, $profile, $createdAgo, $username = null) use ($base) {
+    $t = [
+        'status' => $status, 'order_id' => $orderId, 'session' => 'sesi',
+        'profile' => $profile, 'price' => 5045,
+        'created_at' => time() - $createdAgo,
+        'channel' => 'telegram', 'telegram_chat_id' => (string)$chatId,
+        'telegram_user_id' => (string)$chatId,
+    ];
+    if ($status === 'settlement') {
+        $t['paid_at'] = time() - $createdAgo;
+        $t['username'] = $username ?? ('kode' . $chatId);
+        $t['password'] = $t['username'];
+    }
+    writeTransactionFile($base . '/voucher/trans-' . $orderId . '.php', $t);
+};
+$mkOrder('MK-TEST-VS-LUNAS', 333, 'settlement', 'PaketLunas', 3600);
+$mkOrder('MK-TEST-VS-TERHUBUNG', 333, 'settlement', 'PaketTerhubung', 5400, 'kode333aktif');
+$mkOrder('MK-TEST-VS-LAMA', 333, 'settlement', 'PaketLama', 7200, 'kode333lama');
+$mkOrder('MK-TEST-VS-PENDING', 333, 'pending', 'PaketPendingAktif', 60);
+$mkOrder('MK-TEST-VS-BATAL', 333, 'cancelled', 'PaketBatal', 30);
+$mkOrder('MK-TEST-VS-KEDALUWARSA', 333, 'expired', 'PaketKedaluwarsa', 40);
+$mkOrder('MK-TEST-VS-BASI', 333, 'pending', 'PaketPendingBasi', 3600);
+$GLOBALS['mikhpay_tg_active_users_override'] = function ($orders) {
+    return ['kode1234' => 1, 'kode333aktif' => 1];
+};
+mikhpay_tg_handle_update(['update_id' => 1051, 'message' => [
+    'chat' => ['id' => 333, 'type' => 'private'], 'from' => ['id' => 333], 'text' => '/voucher',
+]]);
+$vsText = lastText($apiCalls);
+$vsKbTexts = [];
+foreach ($apiCalls[count($apiCalls) - 1][1]['reply_markup']['inline_keyboard'] ?? [] as $row) {
+    foreach ($row as $btn) $vsKbTexts[] = $btn['text'];
+}
+$GLOBALS['mikhpay_tg_active_users_override'] = function ($orders) {
+    return ['kode1234' => 1];
+};
+check('voucher saya: lunas + pending aktif tampil',
+    strpos($vsText, 'PaketLunas') !== false
+    && strpos($vsText, 'PaketPendingAktif') !== false
+    && strpos($vsText, 'Belum dibayar') !== false);
+check('voucher saya: dibatalkan/kedaluwarsa/pending basi disembunyikan',
+    strpos($vsText, 'PaketBatal') === false
+    && strpos($vsText, 'Dibatalkan') === false
+    && strpos($vsText, 'PaketKedaluwarsa') === false
+    && strpos($vsText, 'PaketPendingBasi') === false);
+check('voucher saya: tombol terbaru+terhubung berlabel paket+kode',
+    in_array('🔁 Beli Lagi — PaketLunas • kode333', $vsKbTexts, true)
+    && in_array('🔌 Putuskan Koneksi — PaketLunas • kode333', $vsKbTexts, true)
+    && in_array('🔌 Putuskan Koneksi — PaketTerhubung • kode333aktif', $vsKbTexts, true));
+check('voucher saya: voucher lama tidak terhubung tanpa tombol',
+    count($vsKbTexts) === 4
+    && strpos(implode('|', $vsKbTexts), 'PaketLama') === false);
+// Chat yang isinya hanya pesanan dibatalkan -> pesan kosong yang ramah.
+$mkOrder('MK-TEST-VS-HANYA-BATAL', 334, 'cancelled', 'PaketBatalSaja', 30);
+mikhpay_tg_handle_update(['update_id' => 1052, 'message' => [
+    'chat' => ['id' => 334, 'type' => 'private'], 'from' => ['id' => 334], 'text' => '/voucher',
+]]);
+check('voucher saya: hanya dibatalkan = pesan kosong ramah',
+    strpos(lastText($apiCalls), 'Belum ada voucher lunas') !== false
+    && strpos(lastText($apiCalls), 'PaketBatalSaja') === false
+    && strpos(lastText($apiCalls), '/start') !== false);
+
 // Hubungi Admin: nomor dari pengaturan portal_support_wa instalasi,
 // tombol hanya tampil bila nomor valid terisi.
 check('hubungi admin: belum diatur = tidak ada tautan',
