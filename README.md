@@ -1,12 +1,14 @@
 <p align="center">
-  <img src="img/logo.png" alt="MikhPay Logo" width="300" style="border-radius: 24px;" />
+  <img src="img/favicon.svg" alt="MikhPay Logo" width="120" />
 </p>
 
 # MikhPay - Modernized with REST API & QRIS Mandiri
 
 MikhPay (Mikrotik Hotspot Monitor & Transaction System) adalah aplikasi web berbasis PHP untuk mengelola dan memantau Hotspot MikroTik, khususnya untuk pembuatan voucher otomatis. Versi ini telah dimodernisasi dengan penambahan **REST API** untuk integrasi eksternal, **Portal Pembelian Voucher Mandiri** terintegrasi dengan **Sistem QRIS Dinamis Mandiri** (tanpa potongan payment gateway pihak ketiga), serta **Pengerasan Keamanan (Security Hardening)**.
 
-Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 oleh Laksamadi Guko](https://github.com/laksa19/mikhmonv3).
+Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 oleh Laksamadi Guko](https://github.com/laksa19/mikhmonv3) dan mengikuti lisensi GPL-3.0 dari proyek aslinya.
+
+**Versi saat ini: v3.2.86** — riwayat lengkap di [changelog.md](changelog.md).
 
 ---
 
@@ -23,7 +25,7 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
 
 3. **Verifikasi Pembayaran Otomatis Hybrid (`qris_verify.php` & `GoPayMerchantService.php`)**
    - **Dukungan GoPay Direct API & Android Forwarder / MacroDroid**: Mendukung pembacaan mutasi GoBiz langsung dari server maupun via webhook notifikasi HP, dilengkapi kunci transaksi global (`data/settlement.lock`) untuk mengurangi risiko voucher ganda.
-   - **Auto-Cleanup & Retry**: Dilengkapi *cronjob* pembersih transaksi kedaluwarsa (`cron_qris.php`) dan *worker retry* otomatis (`cron_retry.php`) untuk transaksi yang sudah lunas saat router sempat offline.
+   - **Auto-Cleanup & Retry**: Dilengkapi *cronjob* pembersih transaksi kedaluwarsa (`process/cron_qris.php`, transaksi pending lebih dari 30 menit dibersihkan agar kode unik bisa dipakai lagi) dan *worker retry* otomatis (`process/cron_retry.php`) untuk transaksi yang sudah lunas saat router sempat offline, sekaligus pengirim pengingat voucher mau habis ke bot Telegram. Jadwal ketiganya dirangkum di bagian **Jadwal Cron** di bawah.
 
 4. **Penguatan Keamanan Sistem (Security Hardening)**
    - **Brute-Force & CSRF Protection**: Membatasi kegagalan login maksimal **5 kali** (cooldown **10 menit**) serta wajib verifikasi token CSRF pada aksi sensitif admin.
@@ -31,7 +33,7 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
    - **Konfigurasi Aman `.env.php`**: Kunci API, token webhook, dan `ENCRYPTION_KEY` disimpan di berkas `.env.php` yang berhenti dieksekusi bila diakses langsung lewat web. Tetap batasi izin berkasnya di server (lihat panduan instalasi).
 
 5. **Pembaruan Sistem 1-Klik via Aplikasi (In-App One-Click Updater)**
-   - **Bebas Login SSH / Terminal VPS**: Admin dapat memeriksa versi baru dan memperbarui sistem langsung dari menu **About / Tentang** di panel web admin cukup dengan satu klik tombol.
+   - **Bebas Login SSH / Terminal VPS**: Admin dapat memeriksa versi baru dan memperbarui sistem langsung dari menu **Pengaturan > Tentang** di panel web admin cukup dengan satu klik tombol.
    - **Perlindungan Data**: Pada mode ZIP, updater melewati `.env.php`, `data/`, `voucher/`, `logs/`, dan `include/config.php`. Tetap buat cadangan sebelum memperbarui; tidak ada proses pembaruan yang boleh dianggap bebas risiko.
 
 6. **Bot Telegram Pemesanan Voucher (Opsional, Default Mati)**
@@ -46,7 +48,7 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
 
 ## 📦 Persyaratan Sistem (System Requirements)
 
-- **PHP**: Versi **7.4 atau lebih baru** (ekstensi `curl`, `json`, `mbstring`, `openssl`, dan `gd`; `zip` diperlukan untuk updater/backup ZIP).
+- **PHP**: Versi **7.4 atau lebih baru** (teruji di PHP 8.4; ekstensi `curl`, `json`, `mbstring`, dan `openssl`; `zip` diperlukan untuk updater/backup ZIP — tanpa `zip` backup memakai format cadangan TAR).
 - **Web Server**: Apache, Nginx (aaPanel / cPanel), LiteSpeed, atau **Mikhmon Server Windows** portable.
 - **RouterOS MikroTik**: Versi **v6.x** atau **v7.x** dengan service **API** (`IP > Services > api`, port `8728`) aktif.
 
@@ -122,7 +124,20 @@ WS_APP_ID=""
 WS_APP_KEY=""
 WS_APP_SECRET=""
 WS_CLUSTER="ap1"
+# Host/port/skema Soketi self-hosted (opsional, kosongkan untuk Pusher cloud)
+# WS_HOST=""
+# WS_PORT=""
+# WS_SCHEME=""
+
+# Bot Telegram (opsional, default mati) — cara utama dari menu
+# Pembayaran > Aplikasi Telegram; baris ini hanya fallback instalasi lama.
+# TELEGRAM_BOT_TOKEN=""
+# TELEGRAM_WEBHOOK_SECRET=""
+# TELEGRAM_ROUTER_SESSION=""
+# MIKHPAY_PUBLIC_URL="https://domainanda.com"
 ```
+> [!IMPORTANT]
+> Template `.env.php.example` memuat placeholder WebSocket (`YOUR_PUSHER_...`) dan `ENCRYPTION_KEY` contoh. Bila tidak memakai WebSocket, kosongkan `WS_APP_ID`/`WS_APP_KEY`/`WS_APP_SECRET`; `ENCRYPTION_KEY` wajib diganti nilai acak Anda sendiri sebelum menyimpan router pertama.
 
 Di Linux, batasi `.env.php` agar hanya bisa dibaca user PHP, misalnya `chmod 600 .env.php` dengan owner user PHP. Setelah mengubah `.env.php`, restart PHP-FPM bila server memakai OPcache agar nilai baru terbaca.
 
@@ -131,13 +146,13 @@ Di Linux, batasi `.env.php` agar hanya bisa dibaca user PHP, misalnya `chmod 600
 2. Masuk menggunakan akun bawaan pertama kali:
    - **Username**: `mikhmon`
    - **Password**: `1234`
-3. **Wajib sebelum dipakai**: di halaman **Admin Settings**, ubah **Username** dan **Password Admin** bawaan menjadi kredensial kuat milik Anda lalu klik **Save** (password disimpan sebagai hash `bcrypt`). Jangan membiarkan akun bawaan aktif pada server yang dapat diakses orang lain.
+3. **Wajib sebelum dipakai**: di menu **Pengaturan Admin**, ubah **Username** dan **Password Admin** bawaan menjadi kredensial kuat milik Anda lalu klik **Save** (password disimpan sebagai hash `bcrypt`). Jangan membiarkan akun bawaan aktif pada server yang dapat diakses orang lain.
 
 ### Langkah 5: Hubungkan Sesi Router MikroTik & Paket Voucher
 1. Pastikan port API MikroTik aktif di Winbox (**IP > Services > api**, port `8728`).
-2. Di halaman **Session List** MikhPay, klik **Add Router**:
-   - Isi **Session Name** (tanpa spasi, contoh: `Hotspot`), **IP MikroTik**, **Username**, **Password**, **Hotspot Name**, dan **DNS Name** (contoh: `wifi.net`), lalu klik **Save** dan **Connect**.
-3. Buat profil paket voucher di menu **Hotspot > User Profiles > Add Profile** (pastikan kolom **Price** dan **Selling Price** diisi agar paket tampil di halaman pembelian pelanggan `frontpage.php`).
+2. Di menu **Pengaturan > Tambah Router** MikhPay:
+   - Isi **Session Name** (tanpa spasi, contoh: `Hotspot`), **IP MikroTik**, **Username**, **Password**, **Hotspot Name**, dan **DNS Name** (contoh: `wifi.net`), lalu klik **Save** dan **Connect**. Sesi yang sudah ada dikelola di **Pengaturan > Pengaturan Sesi**.
+3. Buat profil paket voucher di menu **Profil > Tambah Profil** (pastikan kolom **Price** dan **Selling Price** diisi agar paket tampil di halaman pembelian pelanggan `frontpage.php`).
 
 > [!IMPORTANT]
 > Berkas `include/config.php` bawaan repositori sudah dikonfigurasi secara dinamis untuk memuat sesi dari database (`data/database.php`). Anda **TIDAK PERLU** menyalin atau mengubah nama `config.php.example` menjadi `config.php`.
@@ -145,13 +160,13 @@ Di Linux, batasi `.env.php` agar hanya bisa dibaca user PHP, misalnya `chmod 600
 ### Langkah 6: Siapkan Billing QRIS dan Verifikasi Pembayaran
 1. Pastikan `QRIS_MODE=true` dan `QRIS_STATIC_STRING` pada `.env.php` berisi string QRIS statis merchant Anda.
 2. Pilih jalur verifikasi pembayaran:
-   - **MikhPay-Forwarder (Android)**: buka menu **MikhPay Billing > Aplikasi Android** di panel admin untuk menyalin **Alamat Server**, **Token Webhook QRIS**, dan **API Key Admin** ke dua kolom terpisah di aplikasi. Token webhook juga dapat dibuat langsung dari menu itu (tersimpan di pengaturan aplikasi/database dan langsung berlaku; token `.env.php` dan token lama tetap diterima selama masa transisi). Panduan lengkapnya ada di [android-app/README.md](android-app/README.md).
+   - **MikhPay-Forwarder (Android)**: buka menu **Pembayaran > Aplikasi Android** di panel admin untuk menyalin **Alamat Server**, **Token Webhook QRIS**, dan **API Key Admin** ke dua kolom terpisah di aplikasi. Token webhook juga dapat dibuat langsung dari menu itu (tersimpan di pengaturan aplikasi/database dan langsung berlaku; token `.env.php` dan token lama tetap diterima selama masa transisi). Panduan lengkapnya ada di [android-app/README.md](android-app/README.md).
    - **GoPay Merchant Direct API**: hubungkan token GoBiz dari panel admin dan pasang cron `process/gopay_sync.php` seperti dijelaskan pada bagian GoPay di bawah.
    - **MacroDroid**: gunakan `QRIS_WEBHOOK_TOKEN`; pengiriman kunci lewat query string masih diterima untuk kompatibilitas, tetapi cara itu *deprecated* karena URL dapat tercatat di log.
 3. Uji satu transaksi bernominal kecil dan pastikan voucher terbit sebelum membuka portal untuk pelanggan.
 
-### 7. Daftar URL Halaman Utama
-*   **Web Admin Panel**: `http://domainanda.com/admin.php` (atau klik tombol **Lihat Portal Voucher** di sidebar Admin untuk pratinjau portal)
+### Daftar URL Halaman Utama
+*   **Web Admin Panel**: `http://domainanda.com/admin.php` (atau menu **Pengaturan > Lihat Portal Voucher** di sidebar Admin untuk pratinjau portal)
 *   **Portal Mandiri Pelanggan**: `http://domainanda.com/` (Otomatis memuat `frontpage.php`)
 *   **REST API**: `http://domainanda.com/api.php`
 *   **Webhook Verifikasi QRIS**: `http://domainanda.com/qris_verify.php`
@@ -191,7 +206,7 @@ Fitur bot untuk pelanggan:
 - **Pengingat mau habis**: pembeli dikabari sekali per voucher sebelum
   masa aktif habis (ambang mengikuti durasi paket), lengkap tombol
   Beli Lagi. Berjalan lewat cron `process/cron_retry.php` — jadwalkan
-  berkala (mis. tiap 5–15 menit) agar tepat waktu.
+  tiap 5 menit agar tepat waktu (lihat bagian Jadwal Cron).
 - **Hubungi Admin** (`/admin`): mengarah ke nomor WhatsApp Support
   yang sudah Anda atur untuk portal; bila belum diisi, tombolnya
   tidak tampil.
@@ -206,6 +221,28 @@ Default **mati** dan generik untuk semua instalasi: tidak ada domain,
 username bot, atau token yang tertanam di kode. Panduan lengkap
 (syarat, keamanan token, cara mematikan/mencabut, pemecahan masalah):
 [docs/telegram-bot.md](docs/telegram-bot.md).
+
+---
+
+## ⏰ Jadwal Cron (Wajib Diperiksa Sesudah Instalasi)
+
+Tiga worker latar belakang MikhPay berjalan lewat cron server. Tanpa jadwal ini, fitur terkait tidak berjalan sendiri:
+
+| Berkas | Interval | Fungsi | Wajib bila |
+| :--- | :--- | :--- | :--- |
+| `process/gopay_sync.php` | **tiap 1 menit** (`* * * * *`) | Polling mutasi GoBiz, heartbeat + refresh token GoPay di server, mencocokkan pembayaran saat pembeli menutup browser | Memakai GoPay Merchant Direct API |
+| `process/cron_retry.php` | **tiap 5 menit** (`*/5 * * * *`) | Retry penerbitan voucher yang sudah lunas saat router sempat offline + pengingat voucher mau habis ke bot Telegram | Memakai QRIS (dianjurkan selalu) / bot Telegram |
+| `process/cron_qris.php` | tiap 5–15 menit | Membersihkan transaksi pending lebih dari 30 menit agar kode unik bisa dipakai lagi | Memakai QRIS |
+
+Contoh aaPanel (menu **Cron > Shell Script**, Execute user `www`): `php /www/wwwroot/domainanda.com/process/cron_retry.php` dengan siklus **N Minutes (5)**. Contoh `crontab -e` Linux:
+
+```bash
+* * * * * php /var/www/html/process/gopay_sync.php >/dev/null 2>&1
+*/5 * * * * php /var/www/html/process/cron_retry.php >/dev/null 2>&1
+*/10 * * * * php /var/www/html/process/cron_qris.php >/dev/null 2>&1
+```
+
+Web Cron lewat HTTP juga didukung untuk ketiganya; kirim API key admin lewat header `X-API-Key`, jangan lewat query string. Bebannya ringan: tiap jalan hanya memeriksa antrean/transaksi yang relevan lalu selesai.
 
 ---
 
@@ -244,7 +281,7 @@ Untuk mengaktifkan pembacaan mutasi otomatis langsung dari server tanpa membutuh
 
 #### Langkah 2: Masukkan Token ke MikhPay
 1. Buka Web Admin Panel MikhPay Anda di browser: `http://localhost/admin.php`.
-2. Buka menu dropdown **MikhPay Billing** &gt; pilih **GoPay Merchant**.
+2. Buka menu **Pembayaran** &gt; pilih **Token GoPay**.
 3. Gulir ke bagian **Metode 2: Input Token Manual (Bypass Captcha)**.
 4. Tempelkan (*paste*) token atau string cookie yang telah Anda salin tadi ke kolom **Bearer Token / Cookie Sesi**.
 5. Klik tombol **Simpan & Uji Token**.
@@ -323,11 +360,11 @@ Sistem akan menghubungi server GoBiz untuk memvalidasi sesi dan mendeteksi nama 
        ```
      - Output saat tidak ada transaksi akan diawali `[GOPAY_SYNC]` dan menyatakan antrean bersih/tidak ada transaksi pending (redaksi persisnya dapat berbeda menurut status token).
    - **Metode 3: Pantau dari Web Admin MikhPay**:
-     - Buka menu **MikhPay Billing > GoPay Merchant**.
+     - Buka menu **Pembayaran > Token GoPay**.
      - Perhatikan baris **Terakhir Sinkronisasi (Last Sync)**: tanggal dan jam akan terus terbarui secara otomatis sesuai interval cron Anda.
 
 > [!NOTE]
-> **Privasi & Keamanan Git**: Token sesi dan kredensial router disimpan lokal, antara lain di `data/database.php`; ID mutasi yang sudah diproses ada di `data/gopay_processed.json`, transaksi di `voucher/`, dan log di `logs/`. Pola berkas runtime sensitif dimasukkan ke `.gitignore`, tetapi selalu periksa `git status` sebelum commit/push dan simpan berkas cadangan (yang dapat berisi `.env.php`) di tempat aman.
+> **Privasi & Keamanan Git**: Token sesi dan kredensial router disimpan lokal, antara lain di `data/database.php`; ID mutasi yang sudah diproses ada di `data/gopay_processed.json`, transaksi di `voucher/`, dan log di `logs/`. Selalu periksa `git status` sebelum commit/push agar berkas runtime sensitif tidak ikut terunggah dan simpan berkas cadangan (yang dapat berisi `.env.php`) di tempat aman.
 
 ---
 
@@ -337,8 +374,8 @@ Sebagai alternatif pengganti MacroDroid, Anda dapat menggunakan aplikasi Android
 
 ### Fitur Aplikasi Android:
 - **1-Click Login GoBiz & Auto-Sync Token**: Terintegrasi langsung dengan portal web resmi GoBiz via WebView di dalam aplikasi. Cukup login akun GoBiz di aplikasi, pasangan `access_token` dan `refresh_token` otomatis tertangkap dan langsung tersinkronkan ke server MikhPay Anda tanpa perlu DevTools/F12 di PC!
-- **Silent Auto-Refresh Token GoBiz**: Aplikasi memeriksa kebutuhan refresh token di latar belakang (*headless WebView*) dengan interval 6 jam selama sesi GoBiz masih berlaku; server juga memantau token lewat cron/heartbeat. Bila sesi kedaluwarsa, login ulang tetap diperlukan.
-- **Konfigurasi Dua Kolom Kunci**: Isi URL Webhook (`https://domainanda.com/qris_verify.php`), **Token Webhook QRIS** untuk `qris_verify.php`, dan **API Key Admin** untuk upload/cek status token GoPay. Kedua kunci itu berbeda dan tidak boleh tertukar. Ketiganya dapat disalin dari menu **MikhPay Billing > Aplikasi Android** di panel admin; nilai kunci tertutup secara bawaan dan hanya ditampilkan sesudah admin login menekan **Tampilkan**/**Salin**. Dari menu yang sama admin dapat membuat token webhook baru — token hasil generate sebelumnya berhenti berlaku, sedangkan token `.env.php` dan token lama tetap diterima selama masa transisi.
+- **Refresh Token Diurus Server**: Refresh token GoPay dilakukan server MikhPay sendiri lewat cron `gopay_sync.php` (heartbeat + refresh aktif), jadi aplikasi tidak lagi menjalankan refresh pasif di latar belakang. Kartu status token di aplikasi mengikuti status server. Login ulang di aplikasi hanya diperlukan bila refresh token benar-benar kedaluwarsa/dicabut; kolom opsional **Email GoBiz** membuat email terisi otomatis di form login (password/OTP tetap Anda isi dan tekan Masuk sendiri).
+- **Konfigurasi Dua Kolom Kunci**: Isi URL Webhook (`https://domainanda.com/qris_verify.php`), **Token Webhook QRIS** untuk `qris_verify.php`, dan **API Key Admin** untuk upload/cek status token GoPay. Kedua kunci itu berbeda dan tidak boleh tertukar. Ketiganya dapat disalin dari menu **Pembayaran > Aplikasi Android** di panel admin; nilai kunci tertutup secara bawaan dan hanya ditampilkan sesudah admin login menekan **Tampilkan**/**Salin**. Dari menu yang sama admin dapat membuat token webhook baru — token hasil generate sebelumnya berhenti berlaku, sedangkan token `.env.php` dan token lama tetap diterima selama masa transisi.
 - **Sistem Latar Belakang**: Menggunakan *NotificationListenerService* bawaan Android; pengecualian optimasi baterai tetap disarankan agar layanan tidak dihentikan sistem HP.
 - **Setelah Restart HP**: Android menghidupkan kembali listener lewat izin Notification Listener, tetapi buka aplikasi sekali sesudah restart untuk memastikan status hijau dan waktu “Terakhir aktif” terbaru.
 - **Abaikan Optimasi Baterai**: Satu ketukan tombol untuk menonaktifkan pembatasan daya baterai Android agar layanan tidak dibunuh oleh sistem HP secara sepihak.
@@ -431,7 +468,7 @@ Otentikasi dipisah menurut endpoint sejak v3.2.29:
 
 | Endpoint | Kunci yang diterima | Cara kirim yang dianjurkan |
 | :--- | :--- | :--- |
-| `qris_verify.php` | `QRIS_WEBHOOK_TOKEN`, atau `QRIS_SECRET_TOKEN` lama selama transisi. API key admin **ditolak**. | Header `X-API-Key` atau body form/JSON. Query `?token=`/`?api_key=` masih diterima untuk MacroDroid/aplikasi lama, tetapi *deprecated*. |
+| `qris_verify.php` | Token webhook dari menu **Pembayaran > Aplikasi Android** (tersimpan di database), `QRIS_WEBHOOK_TOKEN`, atau `QRIS_SECRET_TOKEN` lama selama transisi. API key admin **ditolak**. | Header `X-API-Key` atau body form/JSON. Query `?token=`/`?api_key=` masih diterima untuk MacroDroid/aplikasi lama, tetapi *deprecated*. |
 | `api.php?action=update_gopay_token` | Hanya `MIKHMON_API_KEY` (API key admin). Token webhook/secret **ditolak**. | Header `X-API-Key` atau body POST/JSON. **Tidak pernah** lewat query string/GET. |
 | `api.php` aksi lain (`profiles`, `generate`, `gopay_status`) | Gate umum saat ini menerima API key admin atau `QRIS_SECRET_TOKEN` lama. | Gunakan API key admin lewat header `X-API-Key`; jangan menyebar kunci admin ke perangkat yang hanya perlu webhook. |
 
@@ -488,6 +525,16 @@ curl -H "X-API-Key: API_KEY_ADMIN_ANDA" \
 *   **Solusi 1:** Masuk ke Admin Panel MikhPay Anda -> **Session Settings** -> klik **Edit** pada router Anda -> Ketik ulang password asli MikroTik Anda (misal `password_mikrotik_anda`) -> Klik **Save**. Ini akan mengenkripsi ulang password menggunakan kunci baru Anda di `.env.php`.
 *   **Penyebab 2 (API Port MikroTik Mati):** Fitur API pada MikroTik belum diaktifkan.
 *   **Solusi 2:** Buka Winbox -> masuk ke **IP > Services** -> pastikan status **`api`** (port `8728`) dalam keadaan aktif (Enabled).
+
+---
+
+### 6. Bot Telegram Tidak Merespons / Menu Bot di Website Tidak Tampil
+*   **Penyebab**: Bot belum disambungkan, webhook belum terpasang, atau server tidak bisa diakses publik lewat HTTPS (webhook Telegram wajib HTTPS). Menu **Pesan lewat Bot Telegram** di portal memang hanya tampil bila bot terhubung.
+*   **Solusi**: Buka **Pembayaran > Aplikasi Telegram**, tempel token dari @BotFather, tekan **Sambungkan**, lalu **Tes Koneksi**. Panduan lengkap: [docs/telegram-bot.md](docs/telegram-bot.md).
+
+### 7. Pengingat Voucher Mau Habis Tidak Terkirim
+*   **Penyebab**: Cron `process/cron_retry.php` belum terjadwal, atau voucher belum pernah login (waktu habis dibaca dari login pertama di MikroTik).
+*   **Solusi**: Jadwalkan `cron_retry.php` tiap 5 menit seperti bagian **Jadwal Cron** di atas.
 
 ---
 
