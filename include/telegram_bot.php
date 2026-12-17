@@ -97,6 +97,23 @@ if (!function_exists('mikhpay_tg_token')) {
         ];
     }
 
+    /**
+     * URL bot untuk tautan "Pesan lewat Bot Telegram" di portal publik.
+     * Hanya bila bot benar-benar aktif (terhubung, tidak diputuskan) dan
+     * username tersimpan valid; selain itu '' agar tautan tidak tampil.
+     * Username berasal dari getMe saat Sambungkan, bukan hardcode.
+     */
+    function mikhpay_tg_portal_bot_url() {
+        if (!mikhpay_tg_enabled()) {
+            return '';
+        }
+        $username = ltrim(mikhpay_tg_setting('telegram_bot_username'), '@');
+        if (!preg_match('/^[A-Za-z0-9_]{5,32}$/', $username)) {
+            return '';
+        }
+        return 'https://t.me/' . $username;
+    }
+
     /** Direktori runtime; bisa dialihkan saat pengujian lokal. */
     function mikhpay_tg_base_dir() {
         return isset($GLOBALS['mikhpay_tg_base_dir'])

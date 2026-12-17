@@ -2,6 +2,11 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.82] - 2026-12-17
+
+### Ditambahkan (menu Pesan lewat Bot Telegram di halaman website)
+- Portal pelanggan (`frontpage.php`) kini menampilkan tautan **Pesan lewat Bot Telegram** di menu navigasi desktop, tombol CTA hero, dan navigasi bawah HP — mengarah ke `https://t.me/<username bot instalasi ini>`. Tautan hanya tampil bila bot pemesanan benar-benar aktif/terhubung dan username-nya tersimpan dari menu **Aplikasi Telegram** (validasi format username; bot diputuskan atau belum disambungkan = tautan tidak tampil sama sekali). Generik untuk repo publik: tidak ada username/domain yang di-hardcode, alur beli web tidak berubah. Uji mock ditambah kasus tautan portal (aktif, username ber-@, tidak valid, diputuskan). Belum push/deploy pada ronde ini.
+
 ### [MikhPay v3.2.81] - 2026-12-17
 
 ### Diperbaiki/Ditambahkan (notifikasi pesanan aktif + shortcut chat bot Telegram)

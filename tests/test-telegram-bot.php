@@ -392,6 +392,21 @@ check('sambungkan alamat koreksi admin', $ok === true
     && mikhpay_tg_public_url() === 'https://toko.contoh.com');
 unset($_ENV['TELEGRAM_BOT_TOKEN'], $_ENV['TELEGRAM_WEBHOOK_SECRET']);
 
+// Tautan portal "Pesan lewat Bot Telegram": hanya saat bot aktif +
+// username tersimpan valid, mengarah t.me/<username> tanpa hardcode.
+check('tautan portal bot saat aktif',
+    mikhpay_tg_portal_bot_url() === 'https://t.me/bot_uji');
+$GLOBALS['mikhpay_tg_settings_override']['telegram_bot_username'] = '@bot_uji';
+check('tautan portal bot username ber-@', mikhpay_tg_portal_bot_url() === 'https://t.me/bot_uji');
+$GLOBALS['mikhpay_tg_settings_override']['telegram_bot_username'] = 'bot uji!';
+check('tautan portal bot username tidak valid disembunyikan',
+    mikhpay_tg_portal_bot_url() === '');
+$GLOBALS['mikhpay_tg_settings_override']['telegram_bot_username'] = 'bot_uji';
+$GLOBALS['mikhpay_tg_settings_override']['telegram_bot_disabled'] = '1';
+check('tautan portal bot saat diputuskan disembunyikan',
+    mikhpay_tg_portal_bot_url() === '');
+$GLOBALS['mikhpay_tg_settings_override']['telegram_bot_disabled'] = '';
+
 foreach (glob($base . '/voucher/*') ?: [] as $f) unlink($f);
 foreach (glob($base . '/data/*') ?: [] as $f) unlink($f);
 @rmdir($base . '/voucher'); @rmdir($base . '/data'); @rmdir($base);

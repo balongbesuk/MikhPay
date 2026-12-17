@@ -919,6 +919,12 @@ $portal_support_email = isset($dbSettings) ? $dbSettings->get('portal_support_em
 $portal_office_address = isset($dbSettings) ? $dbSettings->get('portal_office_address', '') : '';
 $portal_operational_hours = isset($dbSettings) ? $dbSettings->get('portal_operational_hours', '') : '';
 
+// Tautan "Pesan lewat Bot Telegram": hanya tampil bila bot pemesanan
+// terhubung (menu Aplikasi Telegram) dan username-nya tersimpan.
+include_once(__DIR__ . '/include/telegram_bot.php');
+$portal_telegram_bot_url = function_exists('mikhpay_tg_portal_bot_url')
+    ? mikhpay_tg_portal_bot_url() : '';
+
 // Safety defaults for env config
 $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN) : false;?>
 <!DOCTYPE html>
@@ -960,6 +966,9 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 <a href="#panduan">Cara Beli</a>
                 <a href="#syarat">Syarat & Ketentuan</a>
                 <a href="#kontak">Kontak</a>
+                <?php if ($portal_telegram_bot_url !== ''): ?>
+                <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Bot Telegram</a>
+                <?php endif; ?>
             </nav>
         </div>
     </header>
@@ -977,6 +986,9 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
         <p>Mulai dari Rp <?= number_format($harga_termurah, 0, ',', '.') ?><?= $harga_termurah_contoh ? ' (contoh)' : '' ?> saja. Pilih paket yang sesuai kebutuhan Anda, bayar instan menggunakan QRIS atau E-Wallet, dan langsung terhubung ke internet!</p>
         <div class="cta-group">
             <a href="#paket" class="btn-primary-action">Beli Voucher</a>
+            <?php if ($portal_telegram_bot_url !== ''): ?>
+            <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener" class="btn-secondary-action"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Pesan lewat Bot Telegram</a>
+            <?php endif; ?>
             <a href="#panduan" class="btn-secondary-action">Cara Beli</a>
         </div>
 
@@ -1648,6 +1660,12 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             <i class="fa fa-comments"></i>
             <span>Kontak</span>
         </a>
+        <?php if ($portal_telegram_bot_url !== ''): ?>
+        <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener" class="nav-item">
+            <i class="fa-brands fa-telegram"></i>
+            <span>Bot Telegram</span>
+        </a>
+        <?php endif; ?>
     </nav>
 
     <!-- QRIS Transaction Overlay -->

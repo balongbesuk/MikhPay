@@ -26,6 +26,12 @@ mengingatkan pesanan yang masih aktif (paket, nominal, Order ID)
 dengan tombol Bayar/Cek Status/Batalkan — pesanan baru tidak dibuat
 sebelum pesanan aktif dibayar atau dibatalkan.
 
+Begitu bot terhubung, halaman website/portal pelanggan otomatis
+menampilkan tautan **Pesan lewat Bot Telegram** (menu navigasi, tombol
+di bagian atas halaman, dan navigasi bawah di HP) yang mengarah ke
+bot Anda — pelanggan tidak perlu tahu username-nya. Bila bot belum
+disambungkan atau diputuskan, tautan itu tidak tampil.
+
 Fitur ini **default mati**. Tidak ada domain, username bot, atau token
 yang tertanam di kode — setiap instalasi memakai bot dan servernya
 sendiri. Bot hanya melayani chat pribadi (bukan grup), satu pesanan
