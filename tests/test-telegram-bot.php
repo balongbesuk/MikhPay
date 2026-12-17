@@ -32,7 +32,8 @@ $GLOBALS['mikhpay_tg_create_order_override'] = function ($chatId, $userId, $prof
         'status' => 'pending', 'order_id' => 'MK-TEST-' . $ordersCreated,
         'session' => 'sesi', 'profile' => $profileName, 'price' => 5045,
         'base_price' => 5000, 'validity' => '1d', 'created_at' => time(),
-        'session_id' => 'telegram:' . $chatId, 'qris_string' => 'QRIS',
+        'session_id' => 'telegram:' . $chatId,
+        'qris_string' => '00020101021226670018ID.CO.QRIS.WWW011893600915315590123402091234567890303UMI51440014ID.CO.QRIS.WWW0215ID20231234567890303UMI52045414530336054075045.005802ID5910CONTOH TOKO6007JAKARTA61051011062070703A016304ABCD',
         'channel' => 'telegram', 'telegram_chat_id' => (string)$chatId,
         'telegram_user_id' => (string)$userId,
         'telegram_claim_hash' => hash('sha256', 'token-uji'),
@@ -78,10 +79,25 @@ mikhpay_tg_handle_update(['update_id' => 3, 'callback_query' => [
     'message' => ['chat' => ['id' => 111, 'type' => 'private']],
 ]]);
 check('pesanan dibuat sekali', $ordersCreated === 1);
-check('nominal unik tampil', strpos(lastText($sent), 'Rp 5.045') !== false);
-$payKb = $sent[count($sent) - 1][1]['reply_markup']['inline_keyboard'] ?? [];
+$photoCall = $sent[count($sent) - 1];
+check('QRIS dikirim sebagai gambar di chat', $photoCall[0] === 'sendPhoto'
+    && substr($photoCall[1]['_photo_png'] ?? '', 0, 8) === "\x89PNG\r\n\x1a\n");
+check('caption nominal unik + order', strpos($photoCall[1]['caption'] ?? '', 'Rp 5.045') !== false
+    && strpos($photoCall[1]['caption'] ?? '', 'MK-TEST-1') !== false);
+$payKb = $photoCall[1]['reply_markup']['inline_keyboard'] ?? [];
 check('tombol QRIS ke portal+token klaim',
     isset($payKb[0][0]['url']) && strpos($payKb[0][0]['url'], 'https://contoh.com/frontpage.php?claim_order=MK-TEST-1&claim_token=') === 0);
+
+// Gambar QR gagal kirim -> jatuh ke pesan teks + tombol portal
+$realTransport = $GLOBALS['mikhpay_tg_transport'];
+$GLOBALS['mikhpay_tg_transport'] = function ($method, $params) use (&$sent) {
+    $sent[] = [$method, $params];
+    return $method !== 'sendPhoto';
+};
+$fallbackTrans = mikhpay_tg_pending_order(111);
+check('fallback teks bila gambar gagal', mikhpay_tg_send_payment(111, $fallbackTrans) === true
+    && strpos(lastText($sent), 'Rp 5.045') !== false);
+$GLOBALS['mikhpay_tg_transport'] = $realTransport;
 
 // Ketuk lagi -> pesanan pending yang sama (anti-dobel)
 mikhpay_tg_handle_update(['update_id' => 4, 'callback_query' => [

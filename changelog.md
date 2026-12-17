@@ -2,6 +2,11 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.80] - 2026-12-17
+
+### Ditambahkan (QRIS sebagai gambar langsung di chat Telegram)
+- Bot pemesanan kini mengirim gambar QRIS langsung di chat pelanggan (`sendPhoto`, caption nominal persis + Order ID), tidak lagi hanya tombol ke portal. Gambar digambar lokal server-side oleh encoder QR baru `lib/qr_png.php` (byte mode, ECC M, versi 1–40, mask otomatis; porting ringkas QR Code generator Project Nayuki, MIT; PNG ditulis tanpa GD) — string QRIS tidak pernah dikirim ke API QR/gambar pihak ketiga. Tombol **Tampilkan QRIS** ke halaman pembayaran portal tetap ada sebagai cadangan, dan bila gambar gagal dibuat/dikirim bot jatuh ke pesan teks lama. Generik untuk repo publik, tanpa konfigurasi baru. Uji mock diperluas (sendPhoto PNG, caption, fallback teks) dan hasil gambar diverifikasi ter-decode persis sama dengan string QRIS pesanan. Belum deploy live pada ronde ini.
+
 ### [MikhPay v3.2.79] - 2026-12-17
 
 ### Diperbaiki (deteksi alamat HTTPS webhook Telegram di belakang tunnel)

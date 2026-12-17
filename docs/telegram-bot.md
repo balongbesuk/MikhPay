@@ -4,9 +4,11 @@ Pelanggan bisa membeli voucher hotspot langsung dari Telegram:
 
 1. Pelanggan membuka bot Anda, menekan **Mulai** / mengetik `/start`.
 2. Bot menampilkan daftar paket berbayar dari MikroTik sebagai tombol.
-3. Pelanggan memilih paket, bot membuat pesanan dan mengirim nominal
-   persis (harga paket + kode unik, sama seperti portal web) plus tombol
-   **Tampilkan QRIS** yang membuka halaman pembayaran portal.
+3. Pelanggan memilih paket, bot membuat pesanan dan mengirim **gambar
+   QRIS langsung di chat** (digambar lokal di server Anda, string QRIS
+   tidak dikirim ke layanan gambar pihak ketiga) dengan caption nominal
+   persis (harga paket + kode unik, sama seperti portal web), plus tombol
+   **Tampilkan QRIS** ke halaman pembayaran portal sebagai cadangan.
 4. Pelanggan membayar QRIS. Pembayaran terverifikasi oleh jalur yang
    sudah ada (aplikasi forwarder Android / sinkronisasi GoPay) — tidak
    ada jalur verifikasi baru.
@@ -88,8 +90,9 @@ walau `.env.php` masih terisi.
 ## Langkah 3 — Uji
 
 1. Buka bot Anda di Telegram, ketik `/start` — daftar paket harus muncul.
-2. Pilih paket termurah, pastikan nominal = harga + kode unik 1–99 dan
-   tombol **Tampilkan QRIS** membuka halaman pembayaran portal.
+2. Pilih paket termurah, pastikan gambar QRIS tampil di chat, nominal
+   caption = harga + kode unik 1–99, dan tombol **Tampilkan QRIS**
+   membuka halaman pembayaran portal.
 3. Bayar nominal persisnya; setelah notifikasi pembayaran terverifikasi,
    kode voucher harus tiba di chat.
 4. Ketik `/status` — kode yang sama dikirim ulang. Buat pesanan baru

@@ -119,6 +119,37 @@ if (!function_exists('mikhpay_tg_token')) {
         if ($token === '') {
             return null;
         }
+        // sendPhoto: unggah PNG lokal sebagai multipart; string QRIS
+        // tidak pernah dikirim ke layanan gambar pihak ketiga.
+        if (!empty($params['_photo_png'])) {
+            $png = $params['_photo_png'];
+            unset($params['_photo_png']);
+            $boundary = '----mikhpay' . bin2hex(random_bytes(12));
+            $body = '';
+            foreach ($params as $key => $value) {
+                $body .= '--' . $boundary . "\r\nContent-Disposition: form-data; name=\"" . $key . "\"\r\n\r\n"
+                    . (is_array($value) ? json_encode($value) : (string)$value) . "\r\n";
+            }
+            $body .= '--' . $boundary . "\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"qris.png\"\r\n"
+                . "Content-Type: image/png\r\n\r\n" . $png . "\r\n--" . $boundary . "--\r\n";
+            $context = stream_context_create([
+                'http' => [
+                    'method' => 'POST',
+                    'header' => 'Content-Type: multipart/form-data; boundary=' . $boundary . "\r\n",
+                    'content' => $body,
+                    'timeout' => 15,
+                    'ignore_errors' => true,
+                ],
+                'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
+            ]);
+            $result = @file_get_contents('https://api.telegram.org/bot' . $token . '/' . $method, false, $context);
+            if ($result === false) {
+                writeAppLog('TELEGRAM_BOT_ERROR', 'Gagal memanggil Bot API: ' . $method);
+                return null;
+            }
+            $decoded = json_decode($result, true);
+            return is_array($decoded) ? $decoded : null;
+        }
         $context = stream_context_create([
             'http' => [
                 'method' => 'POST',
@@ -707,8 +738,47 @@ if (!function_exists('mikhpay_tg_token')) {
         return $host !== '' ? 'https://' . $host : '';
     }
 
-    /** Kirim instruksi bayar: nominal persis + tombol halaman QRIS portal. */
+    /**
+     * Kirim instruksi bayar: gambar QRIS langsung di chat (digambar lokal
+     * server-side, lib/qr_png.php) dengan caption nominal persis + order,
+     * tombol halaman QRIS portal tetap sebagai cadangan. Bila gambar
+     * gagal dibuat/dikirim, jatuh ke pesan teks lama.
+     */
     function mikhpay_tg_send_payment($chatId, $trans) {
+        $keyboard = null;
+        $base = mikhpay_tg_public_url();
+        if ($base !== '' && !empty($trans['telegram_claim_token'])) {
+            $link = $base . '/frontpage.php?claim_order=' . urlencode($trans['order_id'])
+                . '&claim_token=' . urlencode($trans['telegram_claim_token']);
+            $keyboard = [[['text' => '📷 Tampilkan QRIS', 'url' => $link]]];
+        }
+        $caption = "🧾 <b>Pesanan dibuat</b>\n\n"
+            . 'Paket: <b>' . htmlspecialchars((string)$trans['profile']) . "</b>\n"
+            . 'Bayar tepat: <b>' . mikhpay_tg_rupiah($trans['price']) . "</b>\n"
+            . 'Order ID: <code>' . htmlspecialchars((string)$trans['order_id']) . "</code>\n\n"
+            . 'Pindai QRIS di atas dan bayar dengan nominal persis (angka terakhir adalah kode unik '
+            . 'pesananmu). Kode voucher dikirim otomatis ke chat ini begitu pembayaran terverifikasi.\n\n'
+            . 'Pesanan berlaku 15 menit. Ketik /status untuk cek, /batal untuk membatalkan.';
+        if (!empty($trans['qris_string'])) {
+            include_once(__DIR__ . '/../lib/qr_png.php');
+            $png = mikhpay_qr_png((string)$trans['qris_string']);
+            if ($png !== null) {
+                $params = [
+                    'chat_id' => $chatId,
+                    'caption' => $caption,
+                    'parse_mode' => 'HTML',
+                    '_photo_png' => $png,
+                ];
+                if ($keyboard !== null) {
+                    $params['reply_markup'] = ['inline_keyboard' => $keyboard];
+                }
+                if (mikhpay_tg_api('sendPhoto', $params)) {
+                    return true;
+                }
+                writeAppLog('TELEGRAM_BOT_ERROR', 'Gagal mengirim gambar QRIS, jatuh ke teks, order '
+                    . ($trans['order_id'] ?? '?'));
+            }
+        }
         $text = "🧾 <b>Pesanan dibuat</b>\n\n"
             . 'Paket: <b>' . htmlspecialchars((string)$trans['profile']) . "</b>\n"
             . 'Bayar tepat: <b>' . mikhpay_tg_rupiah($trans['price']) . "</b>\n"
@@ -717,13 +787,6 @@ if (!function_exists('mikhpay_tg_token')) {
             . "(angka terakhir adalah kode unik pesananmu). Kode voucher dikirim otomatis ke chat ini "
             . "begitu pembayaran terverifikasi.\n\n"
             . 'Pesanan berlaku 15 menit. Ketik /status untuk cek, /batal untuk membatalkan.';
-        $keyboard = null;
-        $base = mikhpay_tg_public_url();
-        if ($base !== '' && !empty($trans['telegram_claim_token'])) {
-            $link = $base . '/frontpage.php?claim_order=' . urlencode($trans['order_id'])
-                . '&claim_token=' . urlencode($trans['telegram_claim_token']);
-            $keyboard = [[['text' => '📷 Tampilkan QRIS', 'url' => $link]]];
-        }
         return mikhpay_tg_send($chatId, $text, $keyboard);
     }
 
