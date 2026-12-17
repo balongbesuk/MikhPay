@@ -34,6 +34,14 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
    - **Bebas Login SSH / Terminal VPS**: Admin dapat memeriksa versi baru dan memperbarui sistem langsung dari menu **About / Tentang** di panel web admin cukup dengan satu klik tombol.
    - **Perlindungan Data**: Pada mode ZIP, updater melewati `.env.php`, `data/`, `voucher/`, `logs/`, dan `include/config.php`. Tetap buat cadangan sebelum memperbarui; tidak ada proses pembaruan yang boleh dianggap bebas risiko.
 
+6. **Bot Telegram Pemesanan Voucher (Opsional, Default Mati)**
+   - **Pesan Voucher dari Chat**: Pelanggan memilih paket lewat tombol di bot Telegram milik Anda sendiri, membayar QRIS nominal unik, lalu kode voucher dikirim otomatis ke chat dan tersimpan di riwayatnya.
+   - **QRIS sebagai Gambar di Chat**: Gambar QRIS digambar lokal di server Anda (string QRIS tidak dikirim ke layanan gambar pihak ketiga), lengkap caption nominal persis dan tombol cadangan ke halaman pembayaran portal.
+   - **Setting dari Aplikasi**: Cukup tempel token bot dari @BotFather di menu **Pembayaran > Aplikasi Telegram** lalu tekan **Sambungkan** — server memvalidasi token, membuat webhook secret, dan memasang webhook sendiri tanpa edit berkas atau terminal.
+   - **Pengalaman Pelanggan Lengkap**: Shortcut perintah + tombol menu bot dan keyboard persisten, notifikasi pesanan yang masih aktif bila menekan paket lain sebelum membayar, **Voucher Saya** (riwayat + status terhubung), **Beli Lagi** sekali tekan, **Putuskan Koneksi** untuk kasus MAC acak/ganti perangkat, pengingat voucher mau habis, tombol **Hubungi Admin**, dan kabar otomatis saat pembayaran QRIS aktif lagi untuk pelanggan yang sempat ditolak.
+   - **Tautan di Website**: Begitu bot terhubung, portal pelanggan otomatis menampilkan menu **Pesan lewat Bot Telegram**; bila bot belum disambungkan atau diputuskan, tautan itu tidak tampil.
+   - **Generik untuk Semua Instalasi**: Tidak ada domain, username bot, atau token yang tertanam di kode — setiap instalasi memakai bot dan servernya sendiri. Panduan lengkap: [docs/telegram-bot.md](docs/telegram-bot.md).
+
 ---
 
 ## 📦 Persyaratan Sistem (System Requirements)
@@ -150,12 +158,53 @@ Di Linux, batasi `.env.php` agar hanya bisa dibaca user PHP, misalnya `chmod 600
 *   **Webhook Bot Telegram** (opsional): `https://domainanda.com/telegram_webhook.php`
 
 ### Langkah 7 (Opsional): Bot Telegram Pemesanan Voucher
-Pelanggan bisa pesan voucher lewat bot Telegram milik Anda sendiri:
-`/start` → pilih paket → bayar QRIS nominal unik → kode voucher dikirim
-ke chat. Default **mati**; aktif setelah Anda membuat bot di @BotFather lalu
-menempel tokennya di menu **Pembayaran > Aplikasi Telegram** dan
-menekan **Sambungkan** — server memasang webhook sendiri, tanpa edit
-berkas. Panduan lengkap untuk semua instalasi:
+Pelanggan bisa pesan voucher lewat bot Telegram milik Anda sendiri —
+tanpa aplikasi tambahan dan tanpa admin turun tangan:
+
+1. **Buat bot** di [@BotFather](https://t.me/BotFather) (`/newbot`),
+   simpan tokennya baik-baik dan jangan tempel token di chat/commit.
+2. **Sambungkan dari aplikasi**: buka menu **Pembayaran > Aplikasi
+   Telegram** di panel admin, tempel token, tekan **Sambungkan**.
+   Server memvalidasi token, membuat webhook secret otomatis, dan
+   memasang webhook ke instalasi Anda sendiri — tanpa edit `.env.php`
+   atau menjalankan perintah terminal. Syaratnya server bisa diakses
+   publik lewat HTTPS (webhook Telegram wajib HTTPS) dan verifikasi
+   pembayaran QRIS sudah bekerja.
+3. **Pelanggan membeli**: `/start` → pilih paket dari tombol → bot
+   mengirim gambar QRIS langsung di chat dengan nominal persis →
+   bayar → kode voucher dikirim otomatis ke chat pelanggan.
+
+Fitur bot untuk pelanggan:
+
+- **Shortcut chat**: perintah `/start`, `/paket`, `/status`,
+  `/voucher`, `/batal`, `/admin`, `/bantuan` terpasang otomatis sebagai
+  daftar perintah + tombol menu bot saat Sambungkan, ditambah keyboard
+  shortcut persisten di bawah kolom ketik.
+- **Notif pesanan aktif**: satu pesanan pending per pelanggan; menekan
+  paket lain sebelum membayar memunculkan pengingat pesanan yang masih
+  aktif lengkap tombol Bayar/Cek Status/Batalkan.
+- **Voucher Saya** (`/voucher`): riwayat voucher yang dibeli chat itu
+  (paket, kode, tanggal, status terhubung), tombol **Beli Lagi**
+  sekali tekan untuk paket yang sama, dan **Putuskan Koneksi** per
+  voucher — membantu pelanggan yang gagal masuk karena MAC
+  acak/ganti perangkat, hanya untuk voucher milik chat itu sendiri.
+- **Pengingat mau habis**: pembeli dikabari sekali per voucher sebelum
+  masa aktif habis (ambang mengikuti durasi paket), lengkap tombol
+  Beli Lagi. Berjalan lewat cron `process/cron_retry.php` — jadwalkan
+  berkala (mis. tiap 5–15 menit) agar tepat waktu.
+- **Hubungi Admin** (`/admin`): mengarah ke nomor WhatsApp Support
+  yang sudah Anda atur untuk portal; bila belum diisi, tombolnya
+  tidak tampil.
+- **Kabar pembayaran aktif lagi**: bila verifikasi QRIS otomatis
+  sedang tidak bisa (mis. token GoPay kedaluwarsa), bot menolak
+  pesanan baru seperti portal web; pelanggan yang sempat ditolak
+  dikabari otomatis begitu pembayaran aktif lagi.
+- **Menu di website**: portal pelanggan otomatis menampilkan tautan
+  **Pesan lewat Bot Telegram** begitu bot terhubung.
+
+Default **mati** dan generik untuk semua instalasi: tidak ada domain,
+username bot, atau token yang tertanam di kode. Panduan lengkap
+(syarat, keamanan token, cara mematikan/mencabut, pemecahan masalah):
 [docs/telegram-bot.md](docs/telegram-bot.md).
 
 ---
