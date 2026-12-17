@@ -618,7 +618,7 @@ uasort($profileSales, function($a, $b) {
 
 <div class="row mp-billing">
     <div class="col-12">
-        <div id="toastContainer" class="toast-container"></div>
+        <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="false"></div>
         
         <!-- Welcome Status Banner -->
         <div class="dash-welcome">
@@ -636,7 +636,7 @@ uasort($profileSales, function($a, $b) {
                     <div class="dash-welcome-badges">
                         <span class="welcome-badge"><i class="fa fa-clock-o"></i> <?= ($langid == 'id') ? 'Antrean' : 'Queue' ?>: <?= count($pendingTransactions) ?></span>
                         <span class="welcome-badge"><i class="fa fa-check-circle"></i> <?= ($langid == 'id') ? 'Sukses' : 'Success' ?>: <?= $successCount ?></span>
-                        <span class="welcome-badge"><i class="fa fa-money"></i> Rp <?= number_format($totalRevenue, 0, ',', '.') ?></span>
+                        <span class="welcome-badge"><i class="fa fa-money"></i> Omzet: Rp <?= number_format($totalRevenue, 0, ',', '.') ?></span>
                     </div>
                 </div>
                 <div class="dash-welcome-time">
@@ -647,49 +647,49 @@ uasort($profileSales, function($a, $b) {
         </div>
 
         <?php if (!empty($success_msg)): ?>
-            <div class="alert-box success">
+            <div class="alert-box success" role="status">
                 <i class="fa fa-check-circle"></i>
                 <div><?= htmlspecialchars($success_msg) ?></div>
             </div>
         <?php endif; ?>
         
         <?php if (!empty($error_msg)): ?>
-            <div class="alert-box error">
+            <div class="alert-box error" role="alert">
                 <i class="fa fa-exclamation-circle"></i>
                 <div><?= htmlspecialchars($error_msg) ?></div>
             </div>
         <?php endif; ?>
 
         <div class="tab-container">
-            <div class="tab-headers">
-                <button class="tab-header-btn active" onclick="openTab('tab-pending', this)">
+            <div class="tab-headers" role="tablist" aria-label="Menu Pembayaran">
+                <button type="button" role="tab" id="btn-tab-pending" aria-controls="tab-pending" aria-selected="true" tabindex="0" class="tab-header-btn active" onclick="openTab('tab-pending', this)">
                     <i class="fa fa-clock-o"></i> <?= $_pending_queue ?> (<?= count($pendingTransactions) ?>)
                 </button>
-                <button class="tab-header-btn" onclick="openTab('tab-analytics', this)">
+                <button type="button" role="tab" id="btn-tab-analytics" aria-controls="tab-analytics" aria-selected="false" tabindex="-1" class="tab-header-btn" onclick="openTab('tab-analytics', this)">
                     <i class="fa fa-line-chart"></i> <?= $_sales_analytics ?>
                 </button>
-                <button class="tab-header-btn" onclick="openTab('tab-history', this)">
+                <button type="button" role="tab" id="btn-tab-history" aria-controls="tab-history" aria-selected="false" tabindex="-1" class="tab-header-btn" onclick="openTab('tab-history', this)">
                     <i class="fa fa-history"></i> <?= $_transaction_history ?>
                 </button>
-                <button class="tab-header-btn" onclick="openTab('tab-logs', this)">
+                <button type="button" role="tab" id="btn-tab-logs" aria-controls="tab-logs" aria-selected="false" tabindex="-1" class="tab-header-btn" onclick="openTab('tab-logs', this)">
                     <i class="fa fa-terminal"></i> <?= $_activity_log ?> <span id="wsStatusBadge" class="mp-badge mp-badge-neutral" style="margin-left: 6px;">Mengecek...</span>
                 </button>
-                <button class="tab-header-btn" onclick="openTab('tab-gopay', this)">
+                <button type="button" role="tab" id="btn-tab-gopay" aria-controls="tab-gopay" aria-selected="false" tabindex="-1" class="tab-header-btn" onclick="openTab('tab-gopay', this)">
                     <i class="fa fa-qrcode"></i> GoPay Merchant
                 </button>
-                <button class="tab-header-btn" onclick="openTab('tab-android', this)">
+                <button type="button" role="tab" id="btn-tab-android" aria-controls="tab-android" aria-selected="false" tabindex="-1" class="tab-header-btn" onclick="openTab('tab-android', this)">
                     <i class="fa fa-android"></i> <?= $_android_app ?>
                 </button>
-                <button class="tab-header-btn" onclick="openTab('tab-telegram', this)">
+                <button type="button" role="tab" id="btn-tab-telegram" aria-controls="tab-telegram" aria-selected="false" tabindex="-1" class="tab-header-btn" onclick="openTab('tab-telegram', this)">
                     <i class="fa fa-paper-plane"></i> <?= $_telegram_app ?>
                 </button>
-                <button class="tab-header-btn" onclick="openTab('tab-settings', this)">
+                <button type="button" role="tab" id="btn-tab-settings" aria-controls="tab-settings" aria-selected="false" tabindex="-1" class="tab-header-btn" onclick="openTab('tab-settings', this)">
                     <i class="fa fa-sliders"></i> <?= $_settings ?>
                 </button>
             </div>
 
             <!-- Panel Pending Transactions -->
-            <div id="tab-pending" class="tab-panel active">
+            <div id="tab-pending" role="tabpanel" tabindex="0" aria-labelledby="btn-tab-pending" class="tab-panel active">
                 <?php if (empty($pendingTransactions)): ?>
                     <div class="mp-card">
                         <div class="mp-card-body mp-empty">
@@ -708,17 +708,17 @@ uasort($profileSales, function($a, $b) {
                             <h3><i class="fa fa-clock-o"></i> <?= $_pending_queue_title ?></h3>
                         </div>
                         <div class="mp-card-body">
-                            <div class="mp-table-wrap">
+                            <div class="mp-table-wrap" tabindex="0" role="region" aria-label="Tabel antrean tertunda, geser horizontal untuk kolom lain">
                                 <table class="mp-table">
                                     <thead>
                                         <tr>
-                                            <th><?= $_payment_time ?></th>
-                                            <th><?= $_order_id ?></th>
-                                            <th><?= $_router_session ?></th>
-                                            <th><?= $_package_profile ?></th>
-                                            <th><?= $_amount ?></th>
-                                            <th style="text-align: center;"><?= $_status ?></th>
-                                            <th style="text-align: center;"><?= $_action ?></th>
+                                            <th scope="col"><?= $_payment_time ?></th>
+                                            <th scope="col"><?= $_order_id ?></th>
+                                            <th scope="col"><?= $_router_session ?></th>
+                                            <th scope="col"><?= $_package_profile ?></th>
+                                            <th scope="col"><?= $_amount ?></th>
+                                            <th scope="col" style="text-align: center;"><?= $_status ?></th>
+                                            <th scope="col" style="text-align: center;"><?= $_action ?></th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -733,11 +733,11 @@ uasort($profileSales, function($a, $b) {
                                                     <span class="badge-status paid_pending">Router Offline</span>
                                                 </td>
                                                 <td style="text-align: center;">
-                                                    <form method="post" action="" style="display: inline;">
+                                                    <form method="post" action="" style="display: inline;" onsubmit="this.querySelector('button[type=submit]').disabled = true;">
                                                         <?= csrf_field() ?>
                                                         <input type="hidden" name="action" value="retry" />
                                                         <input type="hidden" name="order_id" value="<?= htmlspecialchars($pt['order_id']) ?>" />
-                                                        <button type="submit" class="btn bg-red mp-retry-btn" style="margin: 0; padding: 6px 12px; font-size: 12px;">
+                                                        <button type="submit" class="btn bg-red mp-retry-btn" aria-label="<?= htmlspecialchars($_retry_generate . ' ' . $pt['order_id'], ENT_QUOTES, 'UTF-8') ?>" style="margin: 0; padding: 6px 12px; font-size: 12px;">
                                                             <i class="fa fa-refresh"></i> <?= $_retry_generate ?>
                                                         </button>
                                                     </form>
@@ -753,7 +753,7 @@ uasort($profileSales, function($a, $b) {
             </div>
 
             <!-- Panel Sales Analytics -->
-            <div id="tab-analytics" class="tab-panel">
+            <div id="tab-analytics" role="tabpanel" tabindex="0" aria-labelledby="btn-tab-analytics" class="tab-panel">
                 <!-- Summary Stats -->
                 <div class="row" style="margin-bottom: 20px;">
                     <div class="col-4" style="display: flex !important; flex-direction: column !important;">
@@ -802,7 +802,7 @@ uasort($profileSales, function($a, $b) {
                                 <h3><i class="fa fa-line-chart"></i> <?= ($langid == 'id') ? 'Tren Omzet Harian (30 Hari)' : 'Daily Revenue (30 Days)' ?></h3>
                             </div>
                             <div class="mp-card-body" style="position: relative; min-height: 250px;">
-                                <canvas id="dailySalesChart" style="max-height: 300px; width: 100%;"></canvas>
+                                <canvas id="dailySalesChart" role="img" aria-label="Grafik tren omzet harian 30 hari" style="max-height: 300px; width: 100%;"></canvas>
                                 <div id="chart-offline-msg" style="display:none; text-align:center; padding:40px 20px; color:var(--text-muted);">
                                     <i class="fa fa-wifi" style="font-size:24px; margin-bottom:8px; display:block; opacity:0.4;"></i>
                                     <?= ($langid == 'id') ? 'Chart.js tidak termuat (offline).' : 'Chart.js could not load (offline).' ?>
@@ -823,7 +823,7 @@ uasort($profileSales, function($a, $b) {
                                 <h3><i class="fa fa-pie-chart"></i> <?= ($langid == 'id') ? 'Distribusi Paket' : 'Top Packages' ?></h3>
                             </div>
                             <div class="mp-card-body" style="position: relative; min-height: 250px;">
-                                <canvas id="profileSalesChart" style="max-height: 300px; width: 100%;"></canvas>
+                                <canvas id="profileSalesChart" role="img" aria-label="Grafik distribusi paket terjual" style="max-height: 300px; width: 100%;"></canvas>
                                 <div id="doughnut-offline-msg" style="display:none; text-align:center; padding:40px 20px; color:var(--text-muted);">
                                     <i class="fa fa-wifi" style="font-size:24px; margin-bottom:8px; display:block; opacity:0.4;"></i>
                                     <?= ($langid == 'id') ? 'Chart.js tidak termuat.' : 'Chart.js could not load.' ?>
@@ -840,7 +840,7 @@ uasort($profileSales, function($a, $b) {
             </div>
 
             <!-- Panel Transaction History -->
-            <div id="tab-history" class="tab-panel">
+            <div id="tab-history" role="tabpanel" tabindex="0" aria-labelledby="btn-tab-history" class="tab-panel">
                 <?php if (empty($historyTransactions)): ?>
                     <div class="mp-card">
                         <div class="mp-card-body mp-empty">
@@ -869,17 +869,17 @@ uasort($profileSales, function($a, $b) {
                                 </select>
                             </div>
                             
-                            <div class="mp-table-wrap">
+                            <div class="mp-table-wrap" tabindex="0" role="region" aria-label="Tabel riwayat transaksi, geser horizontal untuk kolom lain">
                                 <table class="mp-table">
                                     <thead>
                                         <tr>
-                                            <th>Waktu Transaksi</th>
-                                            <th>Order ID</th>
-                                            <th>Sesi Router</th>
-                                            <th>Paket / Profil</th>
-                                            <th>Nominal</th>
-                                            <th>Voucher (User / Pass)</th>
-                                            <th style="text-align: center;">Status</th>
+                                            <th scope="col">Waktu Transaksi</th>
+                                            <th scope="col">Order ID</th>
+                                            <th scope="col">Sesi Router</th>
+                                            <th scope="col">Paket / Profil</th>
+                                            <th scope="col">Nominal</th>
+                                            <th scope="col">Voucher (User / Pass)</th>
+                                            <th scope="col" style="text-align: center;">Status</th>
                                         </tr>
                                     </thead>
                                     <tbody id="historyTableBody">
@@ -932,26 +932,26 @@ uasort($profileSales, function($a, $b) {
             </div>
 
             <!-- Panel Live Activity Logs -->
-            <div id="tab-logs" class="tab-panel">
+            <div id="tab-logs" role="tabpanel" tabindex="0" aria-labelledby="btn-tab-logs" class="tab-panel">
                 <div class="mp-card">
                     <div class="mp-card-header">
                         <div class="console-header">
                             <h3><i class="fa fa-terminal"></i> Log Aktivitas Real-Time</h3>
                             <div style="display: flex; gap: 8px; align-items: center;">
-                                <select id="logFilterLevel" onchange="filterConsoleLogs()" class="form-control" style="padding: 4px 8px; font-size: 12px; border-radius: 6px; width: 130px; display: inline-block; height: auto; cursor: pointer; background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-color);">
+                                <select id="logFilterLevel" aria-label="Filter level log" onchange="filterConsoleLogs()" class="form-control" style="padding: 4px 8px; font-size: 12px; border-radius: 6px; width: 130px; display: inline-block; height: auto; cursor: pointer; background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-color);">
                                     <option value="all">Semua Level</option>
                                     <option value="success">Sukses / Settlement</option>
                                     <option value="error">Error / Gagal</option>
                                     <option value="info">Info / <?= $_pending ?></option>
                                 </select>
-                                <button type="button" class="btn bg-grey" onclick="clearConsoleLogUI()" style="margin: 0; padding: 4px 10px; font-size: 12px;">
+                                <button type="button" class="btn mp-btn-secondary" onclick="clearConsoleLogUI()" style="margin: 0; padding: 4px 10px; font-size: 12px;">
                                     <i class="fa fa-trash-o"></i> Clear UI
                                 </button>
                             </div>
                         </div>
                     </div>
                     <div class="mp-card-body">
-                        <div id="logsConsole" class="console-container">
+                        <div id="logsConsole" class="console-container" tabindex="0" role="region" aria-label="Konsol log aktivitas, dapat digulir">
                             <div class="console-line" style="color: #64748b;"><i class="fa fa-info-circle"></i> Memuat catatan log aktivitas...</div>
                         </div>
                         <div style="font-size: 11px; color: var(--text-muted); margin-top: 10px; text-align: left;">
@@ -962,16 +962,18 @@ uasort($profileSales, function($a, $b) {
             </div>
 
             <!-- Panel GoPay Merchant Integration -->
-            <div id="tab-gopay" class="tab-panel">
+            <div id="tab-gopay" role="tabpanel" tabindex="0" aria-labelledby="btn-tab-gopay" class="tab-panel">
 
                 <!-- Header Info & Mode Explanation -->
                 <div class="mp-card">
                     <div class="mp-card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-                        <h3><i class="fa fa-qrcode" style="color: #008BC9;"></i> Integrasi GoPay Merchant (<code>com.gojek.gopaymerchant</code>)</h3>
-                        <?php if ($gopayStatus['is_connected']): ?>
+                        <h3><i class="fa fa-qrcode" aria-hidden="true"></i> Integrasi GoPay Merchant</h3>
+                        <?php if ($gopayStatus['is_connected'] && $gopayStatus['token_status'] === 'expired'): ?>
+                            <div class="sync-status syncing"><span class="status-dot syncing"></span> Terhubung — Token Kedaluwarsa</div>
+                        <?php elseif ($gopayStatus['is_connected']): ?>
                             <div class="sync-status connected"><span class="status-dot connected"></span> Terhubung: <?= htmlspecialchars(!empty($gopayStatus['merchant_name']) ? $gopayStatus['merchant_name'] : ($gopayStatus['phone'] ?: 'Manual Sesi')) ?></div>
                         <?php else: ?>
-                            <div class="sync-status disconnected"><span class="status-dot disconnected"></span> Belum Terhubung</div>
+                            <div class="sync-status syncing"><span class="status-dot syncing"></span> Belum Terhubung</div>
                         <?php endif; ?>
                     </div>
                     <div class="mp-card-body">
@@ -990,7 +992,7 @@ uasort($profileSales, function($a, $b) {
                                     <h4 style="margin: 0 0 14px 0; font-size: 15px; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
                                         <i class="fa fa-mobile" style="font-size: 20px; color: #10B981;"></i> 
                                         Metode 1: Login via Nomor HP & OTP
-                                    </h4>
+                                     <span class="mp-badge mp-badge-success">Direkomendasikan</span></h4>
                                     <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
                                         Koneksikan langsung ke akun <b>com.gojek.gopaymerchant</b> Anda. Sistem akan meminta kode OTP via SMS atau WhatsApp.
                                     </p>
@@ -1000,8 +1002,8 @@ uasort($profileSales, function($a, $b) {
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="action" value="gopay_request_otp" />
                                         <div class="form-group" style="margin-bottom: 12px;">
-                                            <label style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 6px;">Nomor HP Akun GoPay Merchant:</label>
-                                            <input type="text" name="phone" class="form-control" placeholder="Contoh: 08123456789 atau +628123456789" value="<?= isset($_SESSION['gopay_temp_phone']) ? htmlspecialchars($_SESSION['gopay_temp_phone']) : '' ?>" required style="height: 42px; font-size: 13px;" />
+                                            <label for="gopayPhone" style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 6px;">Nomor HP Akun GoPay Merchant:</label>
+                                            <input type="tel" inputmode="tel" autocomplete="tel" id="gopayPhone" name="phone" class="form-control" placeholder="Contoh: 08123456789 atau +628123456789" value="<?= isset($_SESSION['gopay_temp_phone']) ? htmlspecialchars($_SESSION['gopay_temp_phone']) : '' ?>" required style="height: 42px; font-size: 13px;" />
                                         </div>
                                         <button type="submit" class="btn bg-blue" style="width: 100%; padding: 10px; font-weight: bold; border-radius: 8px;">
                                             <i class="fa fa-paper-plane"></i> Kirim Kode OTP
@@ -1011,7 +1013,7 @@ uasort($profileSales, function($a, $b) {
                                     <?php if (isset($_SESSION['gopay_temp_otp_token'])): ?>
                                         <!-- Form Verifikasi OTP -->
                                         <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 14px; margin-top: 14px;">
-                                            <div style="font-size: 12px; font-weight: bold; color: #10B981; margin-bottom: 8px;">
+                                            <div style="font-size: 12px; font-weight: bold; color: #047857; margin-bottom: 8px;">
                                                 <i class="fa fa-check-circle"></i> OTP Dikirim ke <?= htmlspecialchars($_SESSION['gopay_temp_phone']) ?>
                                             </div>
                                             <form method="post" action="">
@@ -1019,8 +1021,8 @@ uasort($profileSales, function($a, $b) {
                                                 <input type="hidden" name="action" value="gopay_verify_otp" />
                                                 <input type="hidden" name="otp_token" value="<?= htmlspecialchars($_SESSION['gopay_temp_otp_token']) ?>" />
                                                 <div class="form-group" style="margin-bottom: 12px;">
-                                                    <label style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 6px;">Masukkan Kode OTP (4-6 Digit):</label>
-                                                    <input type="text" name="otp" maxlength="8" class="form-control" placeholder="1234" required style="height: 42px; font-size: 16px; font-weight: bold; letter-spacing: 4px; text-align: center;" />
+                                                    <label for="gopayOtp" style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 6px;">Masukkan Kode OTP (4-6 Digit):</label>
+                                                    <input type="text" inputmode="numeric" autocomplete="one-time-code" id="gopayOtp" name="otp" maxlength="8" class="form-control" placeholder="1234" required style="height: 42px; font-size: 16px; font-weight: bold; letter-spacing: 4px; text-align: center;" />
                                                 </div>
                                                 <button type="submit" class="btn bg-green" style="width: 100%; padding: 10px; font-weight: bold; border-radius: 8px;">
                                                     <i class="fa fa-key"></i> Verifikasi & Hubungkan Akun
@@ -1044,19 +1046,19 @@ uasort($profileSales, function($a, $b) {
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="action" value="gopay_save_manual_token" />
                                         <div class="form-group" style="margin-bottom: 12px;">
-                                            <label style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 6px;">Bearer Access Token:</label>
-                                            <textarea name="token" rows="3" class="form-control" placeholder="Contoh: eyJhbGciOiJSUzI1NiIs..." required style="font-family: monospace; font-size: 11px; height: auto; padding: 10px;"></textarea>
+                                            <label for="gopayToken" style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 6px;">Bearer Access Token:</label>
+                                            <textarea id="gopayToken" name="token" rows="3" autocomplete="off" class="form-control" placeholder="Contoh: eyJhbGciOiJSUzI1NiIs..." required style="font-family: monospace; font-size: 11px; height: auto; padding: 10px;"></textarea>
                                         </div>
                                         <div class="form-group" style="margin-bottom: 14px;">
-                                            <label style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 6px;">Nomor HP Terdaftar (Opsional):</label>
-                                            <input type="text" name="phone" class="form-control" placeholder="08123456789" style="height: 42px; font-size: 13px;" />
+                                            <label for="gopayPhoneManual" style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 6px;">Nomor HP Terdaftar (Opsional):</label>
+                                            <input type="tel" inputmode="tel" autocomplete="tel" id="gopayPhoneManual" name="phone" class="form-control" placeholder="08123456789" style="height: 42px; font-size: 13px;" />
                                         </div>
                                         <div class="form-group" style="margin-bottom: 14px;">
-                                            <label style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 6px;">Merchant ID GoBiz (Opsional - Contoh: G313169710):</label>
-                                            <input type="text" name="merchant_id" class="form-control" placeholder="Contoh: G313169710" style="height: 42px; font-size: 13px;" />
+                                            <label for="gopayMerchantId" style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 6px;">Merchant ID GoBiz (Opsional):</label>
+                                            <input type="text" id="gopayMerchantId" name="merchant_id" class="form-control" placeholder="Contoh: G123456789" style="height: 42px; font-size: 13px;" />
                                             <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Isi langsung jika auto-deteksi nama toko di VPS/Hosting gagal.</div>
                                         </div>
-                                        <button type="submit" class="btn bg-grey" style="width: 100%; padding: 10px; font-weight: bold; border-radius: 8px; background: #6366f1; color: #fff;">
+                                        <button type="submit" class="btn mp-btn-secondary" style="width: 100%; padding: 10px; font-weight: bold; border-radius: 8px;">
                                             <i class="fa fa-save"></i> Simpan & Uji Token
                                         </button>
                                     </form>
@@ -1097,7 +1099,7 @@ uasort($profileSales, function($a, $b) {
                                     <div class="gopay-stat-item">
                                         <span class="gopay-stat-label">Status Auto-Sync:</span>
                                         <span class="gopay-stat-val">
-                                            <?= $gopayStatus['enabled'] ? '<span class="mp-badge mp-badge-success">Aktif</span>' : '<span class="mp-badge mp-badge-danger">Nonaktif</span>' ?>
+                                            <?= $gopayStatus['enabled'] ? '<span class="mp-badge mp-badge-success">Aktif</span>' : '<span class="mp-badge mp-badge-neutral">Nonaktif</span>' ?>
                                         </span>
                                     </div>
                                     <div class="gopay-stat-item">
@@ -1151,8 +1153,8 @@ uasort($profileSales, function($a, $b) {
                                         </div>
 
                                         <div class="form-group" style="margin-bottom: 16px;">
-                                            <label style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 6px;">Interval Pengecekan (Detik):</label>
-                                            <select name="gopay_sync_interval" class="form-control" style="height: 42px; font-size: 13px;">
+                                            <label for="gopaySyncInterval" style="font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 6px;">Interval Pengecekan (Detik):</label>
+                                            <select id="gopaySyncInterval" name="gopay_sync_interval" class="form-control" style="height: 42px; font-size: 13px;">
                                                 <option value="15" <?= ($gopayStatus['sync_interval'] == 15) ? 'selected' : '' ?>>15 Detik (Sangat Responsif)</option>
                                                 <option value="30" <?= ($gopayStatus['sync_interval'] == 30) ? 'selected' : '' ?>>30 Detik (Direkomendasikan)</option>
                                                 <option value="60" <?= ($gopayStatus['sync_interval'] == 60) ? 'selected' : '' ?>>60 Detik (Hemat Bandwidth)</option>
@@ -1184,19 +1186,20 @@ uasort($profileSales, function($a, $b) {
                                     <?php if (empty($gopayTransactions)): ?>
                                         <div class="mp-empty mp-empty-sm">
                                             <i class="fa fa-inbox"></i>
-                                            <span>Belum ada mutasi yang terbaca dari server GoPay atau mutasi kosong.</span>
+                                            <strong>Belum ada mutasi</strong>
+                                            <span>Mutasi akan tampil setelah sinkronisasi berhasil. Tekan Cek &amp; Sinkronkan Sekarang untuk mencoba lagi.</span>
                                         </div>
                                     <?php else: ?>
-                                        <div class="mp-table-wrap">
+                                        <div class="mp-table-wrap" tabindex="0" role="region" aria-label="Tabel mutasi GoPay, geser horizontal untuk kolom lain">
                                             <table class="mp-table">
                                                 <thead>
                                                     <tr>
-                                                        <th>Waktu Transaksi</th>
-                                                        <th>ID Transaksi GoPay</th>
-                                                        <th>Keterangan / Pengirim</th>
-                                                        <th style="text-align: center;">Tipe</th>
-                                                        <th style="text-align: center;">Status</th>
-                                                        <th style="text-align: right;">Nominal</th>
+                                                        <th scope="col">Waktu Transaksi</th>
+                                                        <th scope="col">ID Transaksi GoPay</th>
+                                                        <th scope="col">Keterangan / Pengirim</th>
+                                                        <th scope="col" style="text-align: center;">Tipe</th>
+                                                        <th scope="col" style="text-align: center;">Status</th>
+                                                        <th scope="col" style="text-align: right;">Nominal</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -1209,7 +1212,7 @@ uasort($profileSales, function($a, $b) {
                                                                 <?php if ($gt['type'] === 'credit'): ?>
                                                                     <span class="mp-badge mp-badge-success">Masuk</span>
                                                                 <?php else: ?>
-                                                                    <span class="mp-badge mp-badge-danger">Keluar</span>
+                                                                    <span class="mp-badge mp-badge-neutral">Keluar</span>
                                                                 <?php endif; ?>
                                                             </td>
                                                             <td style="text-align: center;">
@@ -1227,7 +1230,7 @@ uasort($profileSales, function($a, $b) {
                                                                 ?>
                                                                 <span class="mp-badge <?= $gtStatusClass ?>"><?= htmlspecialchars($gt['status']) ?></span>
                                                             </td>
-                                                            <td style="text-align: right; font-weight: bold; font-family: monospace; font-size: 13px; color: <?= ($gt['type'] === 'credit') ? '#10B981' : '#EF4444' ?>;">
+                                                            <td style="text-align: right; font-weight: bold; font-family: monospace; font-size: 13px; color: var(--text-main);">
                                                                 <?= ($gt['type'] === 'credit' ? '+' : '-') ?> Rp <?= number_format($gt['amount'], 0, ',', '.') ?>
                                                             </td>
                                                         </tr>
@@ -1244,7 +1247,7 @@ uasort($profileSales, function($a, $b) {
             </div>
 
             <!-- Panel Aplikasi Android -->
-            <div id="tab-android" class="tab-panel">
+            <div id="tab-android" role="tabpanel" tabindex="0" aria-labelledby="btn-tab-android" class="tab-panel">
                 <div class="mp-card">
                     <div class="mp-card-header">
                         <h3><i class="fa fa-android"></i> Aplikasi Android (MikhPay-Forwarder)</h3>
@@ -1261,7 +1264,7 @@ uasort($profileSales, function($a, $b) {
                                 <label for="mpAndroidServerUrl">Alamat Server (Webhook URL)</label>
                                 <div class="mp-android-control">
                                     <input class="mp-android-input" type="text" id="mpAndroidServerUrl" value="<?= htmlspecialchars($androidServerUrl, ENT_QUOTES, 'UTF-8') ?>" readonly />
-                                    <button type="button" class="mp-android-btn" onclick="mpAndroidCopyServer(this)"><i class="fa fa-copy"></i> Salin</button>
+                                    <button type="button" class="mp-android-btn" onclick="mpAndroidCopyServer(this)" aria-label="Salin Alamat Server"><i class="fa fa-copy"></i> Salin</button>
                                 </div>
                                 <div class="mp-android-hint">Isi ke kolom <b>Alamat Server</b> di aplikasi. Formatnya URL penuh endpoint <code>qris_verify.php</code>.</div>
                             </div>
@@ -1270,9 +1273,9 @@ uasort($profileSales, function($a, $b) {
                                 <label for="mpAndroidWebhookToken">Token Webhook QRIS</label>
                                 <div class="mp-android-control">
                                     <input class="mp-android-input" type="text" id="mpAndroidWebhookToken" value="<?= $androidWebhookSource === 'none' ? 'Belum diatur' : '••••••••••••••••' ?>" readonly data-revealed="0" autocomplete="off" />
-                                    <button type="button" class="mp-android-btn" id="mpAndroidWebhookToggle" onclick="mpAndroidToggleSecret('webhook', this)" <?= $androidWebhookSource === 'none' ? 'disabled' : '' ?>><i class="fa fa-eye"></i> Tampilkan</button>
-                                    <button type="button" class="mp-android-btn" id="mpAndroidWebhookCopy" onclick="mpAndroidCopySecret('webhook', this)" <?= $androidWebhookSource === 'none' ? 'disabled' : '' ?>><i class="fa fa-copy"></i> Salin</button>
-                                    <button type="button" class="mp-android-btn mp-android-btn-primary" onclick="mpAndroidGenerateWebhookToken(this)"><i class="fa fa-refresh"></i> Buat Token Baru</button>
+                                    <button type="button" class="mp-android-btn" id="mpAndroidWebhookToggle" aria-label="Tampilkan Token Webhook QRIS" aria-pressed="false" onclick="mpAndroidToggleSecret('webhook', this)" <?= $androidWebhookSource === 'none' ? 'disabled' : '' ?>><i class="fa fa-eye"></i> Tampilkan</button>
+                                    <button type="button" class="mp-android-btn" id="mpAndroidWebhookCopy" aria-label="Salin Token Webhook QRIS" onclick="mpAndroidCopySecret('webhook', this)" <?= $androidWebhookSource === 'none' ? 'disabled' : '' ?>><i class="fa fa-copy"></i> Salin</button>
+                                    <button type="button" class="mp-android-btn<?= $androidWebhookSource === 'none' ? ' mp-android-btn-primary' : '' ?>" onclick="mpAndroidGenerateWebhookToken(this)"><i class="fa fa-refresh"></i> Buat Token Baru</button>
                                 </div>
                                 <div class="mp-android-hint" id="mpAndroidWebhookSource"><?= htmlspecialchars($androidWebhookSourceLabel, ENT_QUOTES, 'UTF-8') ?></div>
                                 <div class="mp-android-hint">Isi ke kolom pertama <b>Token Webhook QRIS (Token Rahasia)</b> di aplikasi.</div>
@@ -1282,10 +1285,10 @@ uasort($profileSales, function($a, $b) {
                                 <label for="mpAndroidAdminKey">API Key Admin</label>
                                 <div class="mp-android-control">
                                     <input class="mp-android-input" type="text" id="mpAndroidAdminKey" value="<?= $androidAdminConfigured ? '••••••••••••••••' : 'Belum diatur' ?>" readonly data-revealed="0" autocomplete="off" />
-                                    <button type="button" class="mp-android-btn" id="mpAndroidAdminToggle" onclick="mpAndroidToggleSecret('admin', this)" <?= $androidAdminConfigured ? '' : 'disabled' ?>><i class="fa fa-eye"></i> Tampilkan</button>
-                                    <button type="button" class="mp-android-btn" onclick="mpAndroidCopySecret('admin', this)" <?= $androidAdminConfigured ? '' : 'disabled' ?>><i class="fa fa-copy"></i> Salin</button>
+                                    <button type="button" class="mp-android-btn" id="mpAndroidAdminToggle" aria-label="Tampilkan API Key Admin" aria-pressed="false" onclick="mpAndroidToggleSecret('admin', this)" <?= $androidAdminConfigured ? '' : 'disabled' ?>><i class="fa fa-eye"></i> Tampilkan</button>
+                                    <button type="button" class="mp-android-btn" aria-label="Salin API Key Admin" onclick="mpAndroidCopySecret('admin', this)" <?= $androidAdminConfigured ? '' : 'disabled' ?>><i class="fa fa-copy"></i> Salin</button>
                                 </div>
-                                <div class="mp-android-hint"><?= $androidAdminConfigured ? 'Sumber: .env.php (MIKHMON_API_KEY). Menu ini hanya menampilkan; rotasi API key admin adalah langkah terpisah.' : 'Belum diatur di .env.php (MIKHMON_API_KEY).' ?></div>
+                                <div class="mp-android-hint"><?= $androidAdminConfigured ? 'Sumber: .env.php (MIKHMON_API_KEY). Menu ini hanya menampilkan; rotasi API key admin adalah langkah terpisah.' : 'Belum diatur. Isi MIKHMON_API_KEY pada berkas konfigurasi server (.env.php), lalu muat ulang halaman ini.' ?></div>
                                 <div class="mp-android-hint">Isi ke kolom kedua <b>API Key Admin (Upload Token GoPay)</b> di aplikasi. Jangan tertukar dengan token webhook.</div>
                             </div>
                         </div>
@@ -1303,7 +1306,7 @@ uasort($profileSales, function($a, $b) {
             </div>
 
             <!-- Panel Aplikasi Telegram -->
-            <div id="tab-telegram" class="tab-panel">
+            <div id="tab-telegram" role="tabpanel" tabindex="0" aria-labelledby="btn-tab-telegram" class="tab-panel">
                 <div class="mp-card">
                     <div class="mp-card-header">
                         <h3><i class="fa fa-paper-plane"></i> Aplikasi Telegram (Bot Pemesanan Voucher)</h3>
@@ -1315,13 +1318,21 @@ uasort($profileSales, function($a, $b) {
 
                         <div class="mp-android-grid">
                             <div class="mp-android-field">
-                                <label>Status Bot</label>
+                                <label for="mpTgStatus">Status Bot</label>
                                 <div class="mp-android-control">
                                     <input class="mp-android-input" type="text" id="mpTgStatus" value="<?= htmlspecialchars($tgStatusLabel, ENT_QUOTES, 'UTF-8') ?>" readonly />
-                                    <button type="button" class="mp-android-btn" onclick="mpTgAction('telegram_bot_test', this)"><i class="fa fa-check-circle"></i> Tes Koneksi</button>
-                                    <button type="button" class="mp-android-btn" id="mpTgDisconnectBtn" onclick="mpTgDisconnect(this)" <?= $tgStatus['connected'] ? '' : 'disabled' ?>><i class="fa fa-unlink"></i> Putuskan</button>
+                                    <button type="button" class="mp-android-btn" id="mpTgTestBtn" onclick="mpTgAction('telegram_bot_test', this)" <?= $tgStatus['connected'] ? '' : 'disabled' ?>><i class="fa fa-check-circle"></i> Tes Koneksi</button>
+                                    <button type="button" class="mp-android-btn mp-btn-danger-ghost" id="mpTgDisconnectBtn" onclick="mpTgDisconnect(this)" <?= $tgStatus['connected'] ? '' : 'disabled' ?>><i class="fa fa-unlink"></i> Putuskan</button>
                                 </div>
                                 <div class="mp-android-hint" id="mpTgSource"><?= htmlspecialchars($tgSourceLabel, ENT_QUOTES, 'UTF-8') ?></div>
+                            </div>
+
+                            <div class="mp-android-field">
+                                <label for="mpTgWebhookUrl">Alamat Webhook (dipasang otomatis)</label>
+                                <div class="mp-android-control">
+                                    <input class="mp-android-input" type="url" id="mpTgWebhookUrl" value="<?= htmlspecialchars($tgWebhookUrl, ENT_QUOTES, 'UTF-8') ?>" placeholder="https://domain-anda.com/telegram_webhook.php" autocomplete="off" />
+                                </div>
+                                <div class="mp-android-hint">Terisi otomatis dari alamat panel ini, termasuk di belakang tunnel/proxy HTTPS. Telegram mewajibkan HTTPS; bila alamat di atas belum benar (mis. panel dibuka lewat alamat lokal), ganti dengan alamat HTTPS publik instalasi ini lalu tekan Sambungkan — alamatnya tersimpan.</div>
                             </div>
 
                             <div class="mp-android-field">
@@ -1331,14 +1342,6 @@ uasort($profileSales, function($a, $b) {
                                     <button type="button" class="mp-android-btn mp-android-btn-primary" onclick="mpTgAction('telegram_bot_connect', this)"><i class="fa fa-plug"></i> Sambungkan</button>
                                 </div>
                                 <div class="mp-android-hint">Kosongkan bila token sudah tersimpan dan Anda hanya ingin memasang ulang webhook. Token yang sama juga dipakai notifikasi admin (Chat ID di Pengaturan &gt; Telegram &amp; Retensi).</div>
-                            </div>
-
-                            <div class="mp-android-field">
-                                <label for="mpTgWebhookUrl">Alamat Webhook (dipasang otomatis)</label>
-                                <div class="mp-android-control">
-                                    <input class="mp-android-input" type="url" id="mpTgWebhookUrl" value="<?= htmlspecialchars($tgWebhookUrl, ENT_QUOTES, 'UTF-8') ?>" placeholder="https://domain-anda.com/telegram_webhook.php" autocomplete="off" />
-                                </div>
-                                <div class="mp-android-hint">Terisi otomatis dari alamat panel ini, termasuk di belakang tunnel/proxy HTTPS. Telegram mewajibkan HTTPS; bila alamat di atas belum benar (mis. panel dibuka lewat alamat lokal), ganti dengan alamat HTTPS publik instalasi ini lalu tekan Sambungkan — alamatnya tersimpan.</div>
                             </div>
                         </div>
 
@@ -1355,29 +1358,29 @@ uasort($profileSales, function($a, $b) {
             </div>
 
             <!-- Panel Settings & Backup -->
-            <div id="tab-settings" class="tab-panel">
+            <div id="tab-settings" role="tabpanel" tabindex="0" aria-labelledby="btn-tab-settings" class="tab-panel">
 
                 <div class="mp-card">
-                    <div class="mp-card-header" style="padding: 16px 24px !important;">
+                    <div class="mp-card-header">
                         <h3 class="card-title"><i class="fa fa-sliders"></i> <?= ($langid == 'id') ? 'Pengaturan & Backup' : 'Settings & Backup' ?></h3>
                     </div>
                     <div class="mp-card-body">
                         
                         <!-- Segmented local sub-tabs navigation -->
-                        <div class="settings-subtabs-nav">
-                            <button type="button" class="subtab-btn active" onclick="openSubTab('subtab-portal', this)">
+                        <div class="settings-subtabs-nav" role="tablist" aria-label="Submenu Pengaturan">
+                            <button type="button" role="tab" id="btn-subtab-portal" aria-controls="subtab-portal" aria-selected="true" tabindex="0" class="subtab-btn active" onclick="openSubTab('subtab-portal', this)">
                                 <i class="fa fa-paint-brush"></i> <?= ($langid == 'id') ? 'Portal Pelanggan' : 'Customer Portal' ?>
                             </button>
-                            <button type="button" class="subtab-btn" onclick="openSubTab('subtab-telegram', this)">
+                            <button type="button" role="tab" id="btn-subtab-telegram" aria-controls="subtab-telegram" aria-selected="false" tabindex="-1" class="subtab-btn" onclick="openSubTab('subtab-telegram', this)">
                                 <i class="fa fa-paper-plane"></i> <?= ($langid == 'id') ? 'Telegram & Retensi' : 'Telegram & Retention' ?>
                             </button>
-                            <button type="button" class="subtab-btn" onclick="openSubTab('subtab-backup', this)">
+                            <button type="button" role="tab" id="btn-subtab-backup" aria-controls="subtab-backup" aria-selected="false" tabindex="-1" class="subtab-btn" onclick="openSubTab('subtab-backup', this)">
                                 <i class="fa fa-file-archive-o"></i> Backup Data
                             </button>
                         </div>
 
                         <!-- Subtab 1: Portal Pelanggan -->
-                        <div id="subtab-portal" class="subtab-panel active">
+                        <div id="subtab-portal" role="tabpanel" tabindex="0" aria-labelledby="btn-subtab-portal" class="subtab-panel active">
                             <form method="post" action="" autocomplete="off">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="action" value="save_settings" />
@@ -1395,20 +1398,20 @@ uasort($profileSales, function($a, $b) {
                                     
                                     <div class="form-group">
                                         <label for="portal_logo_url">URL Logo (Opsional)</label>
-                                        <input class="form-control" type="text" id="portal_logo_url" name="portal_logo_url" value="<?= htmlspecialchars($portal_logo_url) ?>" placeholder="https://domain.com/logo.png"/>
+                                        <input class="form-control" type="url" inputmode="url" id="portal_logo_url" name="portal_logo_url" autocomplete="url" value="<?= htmlspecialchars($portal_logo_url) ?>" placeholder="https://domain.com/logo.png"/>
                                     </div>
 
                                     <div class="form-group">
-                                        <label>Warna Aksen</label>
+                                        <label for="portal_accent_color">Warna Aksen</label>
                                         <div class="mt-color-row">
-                                            <input type="color" name="portal_accent_color" value="<?= htmlspecialchars($portal_accent_color) ?>" oninput="this.nextElementSibling.textContent = this.value.toUpperCase()"/>
+                                            <input type="color" id="portal_accent_color" name="portal_accent_color" value="<?= htmlspecialchars($portal_accent_color) ?>" oninput="this.nextElementSibling.textContent = this.value.toUpperCase()"/>
                                             <span><?= htmlspecialchars(strtoupper($portal_accent_color)) ?></span>
                                         </div>
                                     </div>
 
                                     <div class="form-group">
                                         <label for="portal_support_wa">WhatsApp Support</label>
-                                        <input class="form-control" type="text" id="portal_support_wa" name="portal_support_wa" value="<?= htmlspecialchars($portal_support_wa) ?>" placeholder="Contoh: +628123456789"/>
+                                        <input class="form-control" type="tel" inputmode="tel" id="portal_support_wa" name="portal_support_wa" autocomplete="tel" value="<?= htmlspecialchars($portal_support_wa) ?>" placeholder="Contoh: +628123456789"/>
                                     </div>
 
                                     <div class="form-group">
@@ -1418,7 +1421,7 @@ uasort($profileSales, function($a, $b) {
 
                                     <div class="form-group">
                                         <label for="portal_support_email">Email Resmi Support</label>
-                                        <input class="form-control" type="email" id="portal_support_email" name="portal_support_email" value="<?= htmlspecialchars($portal_support_email) ?>" placeholder="support@domain.my.id"/>
+                                        <input class="form-control" type="email" id="portal_support_email" name="portal_support_email" autocomplete="email" value="<?= htmlspecialchars($portal_support_email) ?>" placeholder="support@domain.my.id"/>
                                     </div>
 
                                     <div class="form-group settings-form-full">
@@ -1441,7 +1444,7 @@ uasort($profileSales, function($a, $b) {
                         </div>
 
                         <!-- Subtab 2: Telegram Bot & Retensi Log -->
-                        <div id="subtab-telegram" class="subtab-panel">
+                        <div id="subtab-telegram" role="tabpanel" tabindex="0" aria-labelledby="btn-subtab-telegram" class="subtab-panel">
                             
                             <!-- Bot Credentials Form -->
                             <form method="post" action="" autocomplete="off" style="margin-bottom: 24px;">
@@ -1458,6 +1461,7 @@ uasort($profileSales, function($a, $b) {
                                 <input type="hidden" name="log_retention_days" value="<?= $log_retention_days ?>" />
 
                                 <div class="subtab-panel-title">Pengaturan Bot Notifikasi</div>
+                                <div class="mt-hint" style="margin-bottom: 16px;">Bot pemesanan voucher pelanggan diatur di tab <b>Aplikasi Telegram</b>; di sini hanya Chat ID untuk notifikasi admin.</div>
 
                                 <div class="settings-form-grid">
                                     <div class="form-group">
@@ -1467,11 +1471,11 @@ uasort($profileSales, function($a, $b) {
                                     
                                     <div class="form-group">
                                         <label for="telegram_chat_id">Chat ID</label>
-                                        <input class="form-control" type="text" id="telegram_chat_id" name="telegram_chat_id" value="<?= htmlspecialchars($telegram_chat_id) ?>" placeholder="987654321"/>
+                                        <input class="form-control" type="text" id="telegram_chat_id" name="telegram_chat_id" inputmode="numeric" autocomplete="off" value="<?= htmlspecialchars($telegram_chat_id) ?>" placeholder="987654321"/>
                                     </div>
 
                                     <div class="settings-form-full mt-hint" style="margin-top: -8px; margin-bottom: 16px;">
-                                        Tips: Buat bot via <a href="https://t.me/BotFather" target="_blank" style="font-weight: 700; color: var(--primary);">@BotFather</a> · Dapatkan Chat ID Anda via <a href="https://t.me/userinfobot" target="_blank" style="font-weight: 700; color: var(--primary);">@userinfobot</a>
+                                        Tips: Buat bot via <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" style="font-weight: 700; color: var(--primary);">@BotFather</a> · Dapatkan Chat ID Anda via <a href="https://t.me/userinfobot" target="_blank" rel="noopener noreferrer" style="font-weight: 700; color: var(--primary);">@userinfobot</a>
                                     </div>
 
                                     <div class="settings-form-full">
@@ -1483,16 +1487,21 @@ uasort($profileSales, function($a, $b) {
                             </form>
 
                             <!-- Test Telegram Notification -->
-                            <?php if (!empty($telegram_bot_token) && !empty($telegram_chat_id)): ?>
-                                <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 28px 0;">
-                                <div style="margin-bottom: 24px;">
-                                    <div class="subtab-panel-title" style="color: #10b981 !important; border-bottom-color: rgba(16,185,129,0.15) !important;">Uji Coba Notifikasi</div>
+                            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 28px 0;">
+                            <div style="margin-bottom: 24px;">
+                                <div class="subtab-panel-title">Uji Coba Notifikasi</div>
+                                <?php if (!empty($telegram_bot_token) && !empty($telegram_chat_id)): ?>
                                     <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; text-align: left;">Kirim pesan uji coba ke Telegram Anda untuk memastikan kredensial bot Telegram di atas sudah benar.</p>
                                     <button type="submit" form="testTelegramForm" class="btn-modern-settings btn-test">
                                         <i class="fa fa-paper-plane"></i> Kirim Test Notifikasi ke Telegram
                                     </button>
-                                </div>
-                            <?php endif; ?>
+                                <?php else: ?>
+                                    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; text-align: left;">Isi Bot Token dan Chat ID di atas lalu simpan untuk menguji notifikasi.</p>
+                                    <button type="button" class="btn-modern-settings btn-test" disabled aria-disabled="true" style="opacity: 0.55; cursor: not-allowed;">
+                                        <i class="fa fa-paper-plane"></i> Kirim Test Notifikasi ke Telegram
+                                    </button>
+                                <?php endif; ?>
+                            </div>
 
                             <!-- Log Retention Form -->
                             <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 28px 0;">
@@ -1535,7 +1544,7 @@ uasort($profileSales, function($a, $b) {
                         </div>
 
                         <!-- Subtab 3: Backup Data -->
-                        <div id="subtab-backup" class="subtab-panel">
+                        <div id="subtab-backup" role="tabpanel" tabindex="0" aria-labelledby="btn-subtab-backup" class="subtab-panel">
                             <div class="subtab-panel-title">MikhPay System Backup</div>
                             
                             <div class="mt-info-box">
@@ -1546,6 +1555,7 @@ uasort($profileSales, function($a, $b) {
                                     <li style="margin-bottom: 6px;"><code>voucher/*.json</code> — Log transaksi logis & arsip voucher billing.</li>
                                 </ul>
                                 <em style="display:block; margin-top:10px; font-weight: 600; color: var(--text-muted);">* Sistem akan menggunakan format cadangan TAR jika modul php-ZipArchive tidak aktif di server.</em>
+                                <strong style="display:block; margin-top:10px; color: #B91C1C;">Berkas cadangan berisi kredensial — simpan di tempat aman dan jangan bagikan ke siapa pun.</strong>
                             </div>
                             
                             <button type="submit" form="backupForm" class="btn-modern-settings btn-save" style="max-width: 320px; margin-top: 10px;">
@@ -1572,9 +1582,13 @@ uasort($profileSales, function($a, $b) {
                         var buttons = document.querySelectorAll('.subtab-btn');
                         for (var i = 0; i < buttons.length; i++) {
                             buttons[i].classList.remove('active');
+                            buttons[i].setAttribute('aria-selected', 'false');
+                            buttons[i].setAttribute('tabindex', '-1');
                         }
                         if (btn) {
                             btn.classList.add('active');
+                            btn.setAttribute('aria-selected', 'true');
+                            btn.setAttribute('tabindex', '0');
                         }
                         localStorage.setItem('mikhtrans_active_subtab', tabId);
                     }
@@ -1791,11 +1805,11 @@ function escapeAdminHtml(str) {
 
 function openTab(panelId, btnEl) {
     document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
-    document.querySelectorAll('.tab-header-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-header-btn').forEach(btn => { btn.classList.remove('active'); btn.setAttribute('aria-selected', 'false'); btn.setAttribute('tabindex', '-1'); });
     
     var panelEl = document.getElementById(panelId);
     if (panelEl) panelEl.classList.add('active');
-    if (btnEl) btnEl.classList.add('active');
+    if (btnEl) { btnEl.classList.add('active'); btnEl.setAttribute('aria-selected', 'true'); btnEl.setAttribute('tabindex', '0'); btnEl.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
 
     // Sync active highlight in sidebar dropdown menu
     document.querySelectorAll('.dropdown-container a[href*="id=pending-transactions"]').forEach(function(link) {
@@ -1815,6 +1829,19 @@ function openTab(panelId, btnEl) {
         fetchLatestLogs();
     }
 }
+
+// Pola tab APG: panah/Home/End berpindah + mengaktifkan tab.
+document.addEventListener('keydown', function(e) {
+    var btn = e.target.closest ? e.target.closest('.tab-header-btn, .subtab-btn') : null;
+    if (!btn || ['ArrowLeft','ArrowRight','Home','End'].indexOf(e.key) === -1) return;
+    var group = Array.from(document.querySelectorAll(btn.classList.contains('subtab-btn') ? '.subtab-btn' : '.tab-header-btn'));
+    var i = group.indexOf(btn);
+    var next = e.key === 'Home' ? 0 : e.key === 'End' ? group.length - 1
+        : (i + (e.key === 'ArrowRight' ? 1 : -1) + group.length) % group.length;
+    e.preventDefault();
+    group[next].focus();
+    group[next].click();
+});
 
 // Menu Aplikasi Android (v3.2.37): nilai kunci tidak ada di HTML awal.
 // Tampilkan/Salin/Buat Token Baru mengambilnya lewat POST + CSRF ke
@@ -1901,6 +1928,8 @@ function mpAndroidToggleSecret(kind, btn) {
         input.value = '••••••••••••••••';
         input.setAttribute('data-revealed', '0');
         btn.innerHTML = '<i class="fa fa-eye"></i> Tampilkan';
+        btn.setAttribute('aria-pressed', 'false');
+        btn.setAttribute('aria-label', 'Tampilkan ' + (kind === 'admin' ? 'API Key Admin' : 'Token Webhook QRIS'));
         return;
     }
     btn.disabled = true;
@@ -1908,6 +1937,8 @@ function mpAndroidToggleSecret(kind, btn) {
         input.value = data.value;
         input.setAttribute('data-revealed', '1');
         btn.innerHTML = '<i class="fa fa-eye-slash"></i> Sembunyikan';
+        btn.setAttribute('aria-pressed', 'true');
+        btn.setAttribute('aria-label', 'Sembunyikan ' + (kind === 'admin' ? 'API Key Admin' : 'Token Webhook QRIS'));
         if (kind === 'webhook') {
             var sourceEl = document.getElementById('mpAndroidWebhookSource');
             if (sourceEl) sourceEl.textContent = mpAndroidSourceLabel(data.source);
@@ -1952,6 +1983,8 @@ function mpAndroidGenerateWebhookToken(btn) {
                 if (toggleBtn) {
                     toggleBtn.disabled = false;
                     toggleBtn.innerHTML = '<i class="fa fa-eye-slash"></i> Sembunyikan';
+                    toggleBtn.setAttribute('aria-pressed', 'true');
+                    toggleBtn.setAttribute('aria-label', 'Sembunyikan Token Webhook QRIS');
                 }
                 if (copyBtn) copyBtn.disabled = false;
                 if (sourceEl) sourceEl.textContent = mpAndroidSourceLabel(data.source);
@@ -1984,6 +2017,8 @@ function mpTgAction(action, btn) {
         }
         var disconnectBtn = document.getElementById('mpTgDisconnectBtn');
         if (disconnectBtn) disconnectBtn.disabled = !data.connected;
+        var testBtn = document.getElementById('mpTgTestBtn');
+        if (testBtn) testBtn.disabled = !data.connected;
         var webhookEl2 = document.getElementById('mpTgWebhookUrl');
         if (webhookEl2 && data.webhook_url) webhookEl2.value = data.webhook_url;
         var sourceEl = document.getElementById('mpTgSource');
@@ -1993,7 +2028,10 @@ function mpTgAction(action, btn) {
         showToastNotification('Aplikasi Telegram', data.message || 'Berhasil.');
     }).catch(function(err) {
         showToastNotification('Aplikasi Telegram', err.message);
-    }).finally(function() { btn.disabled = false; });
+        btn.disabled = false;
+    }).finally(function() {
+        if (action === 'telegram_bot_connect') btn.disabled = false;
+    });
 }
 
 function mpTgDisconnect(btn) {

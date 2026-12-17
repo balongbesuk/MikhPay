@@ -1258,11 +1258,11 @@ body {
 .qp-layout-row .btn-modern-action.btn-save {
     background: var(--primary) !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(0, 139, 201, 0.2) !important;
+    box-shadow: 0 4px 12px rgba(23, 150, 109, 0.2) !important;
 }
 .qp-layout-row .btn-modern-action.btn-save:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(0, 139, 201, 0.3) !important;
+    box-shadow: 0 6px 16px rgba(23, 150, 109, 0.3) !important;
 }
 .qp-layout-row .btn-modern-action.btn-close {
     background: rgba(245, 158, 11, 0.08) !important;
@@ -3012,11 +3012,11 @@ select.dropd:hover {
 .mp-settings-page .btn-modern-action.btn-save {
     background: var(--primary) !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(0, 139, 201, 0.2) !important;
+    box-shadow: 0 4px 12px rgba(23, 150, 109, 0.2) !important;
 }
 .mp-settings-page .btn-modern-action.btn-save:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(0, 139, 201, 0.3) !important;
+    box-shadow: 0 6px 16px rgba(23, 150, 109, 0.3) !important;
 }
 .mp-settings-page .btn-modern-action.btn-connect {
     background: rgba(16, 185, 129, 0.08) !important;
@@ -4285,7 +4285,7 @@ body.login-page input.login-input {
     font-weight: 700;
 }
 .mp-billing .gopay-guide-box {
-    background: rgba(0, 139, 201, 0.06);
+    background: rgba(23, 150, 109, 0.06);
     border-left: 4px solid var(--primary, #008BC9);
     padding: 14px 18px;
     border-radius: 0 8px 8px 0;
@@ -4517,7 +4517,7 @@ body.login-page input.login-input {
 .mp-billing .subtab-btn.active {
     background: var(--primary) !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(0, 139, 201, 0.15) !important;
+    box-shadow: 0 4px 12px rgba(23, 150, 109, 0.15) !important;
 }
 
 .mp-billing #tab-settings .mp-card,
@@ -4566,11 +4566,11 @@ body.login-page input.login-input {
 .mp-billing .btn-modern-settings.btn-save {
     background: var(--primary) !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(0, 139, 201, 0.2) !important;
+    box-shadow: 0 4px 12px rgba(23, 150, 109, 0.2) !important;
 }
 .mp-billing .btn-modern-settings.btn-save:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(0, 139, 201, 0.3) !important;
+    box-shadow: 0 6px 16px rgba(23, 150, 109, 0.3) !important;
 }
 .mp-billing .btn-modern-settings.btn-test {
     background: rgba(16, 185, 129, 0.08) !important;
@@ -7943,4 +7943,189 @@ body.theme-dark .mp-pill.is-warn { color: #fbbf24 !important; }
     #main .mp-userlog .filter-dates-group { grid-template-columns: .6fr 1.5fr .9fr !important; }
     #main .mp-selling .filter-dates-group .btn-accent,
     #main .mp-userlog .filter-dates-group .btn-accent { grid-column: 1 / -1 !important; }
+}
+
+/* ─── Audit UI/UX menu Pembayaran (v3.2.90) ───
+   Fokus keyboard terlihat untuk tab/subtab/tombol panel Pembayaran;
+   fade tepi tab hanya di layar sempit (di desktop tab terakhir tidak
+   lagi memudar seolah bisa digeser); jarak form Pengaturan tidak dobel
+   (gap grid + margin form-group); tombol simpan desktop tidak selebar
+   kartu agar terbaca sebagai aksi per-seksi. */
+.mp-billing .tab-header-btn:focus-visible,
+.mp-billing .subtab-btn:focus-visible,
+.mp-billing .mp-android-btn:focus-visible,
+.mp-billing .btn-modern-settings:focus-visible {
+    outline: 2px solid #17966D !important;
+    outline-offset: 2px !important;
+}
+@media (min-width: 901px) {
+    .mp-billing .tab-headers,
+    .mp-billing .settings-subtabs-nav {
+        mask-image: none !important;
+        -webkit-mask-image: none !important;
+    }
+    .mp-billing .btn-modern-settings { width: auto !important; min-width: 260px !important; }
+}
+.mp-billing #tab-settings .settings-form-grid .form-group { margin-bottom: 0 !important; }
+.mp-billing .btn-modern-settings:disabled { cursor: not-allowed !important; }
+
+/* Audit Pembayaran lanjutan: tab aktif terbaca di mode gelap, tombol
+   retry + primer GoPay kontras AA (#117052), badge hero tidak terlihat
+   bisa diklik, padding kartu dalam GoPay ramping di HP. */
+body.theme-dark .mp-billing .tab-header-btn.active { color: #4ade80 !important; }
+.mp-billing .btn.bg-red.mp-retry-btn { background: #117052 !important; border-color: #117052 !important; min-height: 44px !important; }
+.mp-billing .mp-retry-btn:focus-visible { outline: 2px solid #17966D !important; outline-offset: 2px !important; }
+.mp-billing .welcome-badge:hover { transform: none !important; }
+.mp-billing #tab-gopay .btn.bg-blue,
+.mp-billing #tab-gopay .btn.bg-green { background: #117052 !important; color: #ffffff !important; }
+.mp-billing #tab-gopay .btn { justify-content: center !important; }
+@media (max-width: 768px) {
+    .mp-billing .gopay-info-card { padding: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .mp-billing .badge-status.paid_pending { animation: none !important; }
+}
+
+/* ─── Audit Pembayaran standar industri mobile+desktop (v3.2.90) ───
+   Audit ulang sesudah audit pertama: target sentuh 44px di SEMUA lebar
+   (bukan hanya ≤768px — tablet/landscape 769–900px sebelumnya kembali
+   36–42px), font kontrol 16px untuk pointer kasar (anti auto-zoom,
+   termasuk textarea yang sebelumnya terlewat), kontras AA primer,
+   tipografi pendukung ≥12px, anti-overflow, fokus seragam. */
+.mp-billing .subtab-btn,
+.mp-billing .mp-android-btn,
+.mp-billing .btn-modern-settings,
+.mp-billing .btn { min-height: 44px !important; box-sizing: border-box !important; }
+.mp-billing .mp-android-input { height: 44px !important; box-sizing: border-box !important; }
+.mp-billing input.form-control,
+.mp-billing select.form-control { min-height: 44px !important; box-sizing: border-box !important; }
+.mp-billing #tab-gopay label:has(> input[type="checkbox"]) {
+    min-height: 44px !important; display: flex !important; align-items: center !important;
+}
+.mp-billing #tab-gopay input[type="checkbox"] {
+    width: 20px !important; height: 20px !important; accent-color: #117052 !important; flex-shrink: 0 !important;
+}
+.mp-billing .mt-hint a {
+    display: inline-flex !important; align-items: center !important;
+    min-height: 44px !important; padding: 0 4px !important;
+    text-decoration: underline !important; text-underline-offset: 3px !important;
+}
+@media (pointer: coarse) {
+    .mp-billing input, .mp-billing select, .mp-billing textarea,
+    .mp-billing .form-control, .mp-billing .mp-android-input { font-size: 16px !important; }
+}
+/* Kontras AA: primer solid #117052 (putih 6,06:1; #17966D hanya 3,74:1),
+   primer sebagai teks digelapkan di terang / diterangkan di gelap. */
+.mp-billing .btn-modern-settings.btn-save,
+.mp-billing .subtab-btn.active,
+.mp-billing .mp-android-btn-primary {
+    background: #117052 !important; border-color: #117052 !important; color: #ffffff !important;
+}
+.mp-billing .btn-modern-settings.btn-save:hover:not(:disabled),
+.mp-billing .mp-android-btn-primary:hover:not(:disabled) { background: #0d5c43 !important; color: #ffffff !important; }
+.mp-billing .tab-header-btn.active,
+.mp-billing .subtab-panel-title,
+.mp-billing .mt-hint a,
+.mp-billing #tab-settings .mt-info-box code { color: #117052 !important; }
+.mp-billing .mp-android-btn:hover:not(:disabled) { color: #117052 !important; border-color: #117052 !important; }
+.mp-billing .mp-android-btn-primary:hover:not(:disabled) { color: #ffffff !important; }
+body.theme-dark .mp-billing .subtab-panel-title,
+body.theme-dark .mp-billing .mt-hint a,
+body.theme-dark .mp-billing #tab-settings .mt-info-box code { color: #4ade80 !important; }
+body.theme-dark .mp-billing .mp-android-btn:hover:not(:disabled) { color: #4ade80 !important; border-color: #4ade80 !important; }
+.mp-billing .btn-modern-settings.btn-test { color: #047857 !important; border-color: rgba(4, 120, 87, 0.35) !important; }
+.mp-billing .btn-modern-settings.btn-test:hover:not(:disabled) { background: #117052 !important; color: #ffffff !important; }
+.mp-billing .btn-modern-settings:disabled:hover { transform: none !important; box-shadow: none !important; }
+.mp-billing .mp-btn-danger-ghost { color: #b91c1c !important; border-color: rgba(185, 28, 28, 0.45) !important; }
+body.theme-dark .mp-billing .mp-btn-danger-ghost { color: #fca5a5 !important; border-color: rgba(252, 165, 165, 0.45) !important; }
+/* Border kolom form cukup terlihat (non-teks ≥3:1) di kedua tema. */
+.mp-billing .mp-android-input,
+.mp-billing #tab-settings .form-control,
+.mp-billing #tab-gopay .form-control,
+.mp-billing #historyStatusFilter,
+.mp-billing #logFilterLevel { border-color: #7c8da6 !important; }
+body.theme-dark .mp-billing .mp-android-input,
+body.theme-dark .mp-billing #tab-settings .form-control,
+body.theme-dark .mp-billing #tab-gopay .form-control,
+body.theme-dark .mp-billing #historyStatusFilter,
+body.theme-dark .mp-billing #logFilterLevel { border-color: #71839a !important; }
+/* Analitik + konsol: warna ikut tema dan lolos AA. */
+.mp-billing #tab-analytics .stat-title,
+.mp-billing #tab-analytics .stat-sub-val { color: var(--text-muted) !important; font-size: 12px !important; }
+.mp-billing .log-time { color: #9fb3c8 !important; }
+.mp-billing .log-type { font-size: 11px !important; }
+.mp-billing .log-type.success { color: #6ee7b7 !important; }
+.mp-billing .log-type.error { color: #fca5a5 !important; }
+.mp-billing .log-type.info { color: #7dd3fc !important; }
+.mp-billing .log-type.warning { color: #fcd34d !important; }
+.mp-billing .console-line { color: #cbd5e1 !important; }
+.mp-billing .console-line[style*="#ef4444"] { color: #fca5a5 !important; }
+/* Hierarki + tipografi pendukung. */
+.mp-billing .mp-card-header h3 { font-size: 16px !important; line-height: 1.4 !important; }
+.mp-billing #tab-gopay h4 { font-size: 14px !important; }
+.mp-billing .mp-android-hint,
+.mp-billing #tab-settings .mt-hint { font-size: 13px !important; }
+.mp-billing .toast-desc { font-size: 12.5px !important; }
+.mp-billing .mp-table th { font-size: 11.5px !important; }
+.mp-billing .mp-table td { font-variant-numeric: tabular-nums !important; }
+/* Lebar form/teks desktop dibatasi agar baris terbaca; tabel tetap penuh. */
+.mp-billing .settings-form-grid,
+.mp-billing .mp-android-grid,
+.mp-billing .gopay-grid,
+.mp-billing .mp-android-steps { max-width: 1100px !important; }
+.mp-billing .gopay-guide-box { max-width: 1100px !important; }
+.mp-billing .settings-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.mp-billing .gopay-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+@media (max-width: 900px) {
+    .mp-billing .gopay-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
+/* Anti-overflow + affordance scroll. */
+.mp-billing, .mp-billing .col-12, .mp-billing .tab-panel { min-width: 0 !important; max-width: 100% !important; }
+.mp-billing .gopay-stat-item { gap: 16px !important; }
+.mp-billing .gopay-stat-val { min-width: 0 !important; overflow-wrap: anywhere !important; text-align: right !important; }
+.mp-billing .sync-status { max-width: 100% !important; overflow-wrap: anywhere !important; }
+.mp-billing .toast-content { min-width: 0 !important; overflow-wrap: anywhere !important; }
+.mp-billing .mp-table-wrap, .mp-billing .tab-headers,
+.mp-billing .settings-subtabs-nav, .mp-billing .console-container {
+    overscroll-behavior-x: contain !important;
+}
+.mp-billing .mp-table-wrap:focus-visible,
+.mp-billing .console-container:focus-visible,
+.mp-billing .tab-panel:focus-visible,
+.mp-billing .subtab-panel:focus-visible {
+    outline: 2px solid #17966D !important; outline-offset: 2px !important;
+}
+.mp-billing .btn:focus-visible,
+.mp-billing a:focus-visible,
+.mp-billing input:focus-visible,
+.mp-billing select:focus-visible,
+.mp-billing textarea:focus-visible {
+    outline: 2px solid #17966D !important; outline-offset: 2px !important;
+}
+@media (max-width: 768px) {
+    .mp-billing .toast-container { left: 16px !important; right: 16px !important; top: 16px !important; }
+    .mp-billing .toast-notification { min-width: 0 !important; max-width: none !important; width: 100% !important; box-sizing: border-box !important; }
+    .mp-billing .console-container { max-height: 55dvh !important; min-height: 260px !important; }
+    .mp-billing #historyStatusFilter { flex: 1 1 auto !important; min-width: 0 !important; }
+    .mp-billing #logFilterLevel { flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; }
+}
+@media (max-width: 480px) {
+    /* Kartu statistik analitik 1 kolom: 2 kolom menyisakan ±73px teks. */
+    #main .mp-billing #tab-analytics .row { grid-template-columns: minmax(0, 1fr) !important; }
+    #main .mp-billing #tab-analytics .col-4 { margin-bottom: 0 !important; }
+    .mp-billing .gopay-info-card,
+    .mp-billing .gopay-guide-box,
+    .mp-billing .mp-android-steps { padding: 14px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .mp-billing .toast-notification,
+    .mp-billing .console-line { animation: none !important; }
+    .mp-billing .tab-header-btn,
+    .mp-billing .subtab-btn,
+    .mp-billing .btn,
+    .mp-billing .mp-android-btn,
+    .mp-billing .btn-modern-settings { transition: none !important; }
+    .mp-billing .btn:hover,
+    .mp-billing .btn-modern-settings:hover,
+    .mp-billing .mp-android-btn-primary:hover { transform: none !important; }
 }
