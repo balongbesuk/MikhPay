@@ -4009,27 +4009,30 @@ body.login-page input.login-input {
 .mp-billing .badge-status {
     display: inline-flex;
     align-items: center;
-    padding: 4px 8px;
-    border-radius: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
     font-size: 11px;
     font-weight: bold;
+    line-height: 1.4;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
 }
 .mp-billing .badge-status.pending {
     background: #FEF3C7;
-    color: #D97706;
+    color: #92400E;
 }
 .mp-billing .badge-status.paid_pending {
     background: #FEE2E2;
-    color: #EF4444;
+    color: #B91C1C;
     animation: pulse-border 1.5s infinite;
 }
 .mp-billing .badge-status.success {
     background: #D1FAE5;
-    color: #059669;
+    color: #047857;
 }
 .mp-billing .badge-status.failed {
     background: #E5E7EB;
-    color: #4B5563;
+    color: #374151;
 }
 
 /* Badge .sync-status di kartu terang Billing (kepala GoPay, status
@@ -4705,26 +4708,33 @@ body.login-page input.login-input {
 .mp-badge {
     display: inline-flex !important;
     align-items: center !important;
-    padding: 4px 8px !important;
-    border-radius: 6px !important;
+    padding: 4px 10px !important;
+    border-radius: 999px !important;
     font-size: 11px !important;
     font-weight: bold !important;
+    line-height: 1.4 !important;
+    letter-spacing: 0.2px !important;
+    white-space: nowrap !important;
 }
 .mp-badge.mp-badge-success {
     background: #D1FAE5 !important;
-    color: #059669 !important;
+    color: #047857 !important;
 }
 .mp-badge.mp-badge-danger {
     background: #FEE2E2 !important;
-    color: #EF4444 !important;
+    color: #B91C1C !important;
 }
 .mp-badge.mp-badge-warning {
     background: #FEF3C7 !important;
-    color: #D97706 !important;
+    color: #92400E !important;
 }
 .mp-badge.mp-badge-info {
     background: #DBEAFE !important;
     color: #1D4ED8 !important;
+}
+.mp-badge.mp-badge-neutral {
+    background: #E5E7EB !important;
+    color: #374151 !important;
 }
 .mp-form-row {
     display: grid !important;

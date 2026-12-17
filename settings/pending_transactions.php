@@ -672,7 +672,7 @@ uasort($profileSales, function($a, $b) {
                     <i class="fa fa-history"></i> <?= $_transaction_history ?>
                 </button>
                 <button class="tab-header-btn" onclick="openTab('tab-logs', this)">
-                    <i class="fa fa-terminal"></i> <?= $_activity_log ?> <span id="wsStatusBadge" style="margin-left: 6px; padding: 2px 6px; border-radius: 4px; font-size: 9px; background: #94a3b8; color: #ffffff;">Mengecek...</span>
+                    <i class="fa fa-terminal"></i> <?= $_activity_log ?> <span id="wsStatusBadge" class="mp-badge mp-badge-neutral" style="margin-left: 6px;">Mengecek...</span>
                 </button>
                 <button class="tab-header-btn" onclick="openTab('tab-gopay', this)">
                     <i class="fa fa-qrcode"></i> GoPay Merchant
@@ -726,7 +726,7 @@ uasort($profileSales, function($a, $b) {
                                             <tr>
                                                 <td><?= date("Y-m-d H:i:s", isset($pt['paid_at']) ? $pt['paid_at'] : $pt['file_time']) ?></td>
                                                 <td style="font-family: monospace; font-weight: bold;"><?= htmlspecialchars($pt['order_id']) ?></td>
-                                                <td><span class="badge bg-blue"><?= htmlspecialchars($pt['session']) ?></span></td>
+                                                <td><span class="mp-badge mp-badge-info"><?= htmlspecialchars($pt['session']) ?></span></td>
                                                 <td><strong><?= htmlspecialchars($pt['profile']) ?></strong></td>
                                                 <td>Rp <?= number_format($pt['price'], 0, ',', '.') ?></td>
                                                 <td style="text-align: center;">
@@ -905,7 +905,7 @@ uasort($profileSales, function($a, $b) {
                                             <tr data-status="<?= $badgeClass ?>">
                                                 <td><?= date("Y-m-d H:i:s", isset($ht['paid_at']) ? $ht['paid_at'] : (isset($ht['created_at']) ? $ht['created_at'] : $ht['file_time'])) ?></td>
                                                 <td style="font-family: monospace;"><?= htmlspecialchars($ht['order_id']) ?></td>
-                                                <td><span class="badge bg-grey"><?= htmlspecialchars($ht['session']) ?></span></td>
+                                                <td><span class="mp-badge mp-badge-neutral"><?= htmlspecialchars($ht['session']) ?></span></td>
                                                 <td><?= htmlspecialchars($ht['profile']) ?></td>
                                                 <td>Rp <?= number_format($ht['price'], 0, ',', '.') ?></td>
                                                 <td style="font-family: monospace; font-weight: bold;">
@@ -1091,13 +1091,13 @@ uasort($profileSales, function($a, $b) {
                                     <div class="gopay-stat-item">
                                         <span class="gopay-stat-label">Status Token:</span>
                                         <span class="gopay-stat-val">
-                                            <?= ($gopayStatus['token_status'] === 'expired') ? '<span class="badge bg-red">Kedaluwarsa (Perlu Refresh)</span>' : '<span class="badge bg-green">Aktif</span>' ?>
+                                            <?= ($gopayStatus['token_status'] === 'expired') ? '<span class="mp-badge mp-badge-danger">Kedaluwarsa (Perlu Refresh)</span>' : '<span class="mp-badge mp-badge-success">Aktif</span>' ?>
                                         </span>
                                     </div>
                                     <div class="gopay-stat-item">
                                         <span class="gopay-stat-label">Status Auto-Sync:</span>
                                         <span class="gopay-stat-val">
-                                            <?= $gopayStatus['enabled'] ? '<span class="badge bg-green">Aktif</span>' : '<span class="badge bg-red">Nonaktif</span>' ?>
+                                            <?= $gopayStatus['enabled'] ? '<span class="mp-badge mp-badge-success">Aktif</span>' : '<span class="mp-badge mp-badge-danger">Nonaktif</span>' ?>
                                         </span>
                                     </div>
                                     <div class="gopay-stat-item">
@@ -1207,13 +1207,25 @@ uasort($profileSales, function($a, $b) {
                                                             <td><?= htmlspecialchars($gt['description']) ?></td>
                                                             <td style="text-align: center;">
                                                                 <?php if ($gt['type'] === 'credit'): ?>
-                                                                    <span class="badge bg-green">Masuk</span>
+                                                                    <span class="mp-badge mp-badge-success">Masuk</span>
                                                                 <?php else: ?>
-                                                                    <span class="badge bg-red">Keluar</span>
+                                                                    <span class="mp-badge mp-badge-danger">Keluar</span>
                                                                 <?php endif; ?>
                                                             </td>
                                                             <td style="text-align: center;">
-                                                                <span class="badge bg-blue"><?= htmlspecialchars($gt['status']) ?></span>
+                                                                <?php
+                                                                $gtStatus = strtoupper((string) $gt['status']);
+                                                                if (in_array($gtStatus, ['SETTLEMENT', 'SETTLED', 'SUCCESS', 'COMPLETED', 'CAPTURE'], true)) {
+                                                                    $gtStatusClass = 'mp-badge-success';
+                                                                } elseif (in_array($gtStatus, ['PENDING', 'PROCESSING'], true)) {
+                                                                    $gtStatusClass = 'mp-badge-warning';
+                                                                } elseif (in_array($gtStatus, ['EXPIRE', 'EXPIRED', 'CANCEL', 'CANCELLED', 'DENY', 'FAILED', 'FAILURE', 'REFUND', 'PARTIAL_REFUND'], true)) {
+                                                                    $gtStatusClass = 'mp-badge-danger';
+                                                                } else {
+                                                                    $gtStatusClass = 'mp-badge-info';
+                                                                }
+                                                                ?>
+                                                                <span class="mp-badge <?= $gtStatusClass ?>"><?= htmlspecialchars($gt['status']) ?></span>
                                                             </td>
                                                             <td style="text-align: right; font-weight: bold; font-family: monospace; font-size: 13px; color: <?= ($gt['type'] === 'credit') ? '#10B981' : '#EF4444' ?>;">
                                                                 <?= ($gt['type'] === 'credit' ? '+' : '-') ?> Rp <?= number_format($gt['amount'], 0, ',', '.') ?>
@@ -2303,7 +2315,7 @@ function initDashboardRealtimeFeatures() {
             // Set status badge to WebSocket
             if (statusBadge) {
                 statusBadge.textContent = "WS (Aktif)";
-                statusBadge.style.backgroundColor = "#10b981"; // Green
+                statusBadge.className = "mp-badge mp-badge-success";
             }
             
             channel.bind('new-payment', function(data) {
@@ -2343,7 +2355,7 @@ function initDashboardRealtimeFeatures() {
         console.log("HTTP Polling Dashboard Listener started (15s intervals).");
         if (statusBadge) {
             statusBadge.textContent = "Polling";
-            statusBadge.style.backgroundColor = "#f59e0b"; // Orange/Yellow
+            statusBadge.className = "mp-badge mp-badge-warning";
         }
         
         setInterval(function() {

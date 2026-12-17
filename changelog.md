@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.89] - 2026-12-17
+
+### Diperbaiki (badge status admin jadi pill rapi)
+- Badge **Masuk/Keluar** dan status mutasi (mis. **SETTLEMENT**) di tabel Mutasi Transaksi Terakhir, badge **Aktif/Nonaktif/Kedaluwarsa** status token + auto-sync GoPay, dan badge sesi di tabel antrean/riwayat Billing tidak lagi tampil kotak kasar menempel teks: kelas `.badge` lama ternyata tidak pernah didefinisikan di CSS, jadi yang tampil hanya warna latar polos tanpa padding/sudut. Semua badge itu kini memakai komponen standar `.mp-badge` berbentuk pill (padding 4px 10px, sudut penuh, teks 11px tebal) dengan palet pastel lembut yang sama dengan badge status Billing lain — terbaca di tema terang maupun gelap.
+- Warna status mutasi mengikuti nilainya: settlement/sukses hijau, pending/processing kuning, kedaluwarsa/batal/gagal/refund merah, status lain biru info; sesi antrean biru info, sesi riwayat abu netral (varian `.mp-badge-neutral` baru). Badge `.badge-status` antrean/riwayat diselaraskan ke bentuk pill yang sama, dan warna teks badge digelapkan agar kontrasnya cukup. Badge kecil status koneksi log aktivitas (Mengecek/WS Aktif/Polling) yang sebelumnya kotak inline 9px juga disamakan ke pill `.mp-badge` (abu netral/hijau/kuning mengikuti keadaan). Sapuan kelas badge/label admin lain (sidebar, hero Billing, kartu sesi, menu, dashboard) menunjukkan semuanya sudah terdefinisi berbentuk pill dan tidak diubah. Belum push/deploy pada ronde ini.
+
 ### [MikhPay v3.2.88] - 2026-12-17
 
 ### Diubah (tombol Voucher Saya bot Telegram)
