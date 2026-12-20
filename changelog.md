@@ -2,6 +2,11 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.91] - 2026-12-20
+
+### Ditambahkan (petunjuk koneksi data di portal pembelian)
+- Portal pembelian (`frontpage.php`) kini menampilkan petunjuk berbingkai di hero, tepat di bawah tombol Beli Voucher/Bot Telegram: pembelian voucher online wajib pakai koneksi internet/data seluler dulu, setelah mendapat kode voucher sambungkan ke wifi hotspot lalu masukkan kodenya di halaman login. Catatan yang sama ditambahkan di langkah 2 "Lakukan Pembayaran". Generik untuk semua instalasi (tanpa nama/domain khusus), rapi mobile+desktop. Belum deploy pada ronde ini.
+
 ### [MikhPay v3.2.90] - 2026-12-18
 
 ### Diperbaiki (audit UI/UX menu Pembayaran)

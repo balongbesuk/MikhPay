@@ -991,6 +991,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             <?php endif; ?>
             <a href="#panduan" class="btn-secondary-action">Cara Beli</a>
         </div>
+        <p class="hero-notice" role="note"><i class="fa fa-circle-info" aria-hidden="true"></i><span><strong>Pembelian online wajib pakai koneksi internet/data seluler dulu.</strong> Setelah mendapat kode voucher, sambungkan ke wifi hotspot ini lalu masukkan kodenya di halaman login.</span></p>
 
         <?php if (count($available_sessions) > 1): ?>
             <div>
@@ -1496,7 +1497,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 <div class="step-card">
                     <div class="step-number">2</div>
                     <h3>Lakukan Pembayaran</h3>
-                    <p>Klik tombol beli, lakukan pembayaran instan secara aman melalui QRIS (Gopay, OVO, Dana, LinkAja) atau transfer e-wallet.</p>
+                    <p>Klik tombol beli, lakukan pembayaran instan secara aman melalui QRIS (Gopay, OVO, Dana, LinkAja) atau transfer e-wallet. Pembelian online wajib pakai koneksi internet/data seluler dulu.</p>
                 </div>
                 <div class="step-card">
                     <div class="step-number">3</div>

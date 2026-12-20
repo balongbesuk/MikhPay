@@ -1554,6 +1554,17 @@ section.hero .hero-panel p {
     margin: 0 0 28px 0; max-width: 620px; font-size: 16px;
 }
 .hero-panel .cta-group { justify-content: flex-start; }
+.hero-panel .hero-notice {
+    display: flex; gap: 10px; align-items: flex-start;
+    margin: 20px 0 0 0; max-width: 620px;
+    padding: 12px 14px; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: rgba(230, 244, 238, 0.92);
+    font-size: 14px; line-height: 1.55;
+}
+.hero-panel .hero-notice .fa { margin-top: 3px; flex: 0 0 auto; }
+.hero-panel .hero-notice strong { color: #ffffff; }
 .btn-primary-action, .btn-secondary-action { border-radius: 12px; }
 .hero-panel .btn-secondary-action {
     background: #ffffff; color: var(--mp-dark); border-color: #ffffff;
