@@ -1895,3 +1895,95 @@ nav.bottom-nav { height: calc(64px + env(safe-area-inset-bottom)); padding-botto
     .step-card { text-align: left; padding: 22px; }
     .step-number { margin: 0 0 14px 0; }
 }
+
+/* v3.2.97: mobile frontpage. Nav bawah label dua kata membungkus
+   jadi dua baris (Beli/Voucher, Bot/Telegram), ikon tidak sejajar,
+   tinggi tetap 64px menjepit isinya, dan hero bertumpuk begitu
+   tinggi sampai ringkasan harga tertutup nav. Label nav kini satu
+   kata (nama lengkap di aria-label), nav setinggi isinya + safe
+   area, body diberi ruang setinggi nav agar tidak ada isi yang
+   tertutup, hero mobile dipadatkan. Desktop tidak berubah. */
+@media (max-width: 767px) {
+    html { scroll-padding-top: 72px; }
+    body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    header.nav-header .wrapper { padding: 0 16px; }
+    .logo { font-size: 20px; gap: 10px; }
+    .wrapper { padding: 0 16px; }
+
+    /* Hero padat: judul, janji, dua aksi, ringkasan, notice
+       muat tanpa panel raksasa. */
+    section.hero { padding: 76px 16px 4px 16px; }
+    .hero-panel { gap: 18px; padding: 24px 18px; border-radius: 16px; }
+    section.hero .hero-panel h1 { font-size: 26px; line-height: 1.2; margin-bottom: 10px; }
+    section.hero .hero-panel p { font-size: 15px; line-height: 1.55; margin-bottom: 18px; }
+    .hero-panel .status-badge { margin-bottom: 12px; }
+    .hero-panel .cta-group { gap: 10px; }
+    .hero-panel .cta-group .btn-primary-action,
+    .hero-panel .cta-group .btn-secondary-action { width: 100%; min-height: 48px; }
+    .hero-text-link { min-height: 44px; }
+    .hero-summary { padding: 16px; }
+    .hero-price { font-size: 28px; margin-bottom: 12px; }
+    .hero-steps { gap: 10px; }
+    .hero-steps li { font-size: 14px; }
+    section.hero .hero-panel p.hero-notice {
+        font-size: 13px; line-height: 1.55; padding: 12px 14px; margin: 0;
+    }
+    .hero-panel .session-switcher { width: 100%; margin: 0; }
+    .hero-panel .session-switcher select { max-width: 100%; }
+
+    /* Nav bawah: satu baris label, ikon sejajar, indikator aktif. */
+    nav.bottom-nav {
+        height: auto; min-height: calc(60px + env(safe-area-inset-bottom));
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) 8px;
+        align-items: stretch; gap: 2px;
+    }
+    .nav-item {
+        min-height: 52px; min-width: 0; gap: 3px;
+        justify-content: center; padding: 6px 2px;
+        border-radius: 12px; position: relative;
+    }
+    .nav-item i { font-size: 19px; line-height: 1; height: 20px; }
+    .nav-item span {
+        font-size: 12px; line-height: 1.2; white-space: nowrap;
+        max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+    }
+    .nav-item.active { color: #0F6B4F; background: var(--mp-mint); }
+    .nav-item:active { background: var(--mp-mint); }
+
+    /* Seksi dan kartu mengikuti padding mobile yang sama. */
+    section.products, section.compliance-docs { padding: 36px 16px; }
+    section.how-it-works, section.contact { padding: 36px 0; }
+    .section-header { margin-bottom: 20px; }
+    .product-card { padding: 20px 18px; }
+    .products-wrapper.products-carousel .product-card { flex-basis: min(300px, 84vw) !important; }
+    .receipt-info-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .voucher-code { font-size: 26px; letter-spacing: 2px; overflow-wrap: anywhere; }
+    .toast-copy { bottom: calc(76px + env(safe-area-inset-bottom)); width: calc(100vw - 32px); justify-content: center; text-align: center; }
+    footer { padding-bottom: 28px; }
+}
+@media (max-width: 767px) {
+    /* Hero satu layar HP: aksi kedua dan tautan sebaris, ringkasan
+       harga di kiri dan langkah di kanan, bukan tumpukan penuh. */
+    .hero-panel { gap: 16px; padding: 22px 18px; }
+    section.hero .hero-panel h1 { font-size: 25px; }
+    .hero-panel .cta-group { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+    .hero-panel .cta-group .btn-primary-action { flex: 1 1 100%; }
+    .hero-panel .cta-group .btn-secondary-action { flex: 1 1 auto; width: auto; }
+    .hero-text-link { flex: 0 0 auto; padding: 0 10px; }
+    .hero-summary {
+        display: grid; grid-template-columns: auto minmax(0, 1fr);
+        column-gap: 18px; align-items: center; padding: 16px;
+    }
+    .hero-price-label { grid-column: 1; align-self: end; margin: 0; }
+    .hero-price { grid-column: 1; align-self: start; font-size: 26px; margin: 2px 0 0 0; white-space: nowrap; }
+    .hero-steps { grid-column: 2; grid-row: 1 / span 2; gap: 8px; }
+    .hero-steps li { font-size: 13px; gap: 10px; }
+    .hero-steps li span { width: 24px; height: 24px; flex-basis: 24px; }
+}
+@media (max-width: 767px) {
+    .hero-panel .cta-group .btn-secondary-action { flex: 1 1 0; min-width: 0; padding-left: 10px; padding-right: 10px; }
+}
+@media (max-width: 767px) {
+    .hero-panel .cta-group .btn-secondary-action,
+    .hero-panel .cta-group .hero-text-link { width: auto; }
+}

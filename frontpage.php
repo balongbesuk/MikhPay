@@ -1682,9 +1682,9 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             <i class="fa fa-home"></i>
             <span>Beranda</span>
         </a>
-        <a href="#paket" class="nav-item">
-            <i class="fa fa-ticket-alt"></i>
-            <span>Beli Voucher</span>
+        <a href="#paket" class="nav-item" aria-label="Beli Voucher">
+            <i class="fa fa-ticket-alt" aria-hidden="true"></i>
+            <span>Voucher</span>
         </a>
         <a href="#syarat" class="nav-item">
             <i class="fa fa-file-shield"></i>
@@ -1695,9 +1695,9 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             <span>Kontak</span>
         </a>
         <?php if ($portal_telegram_bot_url !== ''): ?>
-        <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener" class="nav-item">
-            <i class="fa-brands fa-telegram"></i>
-            <span>Bot Telegram</span>
+        <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener" class="nav-item" aria-label="Bot Telegram">
+            <i class="fa-brands fa-telegram" aria-hidden="true"></i>
+            <span>Telegram</span>
         </a>
         <?php endif; ?>
     </nav>

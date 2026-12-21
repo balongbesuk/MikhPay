@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.97] - 2026-12-21
+
+### Diperbaiki (tampilan mobile frontpage: nav bawah dan hero)
+- Nav bawah HP tidak lagi label dua baris yang menjepit ikon: label dipendekkan satu kata (Voucher, Telegram; nama lengkap tetap di `aria-label`), tinggi nav mengikuti isi + safe area, ikon sejajar, item aktif berpenanda mint, target sentuh 52px. Body diberi ruang setinggi nav agar isi dan footer tidak tertutup nav, dan lompatan anchor tidak tertutup header.
+- Hero mobile dipadatkan agar tidak memenuhi layar dan ringkasannya tidak terpotong nav: judul dan padding mengecil, tombol Telegram dan tautan Cara beli sebaris di bawah tombol utama, ringkasan harga mulai di kiri dengan tiga langkah di kanan. Padding seksi dan kartu diseragamkan 16px, kartu carousel tidak melebihi lebar HP, kode voucher struk tidak meluber, toast di atas nav bawah. Desktop tidak berubah, logika pembayaran tidak disentuh. Belum deploy pada ronde ini, menunggu persetujuan.
+
 ### [MikhPay v3.2.96] - 2026-12-21
 
 ### Diperbaiki (form kontak pelanggan selalu "kesalahan koneksi")
