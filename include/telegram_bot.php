@@ -25,7 +25,8 @@
  * di MikroTik -> kode dikirim ke chat pembeli (mikhpay_tg_deliver_voucher,
  * dipanggil dari include/qris_core.php & process/cron_retry.php).
  * Admin terdeteksi (ID Admin Telegram) juga bisa /buatvoucher tanpa
- * bayar dan /putuskan <kode> untuk memutuskan koneksi voucher siapa
+ * bayar dan /putuskan (daftar voucher online, atau /putuskan <kode>)
+ * untuk memutuskan koneksi voucher siapa
  * saja, keduanya dengan konfirmasi + audit log.
  */
 
@@ -1750,7 +1751,8 @@ if (!function_exists('mikhpay_tg_token')) {
         return mikhpay_tg_send($chatId,
             "👑 <b>Menu Admin</b>\nPilih paket untuk membuat voucher <b>tanpa bayar</b> "
             . "(tanpa login web).\n\n🔌 Putuskan koneksi voucher siapa saja: "
-            . 'ketik <code>/putuskan &lt;kode voucher&gt;</code>.', $keyboard);
+            . 'ketik <code>/putuskan</code> untuk daftar voucher yang sedang '
+            . 'online, atau <code>/putuskan &lt;kode voucher&gt;</code>.', $keyboard);
     }
 
     function mikhpay_tg_profile_by_hash($hash) {
@@ -1860,6 +1862,115 @@ if (!function_exists('mikhpay_tg_token')) {
     }
 
     /**
+     * Voucher yang sedang online (sesi aktif hotspot MikroTik),
+     * dikelompokkan per username. Mengembalikan daftar
+     * [user, sessions, uptime, address], atau null bila router tidak
+     * bisa ditanya (jangan tampilkan "tidak ada yang online" palsu).
+     */
+    function mikhpay_tg_online_vouchers() {
+        if (isset($GLOBALS['mikhpay_tg_online_vouchers_override'])) {
+            return call_user_func($GLOBALS['mikhpay_tg_online_vouchers_override']);
+        }
+        list($api, $error) = mikhpay_tg_router_api('');
+        if ($api === null) {
+            return null;
+        }
+        $rows = $api->comm('/ip/hotspot/active/print', [
+            '.proplist' => 'user,address,uptime',
+        ]);
+        $api->disconnect();
+        $grouped = [];
+        if (is_array($rows)) {
+            foreach ($rows as $row) {
+                $user = (string)($row['user'] ?? '');
+                if ($user === '') {
+                    continue;
+                }
+                if (!isset($grouped[$user])) {
+                    $grouped[$user] = [
+                        'user' => $user, 'sessions' => 0,
+                        'uptime' => (string)($row['uptime'] ?? ''),
+                        'address' => (string)($row['address'] ?? ''),
+                    ];
+                }
+                $grouped[$user]['sessions']++;
+            }
+        }
+        ksort($grouped, SORT_NATURAL | SORT_FLAG_CASE);
+        return array_values($grouped);
+    }
+
+    /**
+     * Admin: /putuskan tanpa kode — daftar voucher yang sedang online,
+     * satu tombol per voucher. Menekan tombol lanjut ke konfirmasi yang
+     * sama dengan /putuskan <kode>; router belum diubah di langkah ini.
+     */
+    function mikhpay_tg_send_admin_online($chatId, $userId) {
+        if (!mikhpay_tg_is_admin($userId)) {
+            return mikhpay_tg_admin_denied($chatId, 'putuskan koneksi voucher');
+        }
+        $online = mikhpay_tg_online_vouchers();
+        if ($online === null) {
+            return mikhpay_tg_send($chatId,
+                '⚠️ Daftar online tidak bisa dicek saat ini (router offline?). '
+                . 'Coba lagi nanti, atau ketik <code>/putuskan &lt;kode voucher&gt;</code>.',
+                null, true);
+        }
+        if (empty($online)) {
+            return mikhpay_tg_send($chatId,
+                "🟢 <b>Voucher online (admin)</b>\n\nTidak ada voucher yang "
+                . 'sedang terhubung saat ini. Untuk voucher tertentu ketik '
+                . '<code>/putuskan &lt;kode voucher&gt;</code>.', null, true);
+        }
+        $totalSessions = 0;
+        foreach ($online as $row) {
+            $totalSessions += (int)$row['sessions'];
+        }
+        $text = "🟢 <b>Voucher online (admin)</b>\n"
+            . count($online) . ' voucher, ' . $totalSessions . " sesi aktif.\n"
+            . 'Tekan voucher untuk memutuskan koneksinya (konfirmasi dulu).';
+        $keyboard = [];
+        $shown = 0;
+        $skipped = 0;
+        foreach ($online as $row) {
+            $code = (string)$row['user'];
+            if (!mikhpay_tg_valid_voucher_code($code)) {
+                $skipped++;
+                continue;
+            }
+            if ($shown >= 20) {
+                continue;
+            }
+            $shown++;
+            $detail = (int)$row['sessions'] . ' sesi';
+            if ((string)$row['uptime'] !== '') {
+                $detail .= ' • ' . (string)$row['uptime'];
+            }
+            $text .= "\n• <code>" . htmlspecialchars($code) . '</code> — '
+                . htmlspecialchars($detail)
+                . ((string)$row['address'] !== ''
+                    ? ' • ' . htmlspecialchars((string)$row['address']) : '');
+            $keyboard[] = [[
+                'text' => '🔌 Putuskan — ' . $code . ' (' . $detail . ')',
+                'callback_data' => 'admdc:' . $code,
+            ]];
+        }
+        if (count($online) - $skipped > $shown) {
+            $text .= "\n\nMenampilkan " . $shown . ' dari '
+                . (count($online) - $skipped)
+                . ' voucher. Untuk yang lain ketik '
+                . '<code>/putuskan &lt;kode voucher&gt;</code>.';
+        }
+        if ($skipped > 0) {
+            $text .= "\n" . $skipped . ' username online tidak ditampilkan '
+                . 'sebagai tombol (karakter di luar kode voucher); putuskan '
+                . 'lewat panel web/router.';
+        }
+        return mikhpay_tg_send($chatId, $text,
+            $keyboard !== [] ? $keyboard : null, $keyboard === []);
+    }
+
+    /**
      * Admin: /putuskan <kode voucher> — putuskan koneksi voucher siapa
      * saja (bukan hanya voucher chat ini). Langkah 1: cek admin, validasi
      * kode, tampilkan status terhubung + konfirmasi; router belum diubah.
@@ -1870,10 +1981,8 @@ if (!function_exists('mikhpay_tg_token')) {
         }
         $code = trim((string)$code);
         if ($code === '') {
-            return mikhpay_tg_send($chatId,
-                "🔌 <b>Putuskan koneksi voucher (admin)</b>\n\n"
-                . 'Format: <code>/putuskan &lt;kode voucher&gt;</code>' . "\n"
-                . 'Contoh: <code>/putuskan abc12</code>', null, true);
+            // Tanpa kode: deteksi yang sedang online, tombol per voucher.
+            return mikhpay_tg_send_admin_online($chatId, $userId);
         }
         if (!mikhpay_tg_valid_voucher_code($code)) {
             return mikhpay_tg_send($chatId,
@@ -2023,6 +2132,10 @@ if (!function_exists('mikhpay_tg_token')) {
                         'Dibatalkan — koneksi voucher tidak diubah. '
                         . 'Ketik /putuskan &lt;kode voucher&gt; bila perlu.', null, true);
                 }
+                return;
+            }
+            if (strpos($data, 'admdc:') === 0) {
+                mikhpay_tg_handle_admin_disconnect_ask($chatId, $userId, substr($data, 6));
                 return;
             }
             if (strpos($data, 'admok:') === 0) {

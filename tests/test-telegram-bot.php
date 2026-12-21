@@ -831,13 +831,53 @@ mikhpay_tg_handle_update(['update_id' => 911, 'callback_query' => [
 ]]);
 check('non-admin callback admdcok ditolak, router tidak disentuh',
     $adminDcCalls === [] && strpos(lastText($apiCalls), 'khusus admin') !== false);
-// Admin tanpa kode / kode tidak valid: petunjuk format, tanpa eksekusi.
+// Admin tanpa kode: daftar voucher online + tombol per voucher.
+$GLOBALS['mikhpay_tg_online_vouchers_override'] = function () {
+    return [
+        ['user' => 'milik999', 'sessions' => 2, 'uptime' => '1h2m', 'address' => '10.0.0.2'],
+        ['user' => 'online42', 'sessions' => 1, 'uptime' => '5m', 'address' => '10.0.0.3'],
+    ];
+};
 mikhpay_tg_handle_update(['update_id' => 912, 'message' => [
     'chat' => ['id' => 555, 'type' => 'private'], 'from' => ['id' => 555], 'text' => '/putuskan',
 ]]);
-check('admin /putuskan tanpa kode: petunjuk format',
-    strpos(lastText($apiCalls), '/putuskan') !== false
-    && strpos(lastText($apiCalls), 'abc12') !== false && $adminDcCalls === []);
+$admOnline = $apiCalls[count($apiCalls) - 1];
+check('admin /putuskan tanpa kode: daftar online + tombol per voucher',
+    $adminDcCalls === []
+    && strpos($admOnline[1]['text'] ?? '', '2 voucher, 3 sesi aktif') !== false
+    && strpos($admOnline[1]['text'] ?? '', 'milik999') !== false
+    && ($admOnline[1]['reply_markup']['inline_keyboard'][0][0]['callback_data'] ?? '') === 'admdc:milik999'
+    && ($admOnline[1]['reply_markup']['inline_keyboard'][1][0]['callback_data'] ?? '') === 'admdc:online42');
+// Non-admin tanpa kode: ditolak, daftar online tidak bocor.
+mikhpay_tg_handle_update(['update_id' => 9121, 'message' => [
+    'chat' => ['id' => 111, 'type' => 'private'], 'from' => ['id' => 111], 'text' => '/putuskan',
+]]);
+check('non-admin /putuskan tanpa kode ditolak tanpa daftar online',
+    strpos(lastText($apiCalls), 'khusus admin') !== false
+    && strpos(lastText($apiCalls), 'milik999') === false && $adminDcCalls === []);
+// Tombol voucher online -> konfirmasi yang sama, belum eksekusi.
+mikhpay_tg_handle_update(['update_id' => 9122, 'callback_query' => [
+    'id' => 'cbadmdc0', 'from' => ['id' => 555], 'data' => 'admdc:online42',
+    'message' => ['chat' => ['id' => 555, 'type' => 'private']],
+]]);
+check('tombol online: lanjut konfirmasi putuskan',
+    $adminDcCalls === []
+    && strpos(lastText($apiCalls), 'online42') !== false
+    && ($apiCalls[count($apiCalls) - 1][1]['reply_markup']['inline_keyboard'][0][0]['callback_data'] ?? '') === 'admdcok:online42');
+// Tidak ada online / router offline: pesan jujur, tanpa tombol.
+$GLOBALS['mikhpay_tg_online_vouchers_override'] = function () { return []; };
+mikhpay_tg_handle_update(['update_id' => 9123, 'message' => [
+    'chat' => ['id' => 555, 'type' => 'private'], 'from' => ['id' => 555], 'text' => '/putuskan',
+]]);
+check('admin /putuskan: tidak ada online',
+    strpos(lastText($apiCalls), 'Tidak ada voucher yang sedang terhubung') !== false);
+$GLOBALS['mikhpay_tg_online_vouchers_override'] = function () { return null; };
+mikhpay_tg_handle_update(['update_id' => 9124, 'message' => [
+    'chat' => ['id' => 555, 'type' => 'private'], 'from' => ['id' => 555], 'text' => '/putuskan',
+]]);
+check('admin /putuskan: router offline jujur',
+    strpos(lastText($apiCalls), 'tidak bisa dicek') !== false && $adminDcCalls === []);
+unset($GLOBALS['mikhpay_tg_online_vouchers_override']);
 mikhpay_tg_handle_update(['update_id' => 913, 'message' => [
     'chat' => ['id' => 555, 'type' => 'private'], 'from' => ['id' => 555],
     'text' => '/putuskan kode jahat!',

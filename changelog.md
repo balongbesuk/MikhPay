@@ -2,6 +2,11 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.94] - 2026-12-21
+
+### Diubah (admin /putuskan tanpa kode: daftar voucher online)
+- Admin terdeteksi kini cukup ketik `/putuskan` **tanpa kode** di bot Telegram: bot mendeteksi voucher yang **sedang online** dari sesi aktif hotspot MikroTik, menampilkannya berkelompok per voucher (jumlah sesi, uptime, alamat; maks 20 tombol) dengan satu tombol **🔌 Putuskan** per voucher. Menekan tombol lanjut ke konfirmasi yang sama persis dengan `/putuskan <kode voucher>` (yang tetap bekerja untuk kode tertentu), admin dicek ulang saat konfirmasi, non-admin ditolak tanpa melihat daftar online, cooldown 1 menit + audit log kode tersamar tetap berlaku. Router offline/tidak ada yang online dijawab jujur, bukan daftar kosong palsu. Username online berkarakter di luar kode voucher tidak dibuatkan tombol (putuskan lewat panel web/router). Menu Admin, `/bantuan` admin, hint panel, dan `docs/telegram-bot.md` diperbarui. Generik untuk semua instalasi. Uji mock diperluas jadi 123 kasus. Belum deploy pada ronde ini, menunggu persetujuan.
+
 ### [MikhPay v3.2.93] - 2026-12-21
 
 ### Ditambahkan (admin putuskan koneksi voucher siapa saja lewat bot Telegram)

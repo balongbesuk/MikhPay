@@ -233,7 +233,7 @@ if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
         $ok = mikhpay_tg_setting_set('telegram_admin_ids', implode(',', $ids));
         $message = $ok
             ? (count($ids) > 0
-                ? 'ID admin Telegram tersimpan (' . count($ids) . ' ID). Admin bisa ketik /buatvoucher di bot untuk membuat voucher tanpa bayar, dan /putuskan <kode voucher> untuk memutuskan koneksi voucher.'
+                ? 'ID admin Telegram tersimpan (' . count($ids) . ' ID). Admin bisa ketik /buatvoucher di bot untuk membuat voucher tanpa bayar, dan /putuskan untuk daftar voucher online + memutuskan koneksi voucher siapa saja.'
                 : 'Daftar ID admin Telegram dikosongkan. Chat ID notifikasi admin tetap terdeteksi sebagai admin.')
             : 'Gagal menyimpan ID admin Telegram.';
         $username = mikhpay_tg_setting('telegram_bot_username');
