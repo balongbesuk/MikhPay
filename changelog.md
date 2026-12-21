@@ -2,6 +2,13 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.95] - 2026-12-21
+
+### Diperbaiki (frontpage: hero dua kolom, hierarki aksi, kontak jujur)
+- Hero portal (`frontpage.php` + `css/frontpage.css`) tidak lagi panel hijau gelap raksasa dengan isi menumpuk di kiri dan separuh kanan kosong: kini dua kolom, janji + status router + aksi di kiri, ringkasan harga paket termurah (dari data paket yang sama) + tiga langkah pembelian nyata di kanan, dan petunjuk wajib data seluler selebar panel di bawahnya dengan jarak jelas dari tombol. Hierarki aksi dibedakan: **Lihat Paket Voucher** utama, **Pesan lewat Bot Telegram** sekunder bergaris, **Cara beli** tautan teks, tidak lagi tiga tombol sama berat. Kepala seksi rata kiri mengikuti alur baca. Logika pembayaran, harga, dan alur beli tidak berubah.
+- Aksesibilitas dan sentuh: menu atas, tombol, tab, riwayat, cek Order ID, dan nav bawah HP minimal 44px, label nav bawah dan teks kecil naik ke 12px, kolom formulir 16px di HP (tidak memicu auto-zoom), fokus keyboard terlihat, gerakan berhenti pada `prefers-reduced-motion`, dan hijau tombol digelapkan ke `#0F6B4F` agar teks putih lolos kontras AA.
+- Kontak jujur: email, WhatsApp, alamat kantor, dan jam operasional yang belum diatur di panel tidak lagi diganti data contoh bawaan (nomor telepon, alamat, dan email karangan dihapus dari kode); bila semuanya kosong tampil catatan bahwa kontak support belum diatur dan mengarah ke formulir pesan. Generik untuk semua instalasi. Belum deploy pada ronde ini, menunggu persetujuan.
+
 ### [MikhPay v3.2.94] - 2026-12-21
 
 ### Diubah (admin /putuskan tanpa kode: daftar voucher online)

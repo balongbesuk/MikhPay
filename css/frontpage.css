@@ -1765,3 +1765,133 @@ nav.bottom-nav { background: rgba(255, 255, 255, 0.96); }
         order: 2; text-align: center; min-height: 18px;
     }
 }
+
+/* v3.2.95: frontpage antislop. Arah: identitas hijau MikhPay yang
+   sudah ada, ENERGY 1 / RHYTHM 2 / MOTION 1. Hero lama panel gelap
+   raksasa dengan isi menumpuk di kiri dan separuh kanan kosong,
+   tiga tombol sama berat, notice menempel tombol. Kini hero dua
+   kolom: janji + aksi utama di kiri, harga mulai + langkah nyata
+   di kanan, notice selebar panel di bawahnya. Logika beli utuh. */
+header.nav-header .wrapper { height: 64px; }
+nav.menu-links { gap: 8px; }
+nav.menu-links a {
+    min-height: 44px; display: inline-flex; align-items: center;
+    padding: 0 10px;
+}
+nav.menu-links a.nav-active { padding-bottom: 0; }
+a, button, select, label[for] { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible {
+    outline: 3px solid #0F6B4F; outline-offset: 2px; border-radius: 6px;
+}
+.hero-panel :focus-visible, .btn-primary-action:focus-visible {
+    outline-color: #7BDDBB;
+}
+section.hero { padding-top: 88px; }
+.hero-panel {
+    display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(240px, 0.85fr);
+    gap: 28px 44px; padding: 40px; align-items: center;
+}
+.hero-panel .status-badge { margin-bottom: 16px; font-size: 13px; }
+section.hero .hero-panel h1 {
+    font-size: clamp(30px, 4vw, 44px); line-height: 1.15;
+    letter-spacing: -0.02em; max-width: 15em; text-wrap: balance;
+}
+section.hero .hero-panel p { font-size: 16px; max-width: 34em; margin-bottom: 24px; }
+.hero-panel .cta-group { align-items: center; gap: 12px; flex-wrap: wrap; }
+.btn-primary-action, .btn-secondary-action, .btn-buy-voucher, .btn-submit {
+    min-height: 48px; display: inline-flex; align-items: center;
+    justify-content: center; gap: 8px;
+}
+/* Hijau tombol digelapkan agar teks putih lolos kontras AA. */
+.btn-primary-action, .btn-buy-voucher, .btn-submit, .order-lookup-btn,
+.layout-toggle.active, .history-btn-connect {
+    background: #0F6B4F; border-color: #0F6B4F;
+}
+.btn-primary-action:hover, .btn-buy-voucher:hover, .btn-submit:hover,
+.order-lookup-btn:hover, .history-btn-connect:hover { background: #0B5740; }
+.hero-panel .btn-secondary-action {
+    background: transparent; color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+}
+.hero-panel .btn-secondary-action:hover { background: rgba(255, 255, 255, 0.12); }
+.hero-text-link {
+    color: #BFE9D8; font-weight: 700; min-height: 44px;
+    display: inline-flex; align-items: center; padding: 0 6px;
+    text-underline-offset: 3px;
+}
+.hero-summary {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 16px; padding: 22px;
+}
+.hero-price-label {
+    display: block; color: #BFE9D8; font-size: 13px; font-weight: 700;
+    margin-bottom: 4px;
+}
+.hero-price {
+    display: block; color: #ffffff; font-size: 34px; line-height: 1.1;
+    font-variant-numeric: tabular-nums; margin-bottom: 18px;
+}
+.hero-steps { list-style: none; display: grid; gap: 12px; }
+.hero-steps li {
+    display: flex; align-items: center; gap: 12px;
+    color: rgba(230, 244, 238, 0.92); font-size: 14px; font-weight: 600;
+}
+.hero-steps li span {
+    width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%;
+    background: var(--mp-mint); color: #0B5C43;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800;
+}
+section.hero .hero-panel p.hero-notice {
+    grid-column: 1 / -1; max-width: none; margin: 0;
+    background: rgba(255, 255, 255, 0.06);
+}
+.hero-panel .session-switcher { grid-column: 1 / -1; justify-self: start; }
+.hero-panel .session-switcher select { min-height: 44px; }
+
+/* Kepala seksi rata kiri mengikuti alur baca, bukan templat tengah. */
+.section-header { text-align: left; margin-bottom: 28px; }
+.section-header h2 { font-size: clamp(24px, 3vw, 30px); }
+.section-header p { margin: 0; max-width: 42em; }
+section.products, section.compliance-docs { padding-top: 44px; padding-bottom: 44px; }
+section.how-it-works, section.contact { padding: 44px 0; }
+.plan-price { font-variant-numeric: tabular-nums; }
+.plan-price-label, .voucher-code-label, .receipt-info-item span { font-size: 12px; }
+.history-card-note, .history-item-meta { font-size: 12px; }
+.history-badge-validity { font-size: 12px; }
+.btn-clear-history, .history-btn-copy, .history-btn-connect {
+    min-height: 44px; padding: 10px 14px;
+}
+.layout-toggle { min-height: 44px; }
+.order-lookup-input, .order-lookup-btn { min-height: 44px; }
+.tab-btn { min-height: 48px; }
+.contact-empty { color: var(--text-muted); font-size: 14px; }
+.contact-item-text a { color: #0F6B4F; font-weight: 600; overflow-wrap: anywhere; }
+nav.bottom-nav { height: calc(64px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
+.nav-item { font-size: 12px; min-height: 56px; justify-content: center; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+@media (max-width: 860px) {
+    .hero-panel { grid-template-columns: 1fr; gap: 22px; padding: 28px 22px; }
+    .hero-summary { padding: 18px; }
+    .hero-price { font-size: 30px; margin-bottom: 14px; }
+}
+@media (max-width: 767px) {
+    section.hero { padding: 80px 16px 4px 16px; }
+    section.hero .hero-panel h1 { font-size: 28px; }
+    .hero-panel .cta-group { flex-direction: column; align-items: stretch; }
+    .hero-panel .cta-group a { width: 100%; }
+    .hero-text-link { justify-content: center; }
+    .form-group input, .form-group textarea, .order-lookup-input { font-size: 16px; }
+    .contact-info-card, .contact-form { padding: 22px 18px; }
+    .step-card { text-align: left; padding: 22px; }
+    .step-number { margin: 0 0 14px 0; }
+}

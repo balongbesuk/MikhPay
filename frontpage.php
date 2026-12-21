@@ -549,10 +549,10 @@ function paket_terpopuler($validity) {
 function deskripsi_paket($validity) {
     static $peta = [
         '4h'  => ['desc' => 'Cocok untuk browsing ringan, chatting, dan cek media sosial singkat.', 'icon' => 'fa-bolt'],
-        '8h'  => ['desc' => 'Cukup untuk kerja atau belajar selama 8 jam — streaming lancar dan browsing bebas.', 'icon' => 'fa-wifi'],
+        '8h'  => ['desc' => 'Cukup untuk kerja atau belajar selama 8 jam, streaming lancar dan browsing bebas.', 'icon' => 'fa-wifi'],
         '1d'  => ['desc' => 'Paket terpopuler untuk harian! Streaming video lancar dan bebas browsing seharian.', 'icon' => 'fa-wifi'],
         '7d'  => ['desc' => 'Lebih hemat untuk kebutuhan kerja atau sekolah dari rumah selama seminggu penuh.', 'icon' => 'fa-calendar-week'],
-        '14d' => ['desc' => 'Hemat untuk dua minggu penuh — cocok untuk kerja, sekolah, dan hiburan keluarga.', 'icon' => 'fa-calendar-alt'],
+        '14d' => ['desc' => 'Hemat untuk dua minggu penuh, cocok untuk kerja, sekolah, dan hiburan keluarga.', 'icon' => 'fa-calendar-alt'],
         '30d' => ['desc' => 'Masa aktif terlama! Kecepatan prioritas, tanpa batas kuota, aktif sebulan penuh.', 'icon' => 'fa-rocket'],
     ];
     static $generik = ['desc' => 'Akses internet hotspot cepat dan stabil tanpa batas kuota.', 'icon' => 'fa-wifi'];
@@ -978,19 +978,30 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
     <!-- Hero Section -->
     <section class="hero wrapper">
       <div class="hero-panel">
-        <span class="status-badge <?= $router_online ? 'status-online' : 'status-offline' ?>">
-            <i class="fa <?= $router_online ? 'fa-circle-check' : 'fa-circle-exclamation' ?>"></i>
+        <div class="hero-main">
+          <span class="status-badge <?= $router_online ? 'status-online' : 'status-offline' ?>">
+            <i class="fa <?= $router_online ? 'fa-circle-check' : 'fa-circle-exclamation' ?>" aria-hidden="true"></i>
             Status Router: <?= $router_online ? 'Online' : 'Offline / Maintenance' ?>
-        </span>
-        <h1>Internet Hotspot Cepat & Stabil<br>Tanpa Kontrak Bulanan</h1>
-        <p>Mulai dari Rp <?= number_format($harga_termurah, 0, ',', '.') ?><?= $harga_termurah_contoh ? ' (contoh)' : '' ?> saja. Pilih paket yang sesuai kebutuhan Anda, bayar instan menggunakan QRIS atau E-Wallet, dan langsung terhubung ke internet!</p>
-        <div class="cta-group">
-            <a href="#paket" class="btn-primary-action">Beli Voucher</a>
+          </span>
+          <h1>Internet Hotspot Cepat &amp; Stabil, Tanpa Kontrak Bulanan</h1>
+          <p>Pilih paket sesuai kebutuhan, bayar dengan QRIS atau e-wallet, lalu masukkan kode voucher di halaman login hotspot.</p>
+          <div class="cta-group">
+            <a href="#paket" class="btn-primary-action">Lihat Paket Voucher</a>
             <?php if ($portal_telegram_bot_url !== ''): ?>
             <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener" class="btn-secondary-action"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Pesan lewat Bot Telegram</a>
             <?php endif; ?>
-            <a href="#panduan" class="btn-secondary-action">Cara Beli</a>
+            <a href="#panduan" class="hero-text-link">Cara beli</a>
+          </div>
         </div>
+        <aside class="hero-summary" aria-label="Ringkasan pembelian">
+          <span class="hero-price-label">Paket mulai</span>
+          <strong class="hero-price">Rp <?= number_format($harga_termurah, 0, ',', '.') ?><?= $harga_termurah_contoh ? ' (contoh)' : '' ?></strong>
+          <ol class="hero-steps">
+            <li><span>1</span>Pilih paket</li>
+            <li><span>2</span>Bayar QRIS / e-wallet</li>
+            <li><span>3</span>Masukkan kode voucher</li>
+          </ol>
+        </aside>
         <p class="hero-notice" role="note"><i class="fa fa-circle-info" aria-hidden="true"></i><span><strong>Pembelian online wajib pakai koneksi internet/data seluler dulu.</strong> Setelah mendapat kode voucher, sambungkan ke wifi hotspot ini lalu masukkan kodenya di halaman login.</span></p>
 
         <?php if (count($available_sessions) > 1): ?>
@@ -1556,28 +1567,22 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
 
             <div class="contact-grid">
                 <div class="contact-info-card">
+                    <?php if (!empty($portal_support_email)): ?>
                     <div class="contact-item">
-                        <i class="fa fa-envelope"></i>
+                        <i class="fa fa-envelope" aria-hidden="true"></i>
                         <div class="contact-item-text">
-                            <h4>Email Resmi Support</h4>
-                            <p><?= !empty($portal_support_email) ? htmlspecialchars($portal_support_email) : 'support@' . strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $portal_title)) . '.my.id' ?></p>
+                            <h4>Email Support</h4>
+                            <p><a href="mailto:<?= htmlspecialchars($portal_support_email) ?>"><?= htmlspecialchars($portal_support_email) ?></a></p>
                         </div>
                     </div>
-                    
+                    <?php endif; ?>
+
                     <?php if (!empty($portal_support_wa)): ?>
                     <div class="contact-item">
                         <i class="fa-brands fa-whatsapp" style="color: #25D366; font-size: 20px;"></i>
                         <div class="contact-item-text">
                             <h4>WhatsApp Support</h4>
                             <p><a href="https://wa.me/<?= preg_replace('/[^0-9]/', '', $portal_support_wa) ?>" target="_blank" style="color: var(--primary); font-weight: 600; text-decoration: none;"><?= htmlspecialchars($portal_support_wa) ?></a></p>
-                        </div>
-                    </div>
-                    <?php else: ?>
-                    <div class="contact-item">
-                        <i class="fa-brands fa-whatsapp" style="color: #25D366; font-size: 20px;"></i>
-                        <div class="contact-item-text">
-                            <h4>WhatsApp / Telepon</h4>
-                            <p>+62 812 3456 7890</p>
                         </div>
                     </div>
                     <?php endif; ?>
@@ -1592,20 +1597,27 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                     </div>
                     <?php endif; ?>
 
+                    <?php if (!empty($portal_office_address)): ?>
                     <div class="contact-item">
-                        <i class="fa fa-location-dot"></i>
+                        <i class="fa fa-location-dot" aria-hidden="true"></i>
                         <div class="contact-item-text">
                             <h4>Alamat Kantor</h4>
-                            <p><?= !empty($portal_office_address) ? nl2br(htmlspecialchars($portal_office_address)) : htmlspecialchars($portal_title) . ' Hotspot Area, Jl. Raya Jombang No. 123, Jombang, 61471, Indonesia' ?></p>
+                            <p><?= nl2br(htmlspecialchars($portal_office_address)) ?></p>
                         </div>
                     </div>
+                    <?php endif; ?>
+                    <?php if (!empty($portal_operational_hours)): ?>
                     <div class="contact-item">
-                        <i class="fa fa-clock"></i>
+                        <i class="fa fa-clock" aria-hidden="true"></i>
                         <div class="contact-item-text">
                             <h4>Jam Operasional Support</h4>
-                            <p><?= !empty($portal_operational_hours) ? htmlspecialchars($portal_operational_hours) : 'Setiap Hari: 08.00 WIB - 22.00 WIB' ?></p>
+                            <p><?= htmlspecialchars($portal_operational_hours) ?></p>
                         </div>
                     </div>
+                    <?php endif; ?>
+                    <?php if (empty($portal_support_email) && empty($portal_support_wa) && empty($portal_support_telegram) && empty($portal_office_address) && empty($portal_operational_hours)): ?>
+                    <p class="contact-empty">Kontak support belum diatur. Gunakan formulir pesan di samping.</p>
+                    <?php endif; ?>
                 </div>
 
                 <!-- Contact Message Form -->
@@ -1940,7 +1952,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 
                 <div id="pollStatusMsg" class="poll-status-msg" role="status"></div>
                 <button type="button" id="btnCheckStatus" class="btn-check-status-new" onclick="checkOrderNow('<?= htmlspecialchars($snap_order_id) ?>')">
-                    <i class="fa fa-check-circle"></i> Saya Sudah Bayar — Cek Status
+                    <i class="fa fa-check-circle"></i> Saya Sudah Bayar, Cek Status
                 </button>
                 <button type="button" id="btnShowCancelConfirm" onclick="document.getElementById('btnShowCancelConfirm').style.display='none'; document.getElementById('cancelConfirmBox').style.display='block';" class="btn-cancel-qris-new">Batalkan Pesanan (Jika Belum Bayar)</button>
                 <div id="cancelConfirmBox" style="display: none; background: #fef2f2; border: 1px solid #fecaca; border-radius: 14px; padding: 14px; text-align: center; margin-top: 4px;">
