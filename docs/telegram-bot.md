@@ -63,6 +63,23 @@ otomatis ikut terdeteksi. Admin yang terdeteksi bisa ketik
 voucher langsung dibuat di router tanpa bayar dan tanpa login web.
 Non-admin ditolak, dan setiap pembuatan tercatat di log audit.
 
+**Putuskan koneksi voucher siapa saja (khusus admin)**: admin yang
+terdeteksi bisa ketik `/putuskan <kode voucher>` di bot (kode persis
+seperti aslinya, termasuk huruf besar/kecilnya) — misalnya
+pelanggan gagal masuk karena MAC acak/ganti perangkat, atau voucher
+dipakai perangkat yang tidak semestinya. Bot menampilkan kode +
+status terhubungnya (jumlah sesi aktif) lalu meminta konfirmasi;
+sesudah **Ya, Putuskan**, sesi aktif hotspot + cookie login voucher
+itu dihapus di MikroTik (sama seperti Putuskan Koneksi di Voucher
+Saya, tapi untuk voucher siapa saja, termasuk yang dibeli di luar
+bot). Voucher tidak dihapus/dinonaktifkan — pemiliknya bisa login
+lagi dengan kode yang sama. Admin dicek ulang saat konfirmasi,
+non-admin ditolak, ada cooldown 1 menit per voucher, dan hasilnya
+tercatat di log audit dengan kode tersamar. Bot yang sudah terhubung
+perlu menekan **Sambungkan** sekali lagi di menu Aplikasi Telegram
+agar shortcut `/putuskan` terpasang (mengetik perintahnya langsung
+tetap bekerja tanpa Sambungkan ulang).
+
 **Pengingat voucher mau habis**: pembeli bot dikabari sekali per voucher
 sebelum masa aktifnya habis — paket jam-an 30 menit sebelumnya, paket
 1–2 hari 3 jam, paket mingguan 1 hari, paket bulanan 3 hari — lengkap
@@ -181,3 +198,6 @@ walau `.env.php` masih terisi.
 - Kode voucher hanya dikirim ke chat pribadi pembeli yang membuat
   pesanan, dan hanya sekali (kirim ulang hanya lewat `/status` dari
   chat yang sama).
+- Fitur admin (`/buatvoucher`, `/putuskan <kode>`) hanya untuk ID
+  Telegram yang terdaftar sebagai admin, dicek ulang saat konfirmasi;
+  percobaan non-admin ditolak dan tercatat di log audit.

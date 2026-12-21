@@ -1336,12 +1336,12 @@ uasort($profileSales, function($a, $b) {
                             </div>
 
                             <div class="mp-android-field">
-                                <label for="mpTgAdminIds">ID Admin Telegram (buat voucher tanpa bayar)</label>
+                                <label for="mpTgAdminIds">ID Admin Telegram (buat voucher &amp; putuskan koneksi)</label>
                                 <div class="mp-android-control">
                                     <input class="mp-android-input" type="text" id="mpTgAdminIds" value="<?= htmlspecialchars($settingsModel->get('telegram_admin_ids', ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="123456789, 987654321" inputmode="numeric" autocomplete="off" />
                                     <button type="button" class="mp-android-btn mp-android-btn-primary" onclick="mpTgAction('telegram_admin_ids_save', this)"><i class="fa fa-save"></i> Simpan</button>
                                 </div>
-                                <div class="mp-android-hint">ID Telegram admin, pisahkan koma bila lebih dari satu. Admin terdeteksi bisa ketik <b>/buatvoucher</b> di bot untuk membuat voucher tanpa bayar dan tanpa login web; non-admin ditolak. Chat ID notifikasi admin (Pengaturan &gt; Telegram &amp; Retensi) otomatis ikut terdeteksi. Lihat ID Anda lewat bot @userinfobot.</div>
+                                <div class="mp-android-hint">ID Telegram admin, pisahkan koma bila lebih dari satu. Admin terdeteksi bisa ketik <b>/buatvoucher</b> di bot untuk membuat voucher tanpa bayar dan tanpa login web, serta <b>/putuskan &lt;kode voucher&gt;</b> untuk memutuskan koneksi voucher siapa saja (dengan konfirmasi); non-admin ditolak. Chat ID notifikasi admin (Pengaturan &gt; Telegram &amp; Retensi) otomatis ikut terdeteksi. Lihat ID Anda lewat bot @userinfobot.</div>
                             </div>
 
                             <div class="mp-android-field">

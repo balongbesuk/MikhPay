@@ -336,8 +336,8 @@ foreach ($apiCalls as $call) {
     if ($call[0] === 'setChatMenuButton') $menuCall = $call;
 }
 $commandNames = array_column($commandsCall[1]['commands'] ?? [], 'command');
-check('shortcut: setMyCommands 8 perintah saat sambungkan',
-    $commandNames === ['start', 'paket', 'status', 'voucher', 'batal', 'admin', 'buatvoucher', 'bantuan']
+check('shortcut: setMyCommands 9 perintah saat sambungkan',
+    $commandNames === ['start', 'paket', 'status', 'voucher', 'batal', 'admin', 'buatvoucher', 'putuskan', 'bantuan']
     && ($commandsCall[2] ?? '') === 'token-uji-valid');
 check('shortcut: tombol menu bot = commands',
     ($menuCall[1]['menu_button']['type'] ?? '') === 'commands');
@@ -799,6 +799,124 @@ mikhpay_tg_handle_update(['update_id' => 905, 'message' => [
     'chat' => ['id' => 555, 'type' => 'private'], 'from' => ['id' => 555], 'text' => '/admin',
 ]]);
 check('/admin admin: menu admin', strpos(lastText($apiCalls), 'Menu Admin') !== false);
+
+// --- Admin: putuskan koneksi voucher siapa saja (/putuskan <kode>) ---
+$logFile = dirname(__DIR__) . '/logs/error.log.php';
+clearstatcache(true, $logFile);
+$logOffset = file_exists($logFile) ? filesize($logFile) : 0;
+$adminDcCalls = [];
+$GLOBALS['mikhpay_tg_disconnect_override'] = function ($trans) use (&$adminDcCalls) {
+    $adminDcCalls[] = $trans['username'] ?? '';
+    return [true, ($trans['username'] ?? '') === 'milik999' ? 2 : 0, ''];
+};
+$GLOBALS['mikhpay_tg_active_users_override'] = function ($orders) {
+    return ['milik999' => 2];
+};
+check('validasi kode voucher admin',
+    mikhpay_tg_valid_voucher_code('abc12')
+    && !mikhpay_tg_valid_voucher_code('')
+    && !mikhpay_tg_valid_voucher_code('kode jahat')
+    && !mikhpay_tg_valid_voucher_code('a/b')
+    && !mikhpay_tg_valid_voucher_code(str_repeat('a', 49)));
+// Non-admin ditolak di perintah maupun tombol konfirmasi (cek ulang).
+mikhpay_tg_handle_update(['update_id' => 910, 'message' => [
+    'chat' => ['id' => 111, 'type' => 'private'], 'from' => ['id' => 111],
+    'text' => '/putuskan milik999',
+]]);
+check('non-admin /putuskan ditolak', strpos(lastText($apiCalls), 'khusus admin') !== false
+    && $adminDcCalls === []);
+mikhpay_tg_handle_update(['update_id' => 911, 'callback_query' => [
+    'id' => 'cbadmdc1', 'from' => ['id' => 111], 'data' => 'admdcok:milik999',
+    'message' => ['chat' => ['id' => 111, 'type' => 'private']],
+]]);
+check('non-admin callback admdcok ditolak, router tidak disentuh',
+    $adminDcCalls === [] && strpos(lastText($apiCalls), 'khusus admin') !== false);
+// Admin tanpa kode / kode tidak valid: petunjuk format, tanpa eksekusi.
+mikhpay_tg_handle_update(['update_id' => 912, 'message' => [
+    'chat' => ['id' => 555, 'type' => 'private'], 'from' => ['id' => 555], 'text' => '/putuskan',
+]]);
+check('admin /putuskan tanpa kode: petunjuk format',
+    strpos(lastText($apiCalls), '/putuskan') !== false
+    && strpos(lastText($apiCalls), 'abc12') !== false && $adminDcCalls === []);
+mikhpay_tg_handle_update(['update_id' => 913, 'message' => [
+    'chat' => ['id' => 555, 'type' => 'private'], 'from' => ['id' => 555],
+    'text' => '/putuskan kode jahat!',
+]]);
+check('admin /putuskan kode tidak valid ditolak',
+    strpos(lastText($apiCalls), 'tidak valid') !== false && $adminDcCalls === []);
+// Admin + kode voucher orang lain: konfirmasi + status terhubung dulu.
+mikhpay_tg_handle_update(['update_id' => 914, 'message' => [
+    'chat' => ['id' => 555, 'type' => 'private'], 'from' => ['id' => 555],
+    'text' => '/putuskan milik999',
+]]);
+$admDcAsk = $apiCalls[count($apiCalls) - 1];
+check('admin /putuskan: konfirmasi + status terhubung, belum eksekusi',
+    $adminDcCalls === []
+    && strpos($admDcAsk[1]['text'] ?? '', 'milik999') !== false
+    && strpos($admDcAsk[1]['text'] ?? '', 'Terhubung (2 sesi aktif)') !== false
+    && ($admDcAsk[1]['reply_markup']['inline_keyboard'][0][0]['callback_data'] ?? '') === 'admdcok:milik999'
+    && ($admDcAsk[1]['reply_markup']['inline_keyboard'][0][1]['callback_data'] ?? '') === 'admdc:batal');
+// Batal: tidak ada yang diubah.
+mikhpay_tg_handle_update(['update_id' => 915, 'callback_query' => [
+    'id' => 'cbadmdc2', 'from' => ['id' => 555], 'data' => 'admdc:batal',
+    'message' => ['chat' => ['id' => 555, 'type' => 'private']],
+]]);
+check('admin /putuskan batal: koneksi tidak diubah',
+    $adminDcCalls === [] && strpos(lastText($apiCalls), 'Dibatalkan') !== false);
+// Konfirmasi admin: sesi voucher orang lain diputuskan.
+mikhpay_tg_handle_update(['update_id' => 916, 'callback_query' => [
+    'id' => 'cbadmdc3', 'from' => ['id' => 555], 'data' => 'admdcok:milik999',
+    'message' => ['chat' => ['id' => 555, 'type' => 'private']],
+]]);
+check('admin konfirmasi: voucher siapa saja diputuskan (2 sesi)',
+    $adminDcCalls === ['milik999']
+    && strpos(lastText($apiCalls), 'diputuskan (2 sesi)') !== false);
+// Cooldown: konfirmasi ulang langsung ditolak tanpa menyentuh router.
+mikhpay_tg_handle_update(['update_id' => 917, 'callback_query' => [
+    'id' => 'cbadmdc4', 'from' => ['id' => 555], 'data' => 'admdcok:milik999',
+    'message' => ['chat' => ['id' => 555, 'type' => 'private']],
+]]);
+check('admin /putuskan: cooldown anti-spam',
+    $adminDcCalls === ['milik999'] && strpos(lastText($apiCalls), 'Tunggu') !== false);
+// Bentuk /putuskan@namabot + voucher tidak terhubung: 0 sesi, pesan jujur.
+$GLOBALS['mikhpay_tg_active_users_override'] = function ($orders) {
+    return [];
+};
+mikhpay_tg_handle_update(['update_id' => 918, 'message' => [
+    'chat' => ['id' => 555, 'type' => 'private'], 'from' => ['id' => 555],
+    'text' => '/putuskan@bot_uji kodeLain1',
+]]);
+check('admin /putuskan@bot: status tidak terhubung tampil',
+    strpos(lastText($apiCalls), 'Tidak sedang terhubung') !== false
+    && ($apiCalls[count($apiCalls) - 1][1]['reply_markup']['inline_keyboard'][0][0]['callback_data'] ?? '') === 'admdcok:kodeLain1');
+mikhpay_tg_handle_update(['update_id' => 919, 'callback_query' => [
+    'id' => 'cbadmdc5', 'from' => ['id' => 555], 'data' => 'admdcok:kodeLain1',
+    'message' => ['chat' => ['id' => 555, 'type' => 'private']],
+]]);
+check('admin konfirmasi 0 sesi: pesan tidak ada sesi aktif',
+    $adminDcCalls === ['milik999', 'kodeLain1']
+    && strpos(lastText($apiCalls), 'Tidak ada sesi aktif') !== false);
+// Menu admin + bantuan admin menyebut /putuskan; bantuan pelanggan tidak.
+mikhpay_tg_handle_update(['update_id' => 920, 'message' => [
+    'chat' => ['id' => 555, 'type' => 'private'], 'from' => ['id' => 555], 'text' => '/admin',
+]]);
+check('menu admin menyebut /putuskan', strpos(lastText($apiCalls), '/putuskan') !== false);
+mikhpay_tg_handle_update(['update_id' => 921, 'message' => [
+    'chat' => ['id' => 555, 'type' => 'private'], 'from' => ['id' => 555], 'text' => '/bantuan',
+]]);
+check('bantuan admin menyebut /putuskan', strpos(lastText($apiCalls), '/putuskan') !== false);
+mikhpay_tg_handle_update(['update_id' => 922, 'message' => [
+    'chat' => ['id' => 111, 'type' => 'private'], 'from' => ['id' => 111], 'text' => '/bantuan',
+]]);
+check('bantuan non-admin tanpa /putuskan', strpos(lastText($apiCalls), '/putuskan') === false);
+// Audit: penolakan + sukses tercatat, kode tersamar (bukan kode penuh).
+clearstatcache(true, $logFile);
+$newLog = file_exists($logFile) ? (string)substr((string)file_get_contents($logFile), $logOffset) : '';
+check('audit admin putuskan: denied + sukses kode tersamar',
+    strpos($newLog, 'TELEGRAM_BOT_ADMIN_DENIED') !== false
+    && strpos($newLog, 'TELEGRAM_BOT_ADMIN_DISCONNECT') !== false
+    && strpos($newLog, 'mi***') !== false
+    && strpos($newLog, 'milik999') === false);
 unset($GLOBALS['mikhpay_tg_settings_override'], $GLOBALS['mikhpay_tg_admin_create_override']);
 
 foreach (glob($base . '/voucher/*') ?: [] as $f) unlink($f);

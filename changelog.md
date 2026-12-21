@@ -2,6 +2,11 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.93] - 2026-12-21
+
+### Ditambahkan (admin putuskan koneksi voucher siapa saja lewat bot Telegram)
+- Admin terdeteksi (ID Admin Telegram / Chat ID notifikasi admin) kini bisa ketik `/putuskan <kode voucher>` di bot untuk memutuskan koneksi voucher **siapa saja**, termasuk voucher yang dibeli di luar bot — misalnya pelanggan gagal masuk karena MAC acak/ganti perangkat. Bot menampilkan kode + status terhubung (jumlah sesi aktif) dan meminta konfirmasi dulu; sesudah **Ya, Putuskan**, sesi aktif hotspot + cookie login voucher itu dihapus di MikroTik, sama persis dengan Putuskan Koneksi di Voucher Saya. Voucher tidak dihapus/dinonaktifkan, pemiliknya bisa login lagi dengan kode yang sama. Admin dicek ulang saat konfirmasi, non-admin ditolak di perintah maupun tombol callback (`TELEGRAM_BOT_ADMIN_DENIED`), sukses/gagal tercatat di audit log (`TELEGRAM_BOT_ADMIN_DISCONNECT`, kode tersamar), cooldown 1 menit per voucher. Menu Admin + `/bantuan` admin menyebut perintah ini, label ID Admin Telegram di panel diperbarui. Generik untuk semua instalasi, tanpa ID/domain yang tertanam di kode. Bot yang sudah terhubung perlu menekan **Sambungkan** sekali lagi agar shortcut `/putuskan` terpasang (mengetik perintahnya langsung tetap bekerja). Uji mock diperluas jadi 119 kasus. Belum deploy pada ronde ini, menunggu persetujuan.
+
 ### [MikhPay v3.2.92] - 2026-12-21
 
 ### Ditambahkan (admin buat voucher tanpa bayar lewat bot Telegram)
