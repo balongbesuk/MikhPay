@@ -2,6 +2,11 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.92] - 2026-12-21
+
+### Ditambahkan (admin buat voucher tanpa bayar lewat bot Telegram)
+- Bot Telegram kini mendeteksi admin dari ID Telegram tersimpan: daftar **ID Admin Telegram** di menu **Pembayaran > Aplikasi Telegram** (pisahkan koma), ditambah Chat ID notifikasi admin yang sudah ada agar instalasi lama langsung terdeteksi. Admin terdeteksi bisa ketik `/buatvoucher` (atau `/admin`) di bot, pilih paket, konfirmasi, dan voucher langsung dibuat di router **tanpa bayar dan tanpa login web** — jalur generate yang sama dengan settlement QRIS, tercatat sebagai transaksi harga 0 channel `telegram_admin` + audit log `TELEGRAM_BOT_ADMIN_VOUCHER` (kode tersamar). Non-admin ditolak di perintah maupun tombol callback (`TELEGRAM_BOT_ADMIN_DENIED`), admin dicek ulang saat konfirmasi. Generik untuk semua instalasi, tanpa ID/nama yang tertanam di kode. Bot yang sudah terhubung perlu menekan **Sambungkan** sekali lagi agar shortcut `/buatvoucher` terpasang. Uji mock diperluas jadi 104 kasus. Belum deploy pada ronde ini, menunggu persetujuan.
+
 ### [MikhPay v3.2.91] - 2026-12-20
 
 ### Ditambahkan (petunjuk koneksi data di portal pembelian)

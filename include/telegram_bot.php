@@ -128,6 +128,26 @@ if (!function_exists('mikhpay_tg_token')) {
         return 'https://wa.me/' . $digits;
     }
 
+    /**
+     * ID Telegram admin yang boleh membuat voucher tanpa bayar lewat bot:
+     * daftar di pengaturan telegram_admin_ids (menu Aplikasi Telegram,
+     * pisahkan koma), ditambah Chat ID notifikasi admin yang sudah ada
+     * (telegram_chat_id) agar instalasi lama langsung terdeteksi.
+     */
+    function mikhpay_tg_admin_ids() {
+        $ids = [];
+        foreach (preg_split('/[^0-9]+/', mikhpay_tg_setting('telegram_admin_ids')) as $id) {
+            if ($id !== '') $ids[] = $id;
+        }
+        $chatId = preg_replace('/[^0-9]/', '', mikhpay_tg_setting('telegram_chat_id'));
+        if ($chatId !== '') $ids[] = $chatId;
+        return array_values(array_unique($ids));
+    }
+    function mikhpay_tg_is_admin($userId) {
+        $userId = preg_replace('/[^0-9]/', '', (string)$userId);
+        return $userId !== '' && in_array($userId, mikhpay_tg_admin_ids(), true);
+    }
+
     /** Direktori runtime; bisa dialihkan saat pengujian lokal. */
     function mikhpay_tg_base_dir() {
         return isset($GLOBALS['mikhpay_tg_base_dir'])
@@ -452,7 +472,8 @@ if (!function_exists('mikhpay_tg_token')) {
                 ['command' => 'status', 'description' => 'Cek pesanan / kirim ulang kode'],
                 ['command' => 'voucher', 'description' => 'Voucher saya & putuskan koneksi'],
                 ['command' => 'batal', 'description' => 'Batalkan pesanan pending'],
-                ['command' => 'admin', 'description' => 'Hubungi admin'],
+                ['command' => 'admin', 'description' => 'Hubungi admin / menu admin'],
+                ['command' => 'buatvoucher', 'description' => 'Admin: buat voucher tanpa bayar'],
                 ['command' => 'bantuan', 'description' => 'Cara membeli voucher'],
             ],
         ]);
@@ -1696,6 +1717,132 @@ if (!function_exists('mikhpay_tg_token')) {
         return $sent;
     }
 
+    /** Tolak akses admin: catat audit, jawab sopan. */
+    function mikhpay_tg_admin_denied($chatId) {
+        writeAppLog('TELEGRAM_BOT_ADMIN_DENIED',
+            'Akses buat voucher admin ditolak: ID Telegram tidak terdaftar sebagai admin.');
+        return mikhpay_tg_send($chatId,
+            '⛔ Fitur ini khusus admin. ID Telegram kamu belum terdaftar '
+            . 'sebagai admin di pengaturan MikhPay.', null, true);
+    }
+
+    /** Menu admin: pilih paket untuk voucher tanpa bayar. */
+    function mikhpay_tg_send_admin_packages($chatId, $userId) {
+        if (!mikhpay_tg_is_admin($userId)) {
+            return mikhpay_tg_admin_denied($chatId);
+        }
+        $profiles = mikhpay_tg_profiles();
+        if (empty($profiles)) {
+            return mikhpay_tg_send($chatId,
+                'Paket belum bisa ditampilkan (router offline atau belum ada paket).', null, true);
+        }
+        $keyboard = [];
+        foreach ($profiles as $prof) {
+            $label = '🎟️ ' . $prof['name'];
+            if (!empty($prof['validity'])) $label .= ' (' . $prof['validity'] . ')';
+            $keyboard[] = [['text' => $label,
+                'callback_data' => 'admbuy:' . substr(sha1((string)$prof['name']), 0, 16)]];
+        }
+        return mikhpay_tg_send($chatId,
+            "👑 <b>Menu Admin</b>\nPilih paket untuk membuat voucher <b>tanpa bayar</b> "
+            . '(tanpa login web).', $keyboard);
+    }
+
+    function mikhpay_tg_profile_by_hash($hash) {
+        foreach (mikhpay_tg_profiles() as $prof) {
+            if (hash_equals(substr(sha1((string)$prof['name']), 0, 16), (string)$hash)) {
+                return $prof;
+            }
+        }
+        return null;
+    }
+
+    /** Konfirmasi sebelum voucher admin dibuat. */
+    function mikhpay_tg_handle_admin_ask($chatId, $userId, $hash) {
+        if (!mikhpay_tg_is_admin($userId)) {
+            return mikhpay_tg_admin_denied($chatId);
+        }
+        $prof = mikhpay_tg_profile_by_hash($hash);
+        if (!$prof) {
+            return mikhpay_tg_send($chatId, 'Paket itu sudah tidak tersedia. Ketik /buatvoucher.', null, true);
+        }
+        $keyboard = [[
+            ['text' => '✅ Ya, Buat Voucher', 'callback_data' => 'admok:' . $hash],
+            ['text' => 'Batal', 'callback_data' => 'tg:packages'],
+        ]];
+        return mikhpay_tg_send($chatId,
+            "🎟️ <b>Buat voucher tanpa bayar?</b>\n\nPaket: <b>"
+            . htmlspecialchars((string)$prof['name']) . '</b>'
+            . (!empty($prof['validity']) ? ' (' . htmlspecialchars((string)$prof['validity']) . ')' : '')
+            . "\nHarga normal: " . mikhpay_tg_rupiah($prof['price'] ?? 0)
+            . "\n\nVoucher langsung dibuat di router dan tercatat di log audit.",
+            $keyboard);
+    }
+
+    /**
+     * Buat voucher admin di router (jalur generate yang sama dengan
+     * settlement QRIS), simpan transaksi harga 0 channel telegram_admin.
+     * Mengembalikan [trans|null, pesan_error].
+     */
+    function mikhpay_tg_admin_create_voucher($chatId, $userId, $prof) {
+        if (isset($GLOBALS['mikhpay_tg_admin_create_override'])) {
+            return call_user_func($GLOBALS['mikhpay_tg_admin_create_override'], $chatId, $userId, $prof);
+        }
+        $session = mikhpay_tg_router_session();
+        if ($session === '') {
+            return [null, 'Sesi router belum dikonfigurasi.'];
+        }
+        $orderId = 'MK-ADMIN-' . preg_replace('/[^a-zA-Z0-9]/', '', (string)$prof['name'])
+            . '-' . time() . '-' . strtoupper(bin2hex(random_bytes(4)));
+        $trans = [
+            'status' => 'processing', 'order_id' => $orderId, 'session' => $session,
+            'profile' => (string)$prof['name'], 'price' => 0,
+            'base_price' => (float)($prof['price'] ?? 0),
+            'validity' => (string)($prof['validity'] ?? ''), 'created_at' => time(),
+            'session_id' => 'telegram:' . $chatId, 'channel' => 'telegram_admin',
+            'telegram_chat_id' => (string)$chatId, 'telegram_user_id' => (string)$userId,
+            'verified_by' => 'telegram_admin',
+        ];
+        include_once(__DIR__ . '/qris_core.php');
+        if (!generateHotspotVoucherForOrder($trans, 'vc-ADMIN-' . $orderId . '-' . date('m.d.y'))) {
+            writeAppLog('TELEGRAM_BOT_ADMIN_VOUCHER_FAILED',
+                'Voucher admin gagal dibuat paket ' . $prof['name'] . ': '
+                . (string)($trans['router_error'] ?? 'router offline'));
+            return [null, 'Gagal membuat voucher di router. Coba lagi nanti.'];
+        }
+        $base = mikhpay_tg_base_dir();
+        if (!is_dir($base . '/voucher')) @mkdir($base . '/voucher', 0755, true);
+        writeTransactionFile($base . '/voucher/trans-' . $orderId . '.php', $trans);
+        writeAppLog('TELEGRAM_BOT_ADMIN_VOUCHER',
+            'Voucher tanpa bayar dibuat admin via bot: order ' . $orderId
+            . ' paket ' . $prof['name'] . ' kode ' . mikhpay_tg_mask_code($trans['username'])
+            . ' oleh ID Telegram ' . preg_replace('/[^0-9]/', '', (string)$userId));
+        return [$trans, ''];
+    }
+
+    /** Eksekusi voucher admin sesudah konfirmasi; admin dicek ulang. */
+    function mikhpay_tg_handle_admin_confirm($chatId, $userId, $hash) {
+        if (!mikhpay_tg_is_admin($userId)) {
+            return mikhpay_tg_admin_denied($chatId);
+        }
+        $prof = mikhpay_tg_profile_by_hash($hash);
+        if (!$prof) {
+            return mikhpay_tg_send($chatId, 'Paket itu sudah tidak tersedia. Ketik /buatvoucher.', null, true);
+        }
+        list($trans, $error) = mikhpay_tg_admin_create_voucher($chatId, $userId, $prof);
+        if (!$trans) {
+            return mikhpay_tg_send($chatId, '⚠️ ' . htmlspecialchars($error), null, true);
+        }
+        return mikhpay_tg_send($chatId,
+            "✅ <b>Voucher admin dibuat</b>\n\nPaket: <b>"
+            . htmlspecialchars((string)$trans['profile']) . "</b>\nKode voucher: <code>"
+            . htmlspecialchars((string)$trans['username']) . "</code>\nPassword: <code>"
+            . htmlspecialchars((string)($trans['password'] ?? $trans['username']))
+            . "</code>\n\nSambungkan ke wifi hotspot lalu masukkan kode di atas "
+            . 'sebagai username & password. Ketik /buatvoucher untuk membuat lagi.',
+            null, true);
+    }
+
     /**
      * Proses satu update Telegram. Deduplikasi update_id + batas frekuensi
      * per chat ada di telegram_webhook.php; fungsi ini murni logika bot
@@ -1750,6 +1897,14 @@ if (!function_exists('mikhpay_tg_token')) {
                 mikhpay_tg_handle_disconnect_ask($chatId, $userId, substr($data, 3));
                 return;
             }
+            if (strpos($data, 'admok:') === 0) {
+                mikhpay_tg_handle_admin_confirm($chatId, $userId, substr($data, 6));
+                return;
+            }
+            if (strpos($data, 'admbuy:') === 0) {
+                mikhpay_tg_handle_admin_ask($chatId, $userId, substr($data, 7));
+                return;
+            }
             if (strpos($data, 'buy:') !== 0) {
                 return;
             }
@@ -1795,6 +1950,7 @@ if (!function_exists('mikhpay_tg_token')) {
         if ($chatId === null || $chatType !== 'private') {
             return; // hanya chat pribadi: kode voucher tidak boleh bocor ke grup
         }
+        $userId = $message['from']['id'] ?? '';
         $text = trim((string)($message['text'] ?? ''));
         $command = strtolower(strtok($text, " \t\n@"));
         // Label keyboard shortcut persisten = perintah yang sama.
@@ -1827,7 +1983,15 @@ if (!function_exists('mikhpay_tg_token')) {
                 mikhpay_tg_handle_cancel($chatId);
                 break;
             case '/admin':
-                mikhpay_tg_handle_admin($chatId);
+                if (mikhpay_tg_is_admin($userId)) {
+                    mikhpay_tg_send_admin_packages($chatId, $userId);
+                } else {
+                    mikhpay_tg_handle_admin($chatId);
+                }
+                break;
+            case '/buatvoucher':
+            case '/vouchergratis':
+                mikhpay_tg_send_admin_packages($chatId, $userId);
                 break;
             case '/bantuan':
             case '/help':
@@ -1836,6 +2000,7 @@ if (!function_exists('mikhpay_tg_token')) {
                     "<b>Cara beli voucher</b>\n/start atau /paket — pilih paket\n/status — cek pesanan & kirim ulang kode\n"
                     . "/voucher — voucher saya, beli lagi & putuskan koneksi\n/batal — batalkan pesanan pending\n"
                     . ($adminUrl !== '' ? "/admin — hubungi admin\n" : '')
+                    . (mikhpay_tg_is_admin($userId) ? "/buatvoucher — admin: buat voucher tanpa bayar\n" : '')
                     . "\nBayar QRIS sesuai nominal persis, "
                     . 'kode voucher dikirim otomatis ke chat ini. '
                     . 'Gunakan juga tombol pintas di bawah kolom ketik atau tombol menu bot.',

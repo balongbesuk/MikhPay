@@ -336,8 +336,8 @@ foreach ($apiCalls as $call) {
     if ($call[0] === 'setChatMenuButton') $menuCall = $call;
 }
 $commandNames = array_column($commandsCall[1]['commands'] ?? [], 'command');
-check('shortcut: setMyCommands 7 perintah saat sambungkan',
-    $commandNames === ['start', 'paket', 'status', 'voucher', 'batal', 'admin', 'bantuan']
+check('shortcut: setMyCommands 8 perintah saat sambungkan',
+    $commandNames === ['start', 'paket', 'status', 'voucher', 'batal', 'admin', 'buatvoucher', 'bantuan']
     && ($commandsCall[2] ?? '') === 'token-uji-valid');
 check('shortcut: tombol menu bot = commands',
     ($menuCall[1]['menu_button']['type'] ?? '') === 'commands');
@@ -745,6 +745,61 @@ $notStartedTrans = readTransactionFile($base . '/voucher/trans-MK-TEST-EXP-666.p
 check('pengingat: sudah habis ditandai, belum login tidak ditandai',
     !empty($expiredTrans['telegram_expiry_reminded_at'])
     && empty($notStartedTrans['telegram_expiry_reminded_at']));
+
+
+// --- Admin: buat voucher tanpa bayar ---
+$GLOBALS['mikhpay_tg_settings_override'] = [
+    'telegram_admin_ids' => '555, 666',
+    'telegram_chat_id' => '777',
+];
+check('admin terdeteksi dari daftar + chat id notifikasi',
+    mikhpay_tg_is_admin(555) && mikhpay_tg_is_admin('777') && !mikhpay_tg_is_admin(111));
+$adminCreated = 0;
+$GLOBALS['mikhpay_tg_admin_create_override'] = function ($chatId, $userId, $prof) use (&$adminCreated) {
+    $adminCreated++;
+    return [[
+        'status' => 'settlement', 'order_id' => 'MK-ADMIN-TEST', 'profile' => $prof['name'],
+        'username' => 'adm42', 'password' => 'adm42',
+    ], ''];
+};
+// Non-admin ditolak di perintah dan callback
+mikhpay_tg_handle_update(['update_id' => 900, 'message' => [
+    'chat' => ['id' => 111, 'type' => 'private'], 'from' => ['id' => 111], 'text' => '/buatvoucher',
+]]);
+check('non-admin /buatvoucher ditolak', strpos(lastText($apiCalls), 'khusus admin') !== false);
+$admHash = substr(sha1('1-Hari'), 0, 16);
+mikhpay_tg_handle_update(['update_id' => 901, 'callback_query' => [
+    'id' => 'cbadm1', 'from' => ['id' => 111], 'data' => 'admok:' . $admHash,
+    'message' => ['chat' => ['id' => 111, 'type' => 'private']],
+]]);
+check('non-admin callback admok ditolak, voucher tidak dibuat',
+    $adminCreated === 0 && strpos(lastText($apiCalls), 'khusus admin') !== false);
+// Admin: menu paket -> konfirmasi -> voucher
+mikhpay_tg_handle_update(['update_id' => 902, 'message' => [
+    'chat' => ['id' => 555, 'type' => 'private'], 'from' => ['id' => 555], 'text' => '/buatvoucher',
+]]);
+$admKb = $apiCalls[count($apiCalls) - 1][1]['reply_markup']['inline_keyboard'] ?? [];
+check('admin: menu paket tanpa bayar', count($admKb) === 2
+    && strpos($admKb[0][0]['callback_data'], 'admbuy:') === 0
+    && strpos(lastText($apiCalls), 'Menu Admin') !== false);
+mikhpay_tg_handle_update(['update_id' => 903, 'callback_query' => [
+    'id' => 'cbadm2', 'from' => ['id' => 555], 'data' => 'admbuy:' . $admHash,
+    'message' => ['chat' => ['id' => 555, 'type' => 'private']],
+]]);
+check('admin: konfirmasi sebelum buat', strpos(lastText($apiCalls), 'tanpa bayar?') !== false
+    && $adminCreated === 0);
+mikhpay_tg_handle_update(['update_id' => 904, 'callback_query' => [
+    'id' => 'cbadm3', 'from' => ['id' => 555], 'data' => 'admok:' . $admHash,
+    'message' => ['chat' => ['id' => 555, 'type' => 'private']],
+]]);
+check('admin: voucher dibuat + kode terkirim', $adminCreated === 1
+    && strpos(lastText($apiCalls), 'adm42') !== false);
+// /admin untuk admin = menu admin, bukan Hubungi Admin
+mikhpay_tg_handle_update(['update_id' => 905, 'message' => [
+    'chat' => ['id' => 555, 'type' => 'private'], 'from' => ['id' => 555], 'text' => '/admin',
+]]);
+check('/admin admin: menu admin', strpos(lastText($apiCalls), 'Menu Admin') !== false);
+unset($GLOBALS['mikhpay_tg_settings_override'], $GLOBALS['mikhpay_tg_admin_create_override']);
 
 foreach (glob($base . '/voucher/*') ?: [] as $f) unlink($f);
 foreach (glob($base . '/data/*') ?: [] as $f) unlink($f);

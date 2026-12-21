@@ -55,6 +55,14 @@ dan lewat perintah `/admin`, mengarah ke `https://wa.me/<nomor Anda>`.
 Bila nomor itu belum diisi, tombolnya tidak tampil dan `/admin`
 menjawab bahwa kontak admin belum diatur.
 
+**Buat voucher tanpa bayar (khusus admin)**: isi **ID Admin Telegram**
+di menu **Pembayaran > Aplikasi Telegram** (pisahkan koma bila lebih
+dari satu; lihat ID Anda lewat @userinfobot). Chat ID notifikasi admin
+otomatis ikut terdeteksi. Admin yang terdeteksi bisa ketik
+`/buatvoucher` (atau `/admin`) di bot, pilih paket, konfirmasi, dan
+voucher langsung dibuat di router tanpa bayar dan tanpa login web.
+Non-admin ditolak, dan setiap pembuatan tercatat di log audit.
+
 **Pengingat voucher mau habis**: pembeli bot dikabari sekali per voucher
 sebelum masa aktifnya habis — paket jam-an 30 menit sebelumnya, paket
 1–2 hari 3 jam, paket mingguan 1 hari, paket bulanan 3 hari — lengkap

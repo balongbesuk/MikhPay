@@ -1336,6 +1336,15 @@ uasort($profileSales, function($a, $b) {
                             </div>
 
                             <div class="mp-android-field">
+                                <label for="mpTgAdminIds">ID Admin Telegram (buat voucher tanpa bayar)</label>
+                                <div class="mp-android-control">
+                                    <input class="mp-android-input" type="text" id="mpTgAdminIds" value="<?= htmlspecialchars($settingsModel->get('telegram_admin_ids', ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="123456789, 987654321" inputmode="numeric" autocomplete="off" />
+                                    <button type="button" class="mp-android-btn mp-android-btn-primary" onclick="mpTgAction('telegram_admin_ids_save', this)"><i class="fa fa-save"></i> Simpan</button>
+                                </div>
+                                <div class="mp-android-hint">ID Telegram admin, pisahkan koma bila lebih dari satu. Admin terdeteksi bisa ketik <b>/buatvoucher</b> di bot untuk membuat voucher tanpa bayar dan tanpa login web; non-admin ditolak. Chat ID notifikasi admin (Pengaturan &gt; Telegram &amp; Retensi) otomatis ikut terdeteksi. Lihat ID Anda lewat bot @userinfobot.</div>
+                            </div>
+
+                            <div class="mp-android-field">
                                 <label for="mpTgToken">Token Bot (dari @BotFather)</label>
                                 <div class="mp-android-control">
                                     <input class="mp-android-input" type="password" id="mpTgToken" value="" placeholder="123456789:ABCdef..." autocomplete="off" />
@@ -2001,6 +2010,10 @@ function mpAndroidGenerateWebhookToken(btn) {
 function mpTgAction(action, btn) {
     var tokenEl = document.getElementById('mpTgToken');
     var extra = {};
+    if (action === 'telegram_admin_ids_save') {
+        var adminEl = document.getElementById('mpTgAdminIds');
+        extra.telegram_admin_ids = adminEl ? adminEl.value.trim() : '';
+    }
     if (action === 'telegram_bot_connect') {
         extra.telegram_token = tokenEl ? tokenEl.value.trim() : '';
         var webhookEl = document.getElementById('mpTgWebhookUrl');
@@ -2030,7 +2043,7 @@ function mpTgAction(action, btn) {
         showToastNotification('Aplikasi Telegram', err.message);
         btn.disabled = false;
     }).finally(function() {
-        if (action === 'telegram_bot_connect') btn.disabled = false;
+        if (action === 'telegram_bot_connect' || action === 'telegram_admin_ids_save') btn.disabled = false;
     });
 }
 

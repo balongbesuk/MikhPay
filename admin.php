@@ -202,7 +202,7 @@ if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
 // setWebhook (include/telegram_bot.php). .env.php tidak ditulis dari web.
 if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
     && isset($_POST['action'])
-    && in_array($_POST['action'], array('telegram_bot_connect', 'telegram_bot_test', 'telegram_bot_disconnect'), true)) {
+    && in_array($_POST['action'], array('telegram_bot_connect', 'telegram_bot_test', 'telegram_bot_disconnect', 'telegram_admin_ids_save'), true)) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store, private');
     $mpTgJson = function($payload, $status = 200) {
@@ -226,6 +226,17 @@ if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
             isset($_POST['telegram_token']) ? (string)$_POST['telegram_token'] : '',
             $mpTgWebhookUrl !== '' ? $mpTgWebhookUrl : mikhpay_tg_webhook_url()
         );
+    } elseif ($_POST['action'] === 'telegram_admin_ids_save') {
+        $rawIds = isset($_POST['telegram_admin_ids']) ? (string)$_POST['telegram_admin_ids'] : '';
+        $ids = array_values(array_unique(array_filter(
+            preg_split('/[^0-9]+/', $rawIds), function($v) { return $v !== ''; })));
+        $ok = mikhpay_tg_setting_set('telegram_admin_ids', implode(',', $ids));
+        $message = $ok
+            ? (count($ids) > 0
+                ? 'ID admin Telegram tersimpan (' . count($ids) . ' ID). Admin bisa ketik /buatvoucher di bot untuk membuat voucher tanpa bayar.'
+                : 'Daftar ID admin Telegram dikosongkan. Chat ID notifikasi admin tetap terdeteksi sebagai admin.')
+            : 'Gagal menyimpan ID admin Telegram.';
+        $username = mikhpay_tg_setting('telegram_bot_username');
     } elseif ($_POST['action'] === 'telegram_bot_test') {
         list($ok, $message, $username) = mikhpay_tg_test();
     } else {
