@@ -59,13 +59,24 @@ if (!isset($dbSettings) || !($dbSettings instanceof \App\Models\AppSettings)) {
     $dbSettings = new \App\Models\AppSettings();
 }
 
+// Konstanta batas form kontak HARUS didefinisikan sebelum handler di bawah:
+// handler keluar (exit) sebelum eksekusi mencapai define() di dekat fungsi
+// mikhpay_contact_rate_allow(), dan konstanta tidak ter-hoist seperti fungsi.
+// Sebelumnya handler selalu fatal "Undefined constant" -> respons bukan JSON
+// -> pelanggan melihat "kesalahan koneksi" (form kontak rusak sejak v3.2.28).
+define('MIKHPAY_CONTACT_RATE_LIMIT', 5);
+define('MIKHPAY_CONTACT_RATE_WINDOW', 600);
+
 // Handle AJAX contact form submission
 if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'submit_contact') {
     header('Content-Type: application/json');
     
-    // CSRF verification
-    if (!csrf_verify()) {
-        echo json_encode(['status' => 'error', 'message' => 'Token CSRF tidak valid. Silakan muat ulang halaman.']);
+    // CSRF verification. csrf_verify() keluar dengan halaman HTML 403,
+    // yang di sisi AJAX terbaca sebagai "kesalahan koneksi"; untuk endpoint
+    // JSON ini pakai pemeriksaan tanpa exit agar balasannya tetap JSON.
+    if (!csrf_is_valid()) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Sesi halaman sudah kedaluwarsa. Silakan muat ulang halaman lalu kirim lagi.']);
         exit;
     }
 
@@ -81,6 +92,17 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &
     
     if (empty($c_name) || empty($c_msg)) {
         echo json_encode(['status' => 'error', 'message' => 'Nama lengkap dan pesan wajib diisi.']);
+        exit;
+    }
+    if ($c_email !== '' && !filter_var($c_email, FILTER_VALIDATE_EMAIL)) {
+        echo json_encode(['status' => 'error', 'message' => 'Format alamat email tidak valid. Periksa lagi atau kosongkan.']);
+        exit;
+    }
+    // Batas panjang: pesan diteruskan ke Telegram (maks 4096 karakter per
+    // pesan); tanpa batas, pesan panjang ditolak Telegram dan pelanggan
+    // hanya melihat kegagalan umum.
+    if (mb_strlen($c_name) > 100 || mb_strlen($c_email) > 254 || mb_strlen($c_msg) > 2000) {
+        echo json_encode(['status' => 'error', 'message' => 'Isian terlalu panjang. Nama maks 100 karakter dan pesan maks 2000 karakter.']);
         exit;
     }
     
@@ -662,8 +684,7 @@ function mikhpay_checkout_rate_allow($basePrice) {
 // per 10 menit — jauh di atas pemakaian wajar (satu-dua pesan per kunjungan)
 // dan cukup rendah untuk membuat spam Telegram tidak berguna. Hanya
 // frekuensi yang dibatasi; isi dan validasi pesan tidak berubah.
-define('MIKHPAY_CONTACT_RATE_LIMIT', 5);
-define('MIKHPAY_CONTACT_RATE_WINDOW', 600);
+// (Konstanta MIKHPAY_CONTACT_RATE_* didefinisikan di atas, sebelum handler.)
 function mikhpay_contact_rate_allow() {
     $file = __DIR__ . '/data/contact_rate_limit.json';
     $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
@@ -1625,15 +1646,15 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                     <?= csrf_field() ?>
                     <div class="form-group">
                         <label for="c_name">Nama Lengkap</label>
-                        <input type="text" id="c_name" name="c_name" required placeholder="Masukkan nama Anda">
+                        <input type="text" id="c_name" name="c_name" required maxlength="100" autocomplete="name" placeholder="Masukkan nama Anda">
                     </div>
                     <div class="form-group">
                         <label for="c_email">Alamat Email</label>
-                        <input type="email" id="c_email" name="c_email" placeholder="name@example.com">
+                        <input type="email" id="c_email" name="c_email" maxlength="254" autocomplete="email" placeholder="name@example.com">
                     </div>
                     <div class="form-group">
                         <label for="c_msg">Pesan / Keluhan</label>
-                        <textarea id="c_msg" name="c_msg" rows="4" required placeholder="Tuliskan keluhan atau pertanyaan Anda di sini..."></textarea>
+                        <textarea id="c_msg" name="c_msg" rows="4" required maxlength="2000" placeholder="Tuliskan keluhan atau pertanyaan Anda di sini..."></textarea>
                     </div>
                     <button type="submit" class="btn-submit">Kirim Pesan</button>
                 </form>
@@ -2333,6 +2354,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                         c_msg: $('#c_msg').val()
                     },
                     dataType: 'json',
+                    timeout: 20000,
                     success: function(response) {
                         $submitBtn.prop('disabled', false).text(originalBtnText);
                         if (response.status === 'success') {
@@ -2342,9 +2364,18 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                             alert(response.message);
                         }
                     },
-                    error: function() {
+                    error: function(xhr, textStatus) {
                         $submitBtn.prop('disabled', false).text(originalBtnText);
-                        alert('Terjadi kesalahan koneksi saat mengirim pesan.');
+                        // Tampilkan pesan server bila ada (mis. sesi kedaluwarsa),
+                        // jangan samarkan semua kegagalan sebagai masalah koneksi.
+                        var serverMsg = xhr && xhr.responseJSON && xhr.responseJSON.message;
+                        if (serverMsg) {
+                            alert(serverMsg);
+                        } else if (textStatus === 'timeout') {
+                            alert('Pengiriman pesan terlalu lama. Periksa koneksi Anda lalu coba lagi.');
+                        } else {
+                            alert('Terjadi kesalahan koneksi saat mengirim pesan.');
+                        }
                     }
                 });
             });

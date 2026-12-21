@@ -2,6 +2,13 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.96] - 2026-12-21
+
+### Diperbaiki (form kontak pelanggan selalu "kesalahan koneksi")
+- Form kontak di frontpage rusak sejak batas frekuensi ditambahkan (v3.2.28): handler `submit_contact` memanggil `mikhpay_contact_rate_allow()` sebelum `define()` konstanta `MIKHPAY_CONTACT_RATE_*` dieksekusi (handler keluar sebelum mencapai define di bawahnya, dan konstanta tidak ter-hoist seperti fungsi), sehingga setiap pengiriman fatal "Undefined constant", respons bukan JSON, dan pelanggan melihat "Terjadi kesalahan koneksi saat mengirim pesan." Konstanta kini didefinisikan sebelum handler.
+- Kegagalan CSRF pada endpoint kontak kini membalas JSON 403 berisi pesan sesi kedaluwarsa (pemeriksaan baru `csrf_is_valid()` tanpa exit), bukan halaman HTML yang di sisi AJAX terbaca sebagai masalah koneksi. Sisi JS menampilkan pesan server bila ada dan membedakan timeout (20 detik) dari kegagalan koneksi.
+- Validasi kontak diperketat: format email diperiksa bila diisi, nama maks 100 karakter, email maks 254, pesan maks 2000 (batas Telegram 4096), atribut `maxlength`/`autocomplete` pada formulir. Pengiriman Telegram kini memeriksa `ok` pada respons API dan mencatat alasan penolakan di log, tidak lagi melaporkan terkirim bila Telegram menolak. Uji regresi baru `tests/test-contact-form.php`. Belum deploy pada ronde ini, menunggu persetujuan.
+
 ### [MikhPay v3.2.95] - 2026-12-21
 
 ### Diperbaiki (frontpage: hero dua kolom, hierarki aksi, kontak jujur)

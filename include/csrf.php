@@ -40,9 +40,18 @@ function csrf_field() {
  * Jika gagal, return HTTP 403 dan hentikan eksekusi.
  * @return bool true jika valid
  */
-function csrf_verify() {
+/**
+ * Pemeriksaan CSRF tanpa exit, untuk endpoint AJAX/JSON yang harus membalas
+ * JSON (csrf_verify() membalas halaman HTML 403).
+ * @return bool true jika valid
+ */
+function csrf_is_valid() {
     $token = isset($_POST['_csrf_token']) ? $_POST['_csrf_token'] : '';
-    if (empty($token) || !isset($_SESSION['_csrf_token']) || !hash_equals($_SESSION['_csrf_token'], $token)) {
+    return !empty($token) && isset($_SESSION['_csrf_token']) && hash_equals($_SESSION['_csrf_token'], $token);
+}
+
+function csrf_verify() {
+    if (!csrf_is_valid()) {
         http_response_code(403);
         echo '<h1>403 Forbidden</h1><p>Invalid or missing CSRF token. Silakan muat ulang halaman dan coba lagi.</p>';
         exit;

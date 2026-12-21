@@ -151,9 +151,17 @@ if (!function_exists('sendTelegramNotification')) {
         
         $context  = stream_context_create($options);
         $result = @file_get_contents($url, false, $context);
-        
+
         if ($result === false) {
-            writeAppLog("TELEGRAM_ERROR", "Gagal mengirim notifikasi Telegram.");
+            writeAppLog("TELEGRAM_ERROR", "Gagal mengirim notifikasi Telegram (jaringan/HTTP).");
+            return false;
+        }
+        // Telegram bisa membalas HTTP 200 dengan ok=false pada sebagian
+        // kegagalan; jangan laporkan terkirim bila API menolaknya.
+        $decoded = json_decode($result, true);
+        if (!is_array($decoded) || empty($decoded['ok'])) {
+            $desc = is_array($decoded) && isset($decoded['description']) ? (string)$decoded['description'] : 'respons tidak dikenal';
+            writeAppLog("TELEGRAM_ERROR", "Telegram menolak notifikasi: " . $desc);
             return false;
         }
         return true;
