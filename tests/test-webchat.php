@@ -124,5 +124,10 @@ check('chat.php: input aman dari nav HP (dvh + safe-area)',
     strpos($chat, 'height: 100dvh') !== false && strpos($chat, 'env(safe-area-inset-bottom') !== false
     && strpos($chat, 'position: sticky; bottom: 0') !== false);
 
+check('chat.php: touchmove luar area pesan ditahan non-passive',
+    strpos($chat, "addEventListener('touchmove'") !== false
+    && strpos($chat, '{ passive: false }') !== false
+    && strpos($chat, "closest('.faq-chips')") !== false);
+
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n$fail GAGAL\n";
 exit($fail === 0 ? 0 : 1);

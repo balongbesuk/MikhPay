@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.107] - 2026-12-26
+- **Pull-to-refresh chat captive portal dicegah lebih keras** (di `chat.php`, bukan `login.html`): `touchmove` di luar area pesan ditahan dengan `preventDefault` non-passive, geseran keluar di ujung atas/bawah area pesan juga ditahan, baris tombol pertanyaan umum tetap bisa digeser mendatar, dan tombol/input tetap menerima tap/ketik.
+
 ### [MikhPay v3.2.106] - 2026-12-26
 - **Perbaikan scroll chat captive portal**: geser layar ke bawah tidak lagi memunculkan pull-to-refresh. `html`/`body` memakai `overscroll-behavior: none` dan `touch-action: none`; hanya area pesan yang bisa di-scroll vertikal (`touch-action: pan-y`, overscroll tertahan, `-webkit-overflow-scrolling: touch`), baris tombol pertanyaan umum tetap bisa digeser mendatar (`pan-x`).
 

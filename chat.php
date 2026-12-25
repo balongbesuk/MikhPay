@@ -336,6 +336,25 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
   var SUPPORT_WA = <?= json_encode(strlen($support_wa) >= 9 ? $support_wa : '') ?>;
   var DNSNAME = <?= json_encode($dnsname) ?>;
   var box = document.getElementById('messages');
+  // Captive portal: cegah pull-to-refresh. Geseran di luar area pesan
+  // (dan di luar baris FAQ yang digeser mendatar) ditahan; tombol dan
+  // input tetap menerima tap/ketik karena yang dicegah hanya touchmove.
+  document.addEventListener('touchmove', function (e) {
+    var t = e.target;
+    if (box.contains(t)) {
+      // Di ujung atas/bawah area pesan, geseran keluar ditahan supaya
+      // tidak diteruskan jadi pull-to-refresh; di tengah tetap scroll.
+      var dy = (e.touches && e.touches[0]) ? e.touches[0].clientY - (box._touchY || 0) : 0;
+      var atTop = box.scrollTop <= 0, atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
+      if ((atTop && dy > 0) || (atBottom && dy < 0) || box.scrollHeight <= box.clientHeight) e.preventDefault();
+      return;
+    }
+    if (t.closest && t.closest('.faq-chips')) return;
+    e.preventDefault();
+  }, { passive: false });
+  box.addEventListener('touchstart', function (e) {
+    if (e.touches && e.touches[0]) box._touchY = e.touches[0].clientY;
+  }, { passive: true });
   var currentOrder = null, pollTimer = null, tickTimer = null, expiresAt = 0;
   var CLAIM_KEY = 'mikhpay_chat_claim';
   function saveClaim(o) {
