@@ -8,7 +8,7 @@ MikhPay (Mikrotik Hotspot Monitor & Transaction System) adalah aplikasi web berb
 
 Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 oleh Laksamadi Guko](https://github.com/laksa19/mikhmonv3) dan mengikuti lisensi GPL-3.0 dari proyek aslinya.
 
-**Versi saat ini: v3.2.107** — riwayat lengkap di [changelog.md](changelog.md).
+**Versi saat ini: v3.2.108** — riwayat lengkap di [changelog.md](changelog.md).
 
 ---
 

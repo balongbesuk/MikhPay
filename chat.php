@@ -266,7 +266,11 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
   header h1 { font-size: 17px; margin: 0; line-height: 1.25; }
   header p { margin: 2px 0 0; font-size: 12.5px; opacity: .92; }
   header a.back { color: #fff; text-decoration: none; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; margin-left: auto; padding: 0 6px; }
-  #messages { flex: 1; min-height: 0; padding: 16px 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  #messages { flex: 1; min-height: 0; padding: 16px 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: scroll; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #9db8a9 transparent; scrollbar-gutter: stable; }
+  #messages::-webkit-scrollbar { width: 6px; }
+  #messages::-webkit-scrollbar-track { background: transparent; }
+  #messages::-webkit-scrollbar-thumb { background: #9db8a9; border-radius: 3px; }
+  #scrollSpacer { flex: none; order: 999; width: 1px; }
   .bubble { max-width: 88%; padding: 11px 14px; border-radius: 16px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
   .bubble.bot { background: #fff; border: 1px solid #dde6e0; border-bottom-left-radius: 4px; align-self: flex-start; }
   .bubble.me { background: <?= $portal_accent ?>; color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; }
@@ -336,6 +340,21 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
   var SUPPORT_WA = <?= json_encode(strlen($support_wa) >= 9 ? $support_wa : '') ?>;
   var DNSNAME = <?= json_encode($dnsname) ?>;
   var box = document.getElementById('messages');
+  // Area pesan harus benar-benar bisa di-scroll sejak awal, walau isi
+  // chat masih pendek. Kalau tidak, scrollTop mentok di 0 dan tarikan
+  // di captive portal diteruskan browser jadi pull-to-refresh.
+  // Spacer tak terlihat di akhir membuat tinggi isi selalu 1px lebih
+  // dari layar saat isi pendek; menyusut jadi 0 saat isi sudah panjang.
+  var spacer = document.createElement('div');
+  spacer.id = 'scrollSpacer';
+  box.appendChild(spacer);
+  function ensureScrollable() {
+    spacer.style.height = '0px';
+    var kurang = box.clientHeight + 1 - box.scrollHeight;
+    spacer.style.height = (kurang > 0 ? kurang : 0) + 'px';
+    if (box.scrollTop <= 0) box.scrollTop = 1;
+  }
+  window.addEventListener('resize', ensureScrollable);
   // Captive portal: cegah pull-to-refresh. Geseran di luar area pesan
   // (dan di luar baris FAQ yang digeser mendatar) ditahan; tombol dan
   // input tetap menerima tap/ketik karena yang dicegah hanya touchmove.
@@ -344,9 +363,11 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
     if (box.contains(t)) {
       // Di ujung atas/bawah area pesan, geseran keluar ditahan supaya
       // tidak diteruskan jadi pull-to-refresh; di tengah tetap scroll.
-      var dy = (e.touches && e.touches[0]) ? e.touches[0].clientY - (box._touchY || 0) : 0;
-      var atTop = box.scrollTop <= 0, atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
-      if ((atTop && dy > 0) || (atBottom && dy < 0) || box.scrollHeight <= box.clientHeight) e.preventDefault();
+      var y = (e.touches && e.touches[0]) ? e.touches[0].clientY : 0;
+      var dy = y - (box._touchY || y);
+      box._touchY = y;
+      var atTop = box.scrollTop <= 1, atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
+      if ((atTop && dy > 0) || (atBottom && dy < 0)) e.preventDefault();
       return;
     }
     if (t.closest && t.closest('.faq-chips')) return;
@@ -367,7 +388,7 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
 
   function esc(s) { var d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
   function rupiah(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
-  function scrollDown() { box.scrollTop = box.scrollHeight; }
+  function scrollDown() { ensureScrollable(); box.scrollTop = box.scrollHeight; }
   function bubble(html, me) {
     var d = document.createElement('div');
     d.className = 'bubble ' + (me ? 'me' : 'bot');

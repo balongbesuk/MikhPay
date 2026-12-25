@@ -129,5 +129,13 @@ check('chat.php: touchmove luar area pesan ditahan non-passive',
     && strpos($chat, '{ passive: false }') !== false
     && strpos($chat, "closest('.faq-chips')") !== false);
 
+check('chat.php: area pesan selalu scrollable + scrollbar tipis terlihat',
+    strpos($chat, 'overflow-y: scroll;') !== false
+    && strpos($chat, 'scrollbar-width: thin;') !== false
+    && strpos($chat, '#messages::-webkit-scrollbar { width: 6px; }') !== false
+    && strpos($chat, '#messages::-webkit-scrollbar-thumb') !== false
+    && strpos($chat, 'function ensureScrollable()') !== false
+    && strpos($chat, "spacer.id = 'scrollSpacer'") !== false);
+
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n$fail GAGAL\n";
 exit($fail === 0 ? 0 : 1);
