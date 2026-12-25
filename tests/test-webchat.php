@@ -73,5 +73,14 @@ check('chat.php: tidak ada domain/bot tertanam',
     strpos($chat, 'galaxynet') === false && strpos($chat, 'vc_galaxynet_bot') === false);
 check('chat.php: QRIS digambar lokal', strpos($chat, 'mikhpay_qr_png') !== false);
 
+// Chat melayang portal: panel di halaman sama, bukan tab baru
+$front = file_get_contents(dirname(__DIR__) . '/frontpage.php');
+$css = file_get_contents(dirname(__DIR__) . '/css/frontpage.css');
+check('portal: tombol melayang + panel chat', strpos($front, 'id="chatFab"') !== false && strpos($front, 'id="chatPanel"') !== false);
+check('portal: panel memuat chat.php?embed=1', strpos($front, 'chat.php?embed=1') !== false);
+check('portal: tombol chat membuka panel', substr_count($front, 'data-open-chat') >= 2);
+check('portal: CSS panel mobile lembar bawah', strpos($css, '.chat-panel') !== false && strpos($css, '92dvh') !== false);
+check('chat.php: mode embed tanpa tautan Portal', strpos($chat, 'chat_embed') !== false);
+
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n$fail GAGAL\n";
 exit($fail === 0 ? 0 : 1);

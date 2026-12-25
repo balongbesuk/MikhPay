@@ -987,7 +987,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 <a href="#panduan">Cara Beli</a>
                 <a href="#syarat">Syarat & Ketentuan</a>
                 <a href="#kontak">Kontak</a>
-                <a href="chat.php">Chat Beli</a>
+                <a href="chat.php" data-open-chat>Chat Beli</a>
                 <?php if ($portal_telegram_bot_url !== ''): ?>
                 <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Bot Telegram</a>
                 <?php endif; ?>
@@ -1009,7 +1009,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
           <p>Pilih paket sesuai kebutuhan, bayar dengan QRIS atau e-wallet, lalu masukkan kode voucher di halaman login hotspot.</p>
           <div class="cta-group">
             <a href="#paket" class="btn-primary-action">Lihat Paket Voucher</a>
-            <a href="chat.php" class="btn-secondary-action"><i class="fa fa-comments" aria-hidden="true"></i> Chat Beli Voucher</a>
+            <a href="chat.php" data-open-chat class="btn-secondary-action"><i class="fa fa-comments" aria-hidden="true"></i> Chat Beli Voucher</a>
             <?php if ($portal_telegram_bot_url !== ''): ?>
             <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener" class="btn-secondary-action"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Pesan lewat Bot Telegram</a>
             <?php endif; ?>
@@ -2382,6 +2382,43 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 });
             });
         });
+    </script>
+
+    <!-- Chat melayang: panel chat.php di halaman yang sama, bukan tab baru -->
+    <button type="button" id="chatFab" class="chat-fab" aria-label="Chat beli voucher" aria-expanded="false" aria-controls="chatPanel">
+        <i class="fa fa-comments" aria-hidden="true"></i><span>Chat Beli</span>
+    </button>
+    <section id="chatPanel" class="chat-panel" hidden role="dialog" aria-label="Chat beli voucher">
+        <div class="chat-panel-bar">
+            <strong>Chat Beli Voucher</strong>
+            <button type="button" id="chatMin" aria-label="Kecilkan chat"><i class="fa fa-minus" aria-hidden="true"></i></button>
+            <button type="button" id="chatClose" aria-label="Tutup chat"><i class="fa fa-times" aria-hidden="true"></i></button>
+        </div>
+        <iframe id="chatFrame" title="Chat beli voucher" loading="lazy"></iframe>
+    </section>
+    <script>
+    (function () {
+        var fab = document.getElementById('chatFab'), panel = document.getElementById('chatPanel'),
+            frame = document.getElementById('chatFrame');
+        function openChat() {
+            if (!frame.getAttribute('src')) frame.setAttribute('src', 'chat.php?embed=1');
+            panel.hidden = false; fab.setAttribute('aria-expanded', 'true');
+            document.body.classList.add('chat-open');
+        }
+        function closeChat() {
+            panel.hidden = true; fab.setAttribute('aria-expanded', 'false');
+            document.body.classList.remove('chat-open'); fab.focus();
+        }
+        fab.addEventListener('click', function () { panel.hidden ? openChat() : closeChat(); });
+        document.getElementById('chatClose').addEventListener('click', closeChat);
+        document.getElementById('chatMin').addEventListener('click', closeChat);
+        document.querySelectorAll('[data-open-chat]').forEach(function (a) {
+            a.addEventListener('click', function (e) { e.preventDefault(); openChat(); });
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !panel.hidden) closeChat();
+        });
+    })();
     </script>
 </body>
 </html>

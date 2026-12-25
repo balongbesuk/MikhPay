@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.99] - 2026-12-25
+- **Chat Melayang di Portal**: tombol **Chat Beli** melayang di pojok kanan bawah portal pelanggan; diklik membuka panel chat di halaman yang sama (bukan tab baru), ada tombol kecilkan/tutup dan Esc. Tombol Chat Beli di menu/hero membuka panel yang sama. Di HP panel menjadi lembar bawah hampir penuh layar dan tombol melayang duduk di atas navigasi bawah. Halaman chat penuh `chat.php` tetap untuk tombol captive portal MikroTik; panel memakai `chat.php?embed=1` dengan sesi dan jalur pembayaran yang sama.
+
 ### [MikhPay v3.2.98] - 2026-12-25
 
 ### Ditambahkan (chatbot beli voucher di web untuk captive portal)

@@ -207,6 +207,7 @@ $initial_order = $pending ? mikhpay_chat_order_payload($pending) : null;
   html, body { margin: 0; padding: 0; }
   body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #eef2f0; color: #16211c; }
   .chat-wrap { max-width: 560px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; background: #f7faf8; }
+  .chat-wrap.embed { max-width: none; height: 100dvh; min-height: 0; }
   header { background: <?= $portal_accent ?>; color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
   header .avatar { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
   header h1 { font-size: 17px; margin: 0; line-height: 1.25; }
@@ -238,14 +239,15 @@ $initial_order = $pending ? mikhpay_chat_order_payload($pending) : null;
 </style>
 </head>
 <body>
-<div class="chat-wrap">
+<?php $chat_embed = isset($_GET['embed']); ?>
+<div class="chat-wrap<?= $chat_embed ? ' embed' : '' ?>">
   <header>
     <div class="avatar" aria-hidden="true">💬</div>
     <div>
       <h1><?= htmlspecialchars((string)$portal_title, ENT_QUOTES, 'UTF-8') ?></h1>
       <p>Chat beli voucher · tanpa login</p>
     </div>
-    <a class="back" href="frontpage.php">Portal</a>
+    <?php if (!$chat_embed): ?><a class="back" href="frontpage.php">Portal</a><?php endif; ?>
   </header>
   <main id="messages" aria-live="polite"></main>
   <form class="composer" id="composer">

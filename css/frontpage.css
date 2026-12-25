@@ -1987,3 +1987,26 @@ nav.bottom-nav { height: calc(64px + env(safe-area-inset-bottom)); padding-botto
     .hero-panel .cta-group .btn-secondary-action,
     .hero-panel .cta-group .hero-text-link { width: auto; }
 }
+
+/* Chat melayang (v3.2.99): tombol pojok + panel chat.php di halaman sama */
+.chat-fab { position: fixed; right: 18px; bottom: 18px; z-index: 950; min-height: 52px;
+  padding: 0 20px; border: 0; border-radius: 999px; background: var(--primary); color: #fff;
+  font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 9px;
+  box-shadow: 0 10px 28px rgba(15,23,42,.28); }
+.chat-fab:focus-visible, .chat-panel-bar button:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+.chat-panel { position: fixed; right: 18px; bottom: 82px; z-index: 960; width: min(390px, calc(100vw - 24px));
+  height: min(620px, calc(100dvh - 110px)); background: #fff; border-radius: 18px; overflow: hidden;
+  box-shadow: 0 24px 60px rgba(15,23,42,.35); display: flex; flex-direction: column; }
+.chat-panel[hidden] { display: none; }
+.chat-panel-bar { display: flex; align-items: center; gap: 4px; padding: 8px 10px 8px 16px;
+  background: var(--primary); color: #fff; }
+.chat-panel-bar strong { flex: 1; font-size: 15px; }
+.chat-panel-bar button { width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent;
+  color: #fff; font-size: 16px; cursor: pointer; }
+.chat-panel iframe { flex: 1; width: 100%; border: 0; }
+@media (max-width: 767px) {
+  /* Di atas bottom nav (64px + safe-area), tidak menutupinya permanen */
+  .chat-fab { right: 14px; bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .chat-panel { right: 0; left: 0; bottom: 0; width: 100%; height: 92dvh; border-radius: 18px 18px 0 0; }
+  body.chat-open .chat-fab { display: none; }
+}
