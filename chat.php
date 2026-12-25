@@ -257,8 +257,8 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
 <title>Chat Beli Voucher — <?= htmlspecialchars((string)$portal_title, ENT_QUOTES, 'UTF-8') ?></title>
 <style>
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; height: 100%; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #eef2f0; color: #16211c; height: 100dvh; height: 100svh; overflow: hidden; }
+  html, body { margin: 0; padding: 0; height: 100%; overscroll-behavior: none; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #eef2f0; color: #16211c; height: 100dvh; height: 100svh; overflow: hidden; touch-action: none; }
   .chat-wrap { max-width: 560px; margin: 0 auto; height: 100dvh; height: 100svh; min-height: 0; display: flex; flex-direction: column; background: #f7faf8; padding-bottom: env(safe-area-inset-bottom, 0px); }
   .chat-wrap.embed { max-width: none; }
   header { background: <?= $portal_accent ?>; color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
@@ -284,7 +284,7 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
   .nominal { font-size: 24px; font-weight: 800; margin: 6px 0 2px; }
   .countdown { font-variant-numeric: tabular-nums; font-weight: 700; }
   .voucher-code { font-family: ui-monospace, Consolas, monospace; font-size: 26px; font-weight: 800; letter-spacing: 1px; text-align: center; padding: 12px 6px; background: #eef7f1; border: 1.5px dashed <?= $portal_accent ?>; border-radius: 12px; margin: 8px 0; overflow-wrap: anywhere; }
-  .faq-chips { display: flex; gap: 8px; padding: 8px 12px 2px; overflow-x: auto; background: #f7faf8; scrollbar-width: none; flex: none; }
+  .faq-chips { display: flex; gap: 8px; padding: 8px 12px 2px; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x; background: #f7faf8; scrollbar-width: none; flex: none; }
   .faq-chips::-webkit-scrollbar { display: none; }
   .faq-chips button { flex: none; min-height: 40px; padding: 8px 14px; border-radius: 20px; border: 1.5px solid #c8d4cc; background: #fff; color: #0f5132; font-size: 13.5px; font-weight: 600; cursor: pointer; }
   form.composer { display: flex; gap: 8px; padding: 10px 12px calc(16px + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid #dde6e0; flex: none; position: sticky; bottom: 0; }

@@ -115,6 +115,11 @@ check('chat.php: tombol FAQ siap pakai', substr_count($chat, 'data-faq=') === 4
 check('chat.php: kata kunci FAQ dijawab', strpos($chat, "faqAnswer('harga')") !== false
     && strpos($chat, "faqAnswer('login')") !== false && strpos($chat, "faqAnswer('hilang')") !== false
     && strpos($chat, "faqAnswer('admin')") !== false);
+check('chat.php: pull-to-refresh dicegah (overscroll none + touch-action)',
+    strpos($chat, 'html, body { margin: 0; padding: 0; height: 100%; overscroll-behavior: none; }') !== false
+    && strpos($chat, 'overflow: hidden; touch-action: none;') !== false
+    && strpos($chat, 'overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;') !== false
+    && strpos($chat, 'touch-action: pan-x;') !== false);
 check('chat.php: input aman dari nav HP (dvh + safe-area)',
     strpos($chat, 'height: 100dvh') !== false && strpos($chat, 'env(safe-area-inset-bottom') !== false
     && strpos($chat, 'position: sticky; bottom: 0') !== false);

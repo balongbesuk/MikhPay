@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.106] - 2026-12-26
+- **Perbaikan scroll chat captive portal**: geser layar ke bawah tidak lagi memunculkan pull-to-refresh. `html`/`body` memakai `overscroll-behavior: none` dan `touch-action: none`; hanya area pesan yang bisa di-scroll vertikal (`touch-action: pan-y`, overscroll tertahan, `-webkit-overflow-scrolling: touch`), baris tombol pertanyaan umum tetap bisa digeser mendatar (`pan-x`).
+
 ### [MikhPay v3.2.105] - 2026-12-26
 - **Chat jawab pertanyaan umum (teks siap pakai)**: tombol **Harga paket**, **Cara login**, **Voucher hilang**, dan **Hubungi admin** di atas kotak ketik chat; diklik bot menjawab teks yang disiapkan (harga dari paket router, kontak admin dari pengaturan portal), mengetik kata kunci sejenis (harga/cara login/voucher hilang/admin) juga dijawab, di luar itu bot mengarahkan ke tombol pertanyaan atau hubungi admin. Alur beli tidak berubah.
 - **Perbaikan captive portal tertutup nav HP**: tinggi chat memakai `100dvh`/`100svh`, area pesan bisa menyusut (`min-height: 0`), dan kotak ketik menempel di bawah dengan ruang aman `env(safe-area-inset-bottom)`, sehingga input chat selalu terlihat di atas navigasi HP.
