@@ -8,7 +8,7 @@ MikhPay (Mikrotik Hotspot Monitor & Transaction System) adalah aplikasi web berb
 
 Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 oleh Laksamadi Guko](https://github.com/laksa19/mikhmonv3) dan mengikuti lisensi GPL-3.0 dari proyek aslinya.
 
-**Versi saat ini: v3.2.104** — riwayat lengkap di [changelog.md](changelog.md).
+**Versi saat ini: v3.2.105** — riwayat lengkap di [changelog.md](changelog.md).
 
 ---
 
@@ -37,7 +37,7 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
    - **Perlindungan Data**: Pada mode ZIP, updater melewati `.env.php`, `data/`, `voucher/`, `logs/`, dan `include/config.php`. Tetap buat cadangan sebelum memperbarui; tidak ada proses pembaruan yang boleh dianggap bebas risiko.
 
 6. **Chatbot Beli Voucher di Web (`chat.php`)**
-   - **Tanpa Login Akun**: Pengunjung captive portal menekan tombol **Chat Beli Voucher** di halaman login hotspot, memilih paket dari tombol chat, membayar QRIS (gambar digambar lokal di server, hitung mundur 15 menit), dan kode voucher muncul otomatis di chat yang sama lengkap tombol salin dan **Hubungkan sekarang**.
+   - **Tanpa Login Akun**: Pengunjung captive portal menekan tombol **Chat Beli Voucher** di halaman login hotspot, memilih paket dari tombol chat, membayar QRIS (gambar digambar lokal di server, hitung mundur 15 menit), dan kode voucher muncul otomatis di chat yang sama lengkap tombol salin dan **Hubungkan sekarang**. Chat juga menjawab pertanyaan umum lewat tombol teks siap pakai **Harga paket**, **Cara login**, **Voucher hilang**, dan **Hubungi admin** (kata kunci ketikan sejenis juga dijawab).
    - **Sesi Terpisah per Pengunjung**: Pesanan terikat sesi browser pembeli; QRIS dan voucher hanya tampil di sesi yang membayar, satu pesanan pending per sesi, batas frekuensi dan batas global kode unik yang sama dengan portal/bot Telegram.
    - **Tanpa Setup Tambahan**: Paket, harga, judul, warna, dan nomor WhatsApp support mengikuti pengaturan portal yang sudah ada. Di portal pelanggan chat tampil sebagai tombol melayang **Chat Beli** di pojok kanan bawah; diklik membuka panel chat di halaman yang sama (bukan tab baru) dengan tombol kecilkan/tutup, dan tombol Chat Beli di menu/hero membuka panel yang sama. Semua tombol beli voucher di portal (hero, per paket, footer, navigasi bawah) diarahkan ke chat ini sebagai satu pintu pemesanan; tombol per paket membuka chat dengan paket tersebut langsung diproses, sedangkan daftar paket tetap menjadi informasi harga. Di HP panel menjadi lembar bawah hampir penuh layar; untuk halaman login MikroTik lihat bagian **Integrasi Halaman Login MikroTik** di bawah.
 

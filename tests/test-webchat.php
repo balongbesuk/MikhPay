@@ -108,5 +108,16 @@ check('portal: scroll body dikunci saat panel chat terbuka',
 check('chat.php: area pesan menahan overscroll',
     strpos($chat, 'overscroll-behavior: contain') !== false);
 
+check('chat.php: tombol FAQ siap pakai', substr_count($chat, 'data-faq=') === 4
+    && strpos($chat, 'Harga paket') !== false && strpos($chat, 'Cara login') !== false
+    && strpos($chat, 'Voucher hilang') !== false && strpos($chat, 'Hubungi admin') !== false
+    && strpos($chat, 'function faqAnswer') !== false);
+check('chat.php: kata kunci FAQ dijawab', strpos($chat, "faqAnswer('harga')") !== false
+    && strpos($chat, "faqAnswer('login')") !== false && strpos($chat, "faqAnswer('hilang')") !== false
+    && strpos($chat, "faqAnswer('admin')") !== false);
+check('chat.php: input aman dari nav HP (dvh + safe-area)',
+    strpos($chat, 'height: 100dvh') !== false && strpos($chat, 'env(safe-area-inset-bottom') !== false
+    && strpos($chat, 'position: sticky; bottom: 0') !== false);
+
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n$fail GAGAL\n";
 exit($fail === 0 ? 0 : 1);

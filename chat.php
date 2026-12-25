@@ -257,16 +257,16 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
 <title>Chat Beli Voucher — <?= htmlspecialchars((string)$portal_title, ENT_QUOTES, 'UTF-8') ?></title>
 <style>
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #eef2f0; color: #16211c; }
-  .chat-wrap { max-width: 560px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; background: #f7faf8; }
-  .chat-wrap.embed { max-width: none; height: 100dvh; min-height: 0; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #eef2f0; color: #16211c; height: 100dvh; height: 100svh; overflow: hidden; }
+  .chat-wrap { max-width: 560px; margin: 0 auto; height: 100dvh; height: 100svh; min-height: 0; display: flex; flex-direction: column; background: #f7faf8; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .chat-wrap.embed { max-width: none; }
   header { background: <?= $portal_accent ?>; color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
   header .avatar { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
   header h1 { font-size: 17px; margin: 0; line-height: 1.25; }
   header p { margin: 2px 0 0; font-size: 12.5px; opacity: .92; }
   header a.back { color: #fff; text-decoration: none; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; margin-left: auto; padding: 0 6px; }
-  #messages { flex: 1; padding: 16px 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  #messages { flex: 1; min-height: 0; padding: 16px 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
   .bubble { max-width: 88%; padding: 11px 14px; border-radius: 16px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
   .bubble.bot { background: #fff; border: 1px solid #dde6e0; border-bottom-left-radius: 4px; align-self: flex-start; }
   .bubble.me { background: <?= $portal_accent ?>; color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; }
@@ -284,7 +284,10 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
   .nominal { font-size: 24px; font-weight: 800; margin: 6px 0 2px; }
   .countdown { font-variant-numeric: tabular-nums; font-weight: 700; }
   .voucher-code { font-family: ui-monospace, Consolas, monospace; font-size: 26px; font-weight: 800; letter-spacing: 1px; text-align: center; padding: 12px 6px; background: #eef7f1; border: 1.5px dashed <?= $portal_accent ?>; border-radius: 12px; margin: 8px 0; overflow-wrap: anywhere; }
-  form.composer { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #dde6e0; }
+  .faq-chips { display: flex; gap: 8px; padding: 8px 12px 2px; overflow-x: auto; background: #f7faf8; scrollbar-width: none; flex: none; }
+  .faq-chips::-webkit-scrollbar { display: none; }
+  .faq-chips button { flex: none; min-height: 40px; padding: 8px 14px; border-radius: 20px; border: 1.5px solid #c8d4cc; background: #fff; color: #0f5132; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  form.composer { display: flex; gap: 8px; padding: 10px 12px calc(16px + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid #dde6e0; flex: none; position: sticky; bottom: 0; }
   form.composer input { flex: 1; min-width: 0; min-height: 48px; padding: 11px 14px; border: 1.5px solid #c8d4cc; border-radius: 24px; font-size: 16px; }
   form.composer button { min-height: 48px; min-width: 72px; padding: 0 18px; border: 0; border-radius: 24px; background: <?= $portal_accent ?>; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
   button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
@@ -303,6 +306,12 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
     <?php if (!$chat_embed): ?><a class="back" href="frontpage.php">Portal</a><?php endif; ?>
   </header>
   <main id="messages" aria-live="polite"></main>
+  <div class="faq-chips" aria-label="Pertanyaan umum">
+    <button type="button" data-faq="harga">💰 Harga paket</button>
+    <button type="button" data-faq="login">🔑 Cara login</button>
+    <button type="button" data-faq="hilang">🎟️ Voucher hilang</button>
+    <button type="button" data-faq="admin">💬 Hubungi admin</button>
+  </div>
   <form class="composer" id="composer">
     <input id="chatInput" type="text" autocomplete="off" maxlength="100"
            placeholder="Ketik: paket, status, batal, bantuan…" aria-label="Pesan untuk chatbot">
@@ -360,6 +369,33 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
     box.appendChild(wrap); scrollDown();
     return wrap;
   }
+  function faqAnswer(kind) {
+    if (kind === 'harga') {
+      if (!PROFILES.length) { bubble('Daftar harga belum bisa dimuat (router mungkin sedang offline). Coba lagi nanti atau hubungi admin.'); return; }
+      bubble('💰 <b>Harga paket:</b><br>' + PROFILES.map(function (p) {
+        return '• <b>' + esc(p.name) + '</b>' + (p.validity ? ' (' + esc(p.validity) + ')' : '') + ' — ' + rupiah(p.price);
+      }).join('<br>') + '<br><span class="small">Tekan tombol paket di bawah untuk membeli.</span>');
+      showPackages();
+    } else if (kind === 'login') {
+      bubble('🔑 <b>Cara login voucher:</b><br>1. Sambungkan HP ke wifi hotspot ini.<br>2. Halaman login akan muncul (kalau tidak, buka browser dan kunjungi situs apa saja).<br>3. Masukkan kode voucher sebagai <b>username</b> dan <b>password</b>, lalu tekan <b>Login</b>.<br><span class="small">Satu kode hanya untuk satu perangkat.</span>');
+    } else if (kind === 'hilang') {
+      bubble('🎟️ <b>Voucher hilang / lupa kode?</b><br>Buka lagi chat ini dari HP dan browser yang sama — voucher pesanan terakhirmu yang sudah lunas akan tampil kembali otomatis.<br>Kalau tetap tidak tampil, hubungi admin dan sebutkan waktu pembelian serta nominal yang kamu bayar agar bisa dicek.');
+      if (SUPPORT_WA) actions([{ html: '💬 Hubungi admin (WhatsApp)', href: 'https://wa.me/' + SUPPORT_WA, blank: true }]);
+    } else if (kind === 'admin') {
+      if (SUPPORT_WA) {
+        bubble('💬 Tekan tombol di bawah untuk chat admin lewat WhatsApp. Sebutkan kendalamu, dan waktu + nominal pembelian bila soal pembayaran.');
+        actions([{ html: '💬 Hubungi admin (WhatsApp)', href: 'https://wa.me/' + SUPPORT_WA, blank: true }]);
+      } else {
+        bubble('💬 Nomor admin belum diatur di portal ini. Coba tanyakan langsung ke pengelola hotspot di lokasi.');
+      }
+    }
+  }
+  document.querySelectorAll('[data-faq]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      bubble(esc(btn.textContent.trim()), true);
+      faqAnswer(btn.getAttribute('data-faq'));
+    });
+  });
   function helpButtons() {
     var b = [{ html: '📦 Lihat paket', onClick: showPackages }];
     if (SUPPORT_WA) b.push({ html: '💬 Hubungi admin (WhatsApp)', href: 'https://wa.me/' + SUPPORT_WA, blank: true });
@@ -502,14 +538,18 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
     var match = PROFILES.filter(function (p) { return p.name.toLowerCase() === t; })[0]
       || PROFILES.filter(function (p) { return t.length >= 3 && p.name.toLowerCase().indexOf(t) !== -1; })[0];
     if (match && !currentOrder) buy(match, null);
-    else if (/paket|harga|beli|mulai|start/.test(t)) showPackages();
+    else if (/harga|tarif|berapa/.test(t)) faqAnswer('harga');
+    else if (/cara login|login|masuk|hubungkan|sambung/.test(t) && !currentOrder) faqAnswer('login');
+    else if (/hilang|lupa|voucher saya|kode saya|tidak muncul|belum muncul/.test(t)) faqAnswer('hilang');
+    else if (/admin|cs\b|kontak|whatsapp|\bwa\b/.test(t)) faqAnswer('admin');
+    else if (/paket|beli|mulai|start/.test(t)) showPackages();
     else if (/status|cek|sudah bayar/.test(t)) checkStatus(true);
     else if (/batal/.test(t)) { if (currentOrder) cancelOrder(); else bubble('Tidak ada pesanan aktif yang bisa dibatalkan.'); }
     else if (/bantuan|admin|tolong|help/.test(t)) {
-      bubble('Saya bisa bantu: ketik <b>paket</b> untuk daftar harga, <b>status</b> untuk cek pembayaran, <b>batal</b> untuk membatalkan pesanan.');
+      bubble('Saya bisa bantu lewat tombol pertanyaan di atas kotak ketik, atau ketik <b>paket</b> untuk membeli, <b>harga</b>, <b>cara login</b>, <b>voucher hilang</b>, <b>status</b> untuk cek pembayaran, <b>batal</b> untuk membatalkan pesanan.');
       helpButtons();
     } else {
-      bubble('Maaf, saya belum paham. Ketik <b>paket</b> untuk melihat harga, atau tekan tombol di bawah.');
+      bubble('Maaf, saya belum paham. Tekan tombol pertanyaan di atas kotak ketik (Harga paket, Cara login, Voucher hilang, Hubungi admin), atau ketik <b>paket</b> untuk membeli.');
       helpButtons();
     }
   });
