@@ -416,6 +416,10 @@ section.products {
 }
 
 .btn-buy-voucher {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    box-sizing: border-box;
     width: 100%;
     background: var(--primary);
     color: white;

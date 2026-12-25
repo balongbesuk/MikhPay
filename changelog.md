@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.101] - 2026-12-25
+- **Pemesanan voucher website satu pintu lewat chat**: semua tombol beli di portal (tombol utama hero, tombol beli per paket, tautan Beli Voucher di footer, dan menu Voucher di navigasi bawah HP) kini membuka panel chat melayang, bukan alur QRIS lama; tombol per paket membuka chat dengan paket itu langsung diproses (`chat.php?paket=...`). Daftar paket tetap tampil sebagai informasi harga. Alur QRIS lama tidak dihapus dari kode karena masih dipakai jalur klaim/pembayaran lain, hanya tidak lagi menjadi pintu beli di portal.
+
 ### [MikhPay v3.2.100] - 2026-12-25
 - **Perbaikan tampilan mobile portal**: tombol hero Chat Beli Voucher dan Pesan lewat Bot Telegram tidak lagi kotak sempit bertumpuk teks tiga baris, kini bertumpuk penuh selebar panel dengan tautan Cara beli di bawahnya; ringkasan harga dan langkah 1–3 tampil penuh terbaca, tidak terpotong; ruang bawah halaman ditambah agar tombol melayang Chat Beli dan navigasi bawah tidak menutupi konten.
 

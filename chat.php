@@ -269,6 +269,7 @@ $initial_order = $pending ? mikhpay_chat_order_payload($pending) : null;
               'rate' => (string)($p['rate_limit'] ?? '')];
   }, $profiles))) ?>;
   var INITIAL_ORDER = <?= json_encode($initial_order) ?>;
+  var PRESELECTED = <?= json_encode(trim((string)($_GET['paket'] ?? ''))) ?>;
   var SUPPORT_WA = <?= json_encode(strlen($support_wa) >= 9 ? $support_wa : '') ?>;
   var DNSNAME = <?= json_encode($dnsname) ?>;
   var box = document.getElementById('messages');
@@ -457,7 +458,8 @@ $initial_order = $pending ? mikhpay_chat_order_payload($pending) : null;
     bubble('Kamu punya pesanan yang belum dibayar, ini QRIS-nya:');
     showOrder(INITIAL_ORDER);
   } else {
-    showPackages();
+    var pre = PROFILES.filter(function (p) { return p.name === PRESELECTED; })[0];
+    if (pre) buy(pre, null); else showPackages();
   }
 })();
 </script>

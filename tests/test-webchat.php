@@ -82,5 +82,9 @@ check('portal: tombol chat membuka panel', substr_count($front, 'data-open-chat'
 check('portal: CSS panel mobile lembar bawah', strpos($css, '.chat-panel') !== false && strpos($css, '92dvh') !== false);
 check('chat.php: mode embed tanpa tautan Portal', strpos($chat, 'chat_embed') !== false);
 
+check('portal: beli per paket ke chat dengan paket terpilih', strpos($front, 'data-chat-package') !== false && strpos($front, 'chat.php?paket=') !== false);
+check('portal: tidak ada form beli QRIS lama di kartu paket', strpos($front, 'name="buy_profile"') === false);
+check('chat.php: paket terpilih dari portal diproses', strpos($chat, 'PRESELECTED') !== false);
+
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n$fail GAGAL\n";
 exit($fail === 0 ? 0 : 1);

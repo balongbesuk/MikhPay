@@ -1008,7 +1008,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
           <h1>Internet Hotspot Cepat &amp; Stabil, Tanpa Kontrak Bulanan</h1>
           <p>Pilih paket sesuai kebutuhan, bayar dengan QRIS atau e-wallet, lalu masukkan kode voucher di halaman login hotspot.</p>
           <div class="cta-group">
-            <a href="#paket" class="btn-primary-action">Lihat Paket Voucher</a>
+            <a href="chat.php" data-open-chat class="btn-primary-action">Beli Voucher via Chat</a>
             <a href="chat.php" data-open-chat class="btn-secondary-action"><i class="fa fa-comments" aria-hidden="true"></i> Chat Beli Voucher</a>
             <?php if ($portal_telegram_bot_url !== ''): ?>
             <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener" class="btn-secondary-action"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Pesan lewat Bot Telegram</a>
@@ -1468,13 +1468,9 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                                         ?>
                                     </div>
                                 </div>
-                                <form method="POST" action="#paket" onsubmit="return handleCheckoutSubmit(this)">
-                                    <?= csrf_field() ?>
-                                    <input type="hidden" name="buy_profile" value="<?= htmlspecialchars($prof['name']) ?>">
-                                    <button type="submit" class="btn-buy-voucher">
-                                        <i class="fa fa-shopping-cart"></i> Beli Sekarang
-                                    </button>
-                                </form>
+                                <a href="chat.php?paket=<?= urlencode($prof['name']) ?>" data-open-chat data-chat-package="<?= htmlspecialchars($prof['name'], ENT_QUOTES, 'UTF-8') ?>" class="btn-buy-voucher">
+                                    <i class="fa fa-comments"></i> Beli via Chat
+                                </a>
                             </div>
                         </div>
                     <?php endforeach; ?>
@@ -1669,7 +1665,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
         <div class="wrapper">
             <div class="footer-links">
                 <a href="#home">Beranda</a>
-                <a href="#paket">Beli Voucher</a>
+                <a href="chat.php" data-open-chat>Beli Voucher</a>
                 <a href="#syarat">Syarat & Ketentuan</a>
                 <a href="#kontak">Hubungi Kami</a>
             </div>
@@ -1684,7 +1680,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             <i class="fa fa-home"></i>
             <span>Beranda</span>
         </a>
-        <a href="#paket" class="nav-item" aria-label="Beli Voucher">
+        <a href="chat.php" data-open-chat class="nav-item" aria-label="Beli Voucher via Chat">
             <i class="fa fa-ticket-alt" aria-hidden="true"></i>
             <span>Voucher</span>
         </a>
@@ -2400,8 +2396,9 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
     (function () {
         var fab = document.getElementById('chatFab'), panel = document.getElementById('chatPanel'),
             frame = document.getElementById('chatFrame');
-        function openChat() {
-            if (!frame.getAttribute('src')) frame.setAttribute('src', 'chat.php?embed=1');
+        function openChat(pkg) {
+            var src = 'chat.php?embed=1' + (pkg ? '&paket=' + encodeURIComponent(pkg) : '');
+            if (frame.getAttribute('src') !== src) frame.setAttribute('src', src);
             panel.hidden = false; fab.setAttribute('aria-expanded', 'true');
             document.body.classList.add('chat-open');
         }
@@ -2413,7 +2410,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
         document.getElementById('chatClose').addEventListener('click', closeChat);
         document.getElementById('chatMin').addEventListener('click', closeChat);
         document.querySelectorAll('[data-open-chat]').forEach(function (a) {
-            a.addEventListener('click', function (e) { e.preventDefault(); openChat(); });
+            a.addEventListener('click', function (e) { e.preventDefault(); openChat(a.getAttribute('data-chat-package') || ''); });
         });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && !panel.hidden) closeChat();
