@@ -1,0 +1,77 @@
+<?php
+/**
+ * Uji lokal chatbot beli voucher web (chat.php) tanpa router/jaringan.
+ * Jalankan: php tests/test-webchat.php
+ */
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+$base = sys_get_temp_dir() . '/mikhpay-webchat-test-' . getmypid();
+mkdir($base . '/voucher', 0755, true);
+mkdir($base . '/data', 0755, true);
+$GLOBALS['mikhpay_tg_base_dir'] = $base;
+
+require_once dirname(__DIR__) . '/include/env_config.php';
+require_once dirname(__DIR__) . '/include/telegram_bot.php';
+
+$fail = 0;
+function check($label, $cond) {
+    global $fail;
+    echo ($cond ? "OK   " : "GAGAL") . " $label\n";
+    if (!$cond) $fail++;
+}
+
+function writeTrans($base, $trans) {
+    writeTransactionFile($base . '/voucher/trans-' . $trans['order_id'] . '.php', $trans);
+}
+
+writeTrans($base, [
+    'status' => 'pending', 'order_id' => 'MK-WEB-1', 'profile' => '1-Hari',
+    'price' => 5045, 'created_at' => time(), 'session_id' => 'sess-a',
+    'channel' => 'webchat',
+]);
+writeTrans($base, [
+    'status' => 'pending', 'order_id' => 'MK-WEB-OLD', 'profile' => '1-Hari',
+    'price' => 5046, 'created_at' => time() - 1300, 'session_id' => 'sess-b',
+    'channel' => 'webchat',
+]);
+writeTrans($base, [
+    'status' => 'pending', 'order_id' => 'MK-TG-1', 'profile' => '1-Hari',
+    'price' => 5047, 'created_at' => time(), 'session_id' => 'telegram:111',
+    'channel' => 'telegram', 'telegram_chat_id' => '111',
+]);
+
+check('pending sesi sendiri ketemu',
+    (mikhpay_webchat_pending_order('sess-a')['order_id'] ?? '') === 'MK-WEB-1');
+check('sesi lain tidak melihat pesanan orang',
+    mikhpay_webchat_pending_order('sess-lain') === null);
+check('pending basi (>20 menit) tidak dipulihkan',
+    mikhpay_webchat_pending_order('sess-b') === null);
+check('sesi kosong tidak ketemu apa-apa',
+    mikhpay_webchat_pending_order('') === null);
+check('pesanan Telegram tidak tertukar ke chat web',
+    mikhpay_webchat_pending_order('telegram:111') !== null
+    && (mikhpay_tg_pending_order(111)['order_id'] ?? '') === 'MK-TG-1');
+
+// create_order meneruskan pemilik sesi web ke jalur bersama
+$captured = null;
+$GLOBALS['mikhpay_tg_create_order_override'] = function ($chatId, $userId, $profile, $webSessionId = '') use (&$captured) {
+    $captured = [$chatId, $userId, $profile, $webSessionId];
+    return [['order_id' => 'MK-WEB-2', 'channel' => 'webchat'], ''];
+};
+list($trans, $err) = mikhpay_tg_create_order('', '', '1-Hari', 'sess-a');
+check('create_order web: sesi diteruskan', $captured === ['', '', '1-Hari', 'sess-a'] && $err === '');
+list($trans, $err) = mikhpay_tg_create_order(111, 111, '1-Hari');
+check('create_order Telegram: tanpa sesi web', $captured === [111, 111, '1-Hari', '']);
+
+// Pemeriksaan statis halaman chat: CSRF, kepemilikan sesi, tanpa hardcode
+$chat = file_get_contents(dirname(__DIR__) . '/chat.php');
+check('chat.php: buy/cancel wajib CSRF', substr_count($chat, 'csrf_is_valid()') >= 2);
+check('chat.php: status hanya pemilik sesi',
+    strpos($chat, "\$trans['session_id'] === session_id()") !== false);
+check('chat.php: tidak ada domain/bot tertanam',
+    strpos($chat, 'galaxynet') === false && strpos($chat, 'vc_galaxynet_bot') === false);
+check('chat.php: QRIS digambar lokal', strpos($chat, 'mikhpay_qr_png') !== false);
+
+echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n$fail GAGAL\n";
+exit($fail === 0 ? 0 : 1);

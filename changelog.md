@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.98] - 2026-12-25
+
+### Ditambahkan (chatbot beli voucher di web untuk captive portal)
+- Halaman baru `chat.php`: pengunjung hotspot yang belum login menekan **Chat Beli Voucher** (tombol juga tampil di portal pelanggan; potongan tombol untuk `login.html` MikroTik ada di README, domain sama sehingga walled garden tidak perlu aturan tambahan) lalu membeli lewat chat **tanpa login akun** — bot menyapa, tombol paket + harga dari router, pilih paket menampilkan QRIS sebagai gambar yang digambar lokal di server dengan nominal persis dan hitung mundur 15 menit, pembayaran terverifikasi menampilkan kode voucher di chat yang sama lengkap tombol **Salin kode voucher** dan **Hubungkan sekarang**. Ketik `paket`/`status`/`batal`/`bantuan` atau nama paket juga bekerja. Pesanan gagal/kedaluwarsa menawarkan cek lagi atau pesanan baru; pesanan pending yang belum dibayar dipulihkan saat halaman dibuka lagi.
+- Keamanan dan jalur bersama: pesanan terikat sesi browser pembeli (H7) sehingga QRIS/voucher hanya tampil di sesi yang membayar dan status pesanan orang lain tidak bocor; satu pesanan pending per sesi, cooldown 10 detik, CSRF pada buat/batal pesanan, dan pembuatan pesanan memakai jalur yang sama dengan bot Telegram/portal (harga dibaca ulang dari router, gerbang token GoPay, alokasi kode unik 1–99 di bawah `settlement.lock`, batas global per harga) — tidak ada logika pembayaran baru. Generik untuk semua instalasi: judul, warna, paket, dan nomor WhatsApp support dari pengaturan/router yang sudah ada, tanpa domain/bot/nama tertanam dan tanpa setup tambahan. Uji baru `tests/test-webchat.php`. Belum deploy pada ronde ini, menunggu persetujuan.
+
 ### [MikhPay v3.2.97] - 2026-12-21
 
 ### Diperbaiki (tampilan mobile frontpage: nav bawah dan hero)

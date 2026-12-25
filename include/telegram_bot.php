@@ -669,6 +669,19 @@ if (!function_exists('mikhpay_tg_token')) {
         return null;
     }
 
+    /** Pesanan pending aktif milik satu sesi browser (chat web). */
+    function mikhpay_webchat_pending_order($sessionId) {
+        if ((string)$sessionId === '') return null;
+        $now = time();
+        foreach (mikhpay_tg_trans_files() as $file) {
+            $trans = readTransactionFile($file);
+            if (!$trans || ($trans['status'] ?? '') !== 'pending') continue;
+            if ((string)($trans['session_id'] ?? '') !== (string)$sessionId) continue;
+            if (($now - (int)($trans['created_at'] ?? 0)) < 1200) return $trans;
+        }
+        return null;
+    }
+
     /** Pesanan terakhir milik satu chat, apa pun statusnya. */
     function mikhpay_tg_latest_order($chatId) {
         $latest = null;
@@ -824,12 +837,13 @@ if (!function_exists('mikhpay_tg_token')) {
      * alokasi kode unik 1-99 di bawah settlement.lock.
      * Mengembalikan [trans|null, pesan_error].
      */
-    function mikhpay_tg_create_order($chatId, $userId, $profileName) {
+    function mikhpay_tg_create_order($chatId, $userId, $profileName, $webSessionId = '') {
+        $isWebChat = (string)$webSessionId !== '';
         if (isset($GLOBALS['mikhpay_tg_create_order_override'])) {
-            return call_user_func($GLOBALS['mikhpay_tg_create_order_override'], $chatId, $userId, $profileName);
+            return call_user_func($GLOBALS['mikhpay_tg_create_order_override'], $chatId, $userId, $profileName, $webSessionId);
         }
         global $data, $qris_mode, $qris_static_string, $dbSettings;
-        $existing = mikhpay_tg_pending_order($chatId);
+        $existing = $isWebChat ? mikhpay_webchat_pending_order($webSessionId) : mikhpay_tg_pending_order($chatId);
         if ($existing) {
             return [$existing, ''];
         }
@@ -848,11 +862,13 @@ if (!function_exists('mikhpay_tg_token')) {
             $svc = new \App\Services\GoPayMerchantService();
             if (!$svc->tryRefreshAccessToken()) {
                 writeAppLog('TELEGRAM_BOT_BLOCKED', 'Pembuatan QRIS bot dicegah: token GoPay expired.');
-                // Catat chat ini saja: dikabari sekali saat GoPay aktif
-                // lagi (mikhpay_tg_notify_gopay_recovered), bukan broadcast.
-                mikhpay_tg_record_gopay_waiter($chatId);
+                if (!$isWebChat) {
+                    // Catat chat ini saja: dikabari sekali saat GoPay aktif
+                    // lagi (mikhpay_tg_notify_gopay_recovered), bukan broadcast.
+                    mikhpay_tg_record_gopay_waiter($chatId);
+                }
                 return [null, 'Pembayaran QRIS otomatis sedang pemeliharaan. '
-                    . 'Kami kabari di chat ini begitu pembayaran sudah bisa lagi; '
+                    . ($isWebChat ? 'Coba lagi nanti; ' : 'Kami kabari di chat ini begitu pembayaran sudah bisa lagi; ')
                     . 'hubungi admin bila mendesak.'];
             }
         }
@@ -868,7 +884,7 @@ if (!function_exists('mikhpay_tg_token')) {
         $found = $api->comm('/ip/hotspot/user/profile/print', ['?name' => $profileName]);
         $api->disconnect();
         if (empty($found)) {
-            return [null, 'Paket tidak ditemukan. Ketik /start untuk daftar paket.'];
+            return [null, $isWebChat ? 'Paket tidak ditemukan. Muat ulang halaman untuk daftar paket.' : 'Paket tidak ditemukan. Ketik /start untuk daftar paket.'];
         }
         $exploded = explode(',', isset($found[0]['on-login']) ? $found[0]['on-login'] : '');
         $price = isset($exploded[2]) ? (float)$exploded[2] : 0;
@@ -892,7 +908,7 @@ if (!function_exists('mikhpay_tg_token')) {
         if ($lockFp) flock($lockFp, LOCK_EX);
         // Cek ulang pending di dalam kunci: dua ketukan tombol bersamaan
         // tidak boleh membuat dua pesanan untuk chat yang sama.
-        $existing = mikhpay_tg_pending_order($chatId);
+        $existing = $isWebChat ? mikhpay_webchat_pending_order($webSessionId) : mikhpay_tg_pending_order($chatId);
         if ($existing) {
             if ($lockFp) { flock($lockFp, LOCK_UN); fclose($lockFp); }
             return [$existing, ''];
@@ -930,21 +946,23 @@ if (!function_exists('mikhpay_tg_token')) {
             'base_price' => $price,
             'validity' => $validity,
             'created_at' => $now,
-            'client_ip' => '',
-            // Bukan session_id browser: klaim portal tetap hanya untuk
-            // pemilik sesi (H7); pembeli bot membuktikan kepemilikan lewat
-            // chat ini + token klaim sekali pakai di tautan pembayaran.
-            'session_id' => 'telegram:' . $chatId,
+            'client_ip' => $isWebChat ? (string)($_SERVER['REMOTE_ADDR'] ?? '') : '',
+            // Telegram: bukan session_id browser, kepemilikan lewat chat +
+            // token klaim sekali pakai. Chat web: session_id browser ini
+            // sendiri (H7), voucher hanya tampil di sesi yang membayar.
+            'session_id' => $isWebChat ? (string)$webSessionId : 'telegram:' . $chatId,
             'qris_string' => $dynamicQris,
-            'channel' => 'telegram',
-            'telegram_chat_id' => (string)$chatId,
-            'telegram_user_id' => (string)$userId,
-            'telegram_claim_hash' => hash('sha256', $claimToken),
-            'telegram_claim_token' => $claimToken,
+            'channel' => $isWebChat ? 'webchat' : 'telegram',
         ];
+        if (!$isWebChat) {
+            $trans['telegram_chat_id'] = (string)$chatId;
+            $trans['telegram_user_id'] = (string)$userId;
+            $trans['telegram_claim_hash'] = hash('sha256', $claimToken);
+            $trans['telegram_claim_token'] = $claimToken;
+        }
         writeTransactionFile($base . '/voucher/trans-' . $orderId . '.php', $trans);
         if ($lockFp) { flock($lockFp, LOCK_UN); fclose($lockFp); }
-        writeAppLog('TELEGRAM_BOT_ORDER', 'Pesanan bot dibuat: ' . $orderId . ' paket ' . $profileName
+        writeAppLog($isWebChat ? 'WEBCHAT_ORDER' : 'TELEGRAM_BOT_ORDER', ($isWebChat ? 'Pesanan chat web dibuat: ' : 'Pesanan bot dibuat: ') . $orderId . ' paket ' . $profileName
             . ' nominal ' . mikhpay_tg_rupiah($totalPrice));
         return [$trans, ''];
     }

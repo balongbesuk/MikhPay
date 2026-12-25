@@ -987,6 +987,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 <a href="#panduan">Cara Beli</a>
                 <a href="#syarat">Syarat & Ketentuan</a>
                 <a href="#kontak">Kontak</a>
+                <a href="chat.php">Chat Beli</a>
                 <?php if ($portal_telegram_bot_url !== ''): ?>
                 <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Bot Telegram</a>
                 <?php endif; ?>
@@ -1008,6 +1009,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
           <p>Pilih paket sesuai kebutuhan, bayar dengan QRIS atau e-wallet, lalu masukkan kode voucher di halaman login hotspot.</p>
           <div class="cta-group">
             <a href="#paket" class="btn-primary-action">Lihat Paket Voucher</a>
+            <a href="chat.php" class="btn-secondary-action"><i class="fa fa-comments" aria-hidden="true"></i> Chat Beli Voucher</a>
             <?php if ($portal_telegram_bot_url !== ''): ?>
             <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener" class="btn-secondary-action"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Pesan lewat Bot Telegram</a>
             <?php endif; ?>

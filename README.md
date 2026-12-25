@@ -36,7 +36,12 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
    - **Bebas Login SSH / Terminal VPS**: Admin dapat memeriksa versi baru dan memperbarui sistem langsung dari menu **Pengaturan > Tentang** di panel web admin cukup dengan satu klik tombol.
    - **Perlindungan Data**: Pada mode ZIP, updater melewati `.env.php`, `data/`, `voucher/`, `logs/`, dan `include/config.php`. Tetap buat cadangan sebelum memperbarui; tidak ada proses pembaruan yang boleh dianggap bebas risiko.
 
-6. **Bot Telegram Pemesanan Voucher (Opsional, Default Mati)**
+6. **Chatbot Beli Voucher di Web (`chat.php`)**
+   - **Tanpa Login Akun**: Pengunjung captive portal menekan tombol **Chat Beli Voucher** di halaman login hotspot, memilih paket dari tombol chat, membayar QRIS (gambar digambar lokal di server, hitung mundur 15 menit), dan kode voucher muncul otomatis di chat yang sama lengkap tombol salin dan **Hubungkan sekarang**.
+   - **Sesi Terpisah per Pengunjung**: Pesanan terikat sesi browser pembeli; QRIS dan voucher hanya tampil di sesi yang membayar, satu pesanan pending per sesi, batas frekuensi dan batas global kode unik yang sama dengan portal/bot Telegram.
+   - **Tanpa Setup Tambahan**: Paket, harga, judul, warna, dan nomor WhatsApp support mengikuti pengaturan portal yang sudah ada. Tombolnya juga tampil di portal pelanggan; untuk halaman login MikroTik lihat bagian **Integrasi Halaman Login MikroTik** di bawah.
+
+7. **Bot Telegram Pemesanan Voucher (Opsional, Default Mati)**
    - **Pesan Voucher dari Chat**: Pelanggan memilih paket lewat tombol di bot Telegram milik Anda sendiri, membayar QRIS nominal unik, lalu kode voucher dikirim otomatis ke chat dan tersimpan di riwayatnya.
    - **QRIS sebagai Gambar di Chat**: Gambar QRIS digambar lokal di server Anda (string QRIS tidak dikirim ke layanan gambar pihak ketiga), lengkap caption nominal persis dan tombol cadangan ke halaman pembayaran portal.
    - **Setting dari Aplikasi**: Cukup tempel token bot dari @BotFather di menu **Pembayaran > Aplikasi Telegram** lalu tekan **Sambungkan** — server memvalidasi token, membuat webhook secret, dan memasang webhook sendiri tanpa edit berkas atau terminal.
@@ -168,6 +173,7 @@ Di Linux, batasi `.env.php` agar hanya bisa dibaca user PHP, misalnya `chmod 600
 ### Daftar URL Halaman Utama
 *   **Web Admin Panel**: `http://domainanda.com/admin.php` (atau menu **Pengaturan > Lihat Portal Voucher** di sidebar Admin untuk pratinjau portal)
 *   **Portal Mandiri Pelanggan**: `http://domainanda.com/` (Otomatis memuat `frontpage.php`)
+*   **Chatbot Beli Voucher**: `http://domainanda.com/chat.php` (tanpa login; arahkan tombol di halaman login hotspot ke sini)
 *   **REST API**: `http://domainanda.com/api.php`
 *   **Webhook Verifikasi QRIS**: `http://domainanda.com/qris_verify.php`
 *   **Webhook Bot Telegram** (opsional): `https://domainanda.com/telegram_webhook.php`
@@ -440,6 +446,14 @@ Edit berkas `login.html` di dalam folder `hotspot` MikroTik Anda (dapat diunduh 
 </a>
 ```
 *Ganti `[ip-atau-domain-mikhpay]` dengan alamat IP atau Domain tempat Anda meng-host MikhPay.*
+
+Untuk pembelian lewat chat tanpa login akun, tambahkan juga tombol chatbot (domain yang sama, jadi walled garden di bawah tidak perlu aturan tambahan):
+```html
+<a href="https://[domain-mikhpay]/chat.php" style="display:block; background:#17966D; color:white; padding:12px; text-align:center; border-radius:8px; text-decoration:none; font-weight:bold; margin-top:10px;">
+    Chat Beli Voucher
+</a>
+```
+Pengunjung memilih paket di chat, membayar QRIS dengan data seluler/HP lain, lalu kode voucher muncul di chat yang sama untuk dimasukkan di halaman login ini.
 
 ### 2. Konfigurasi Walled Garden MikroTik
 Karena pelanggan yang belum login diblokir akses internetnya oleh MikroTik, Anda wajib mendaftarkan alamat IP server MikhPay ke **Walled Garden** agar dapat diakses secara gratis sebelum login.
