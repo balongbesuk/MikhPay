@@ -2,6 +2,10 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.103] - 2026-12-25
+
+- Perbaikan chatbot: pesanan yang sudah lunas dipulihkan saat chat dibuka lagi (voucher tampil kembali, tidak mengulang penawaran paket). Token klaim tahan lama disimpan browser (localStorage, server hanya menyimpan hash) agar pemulihan tetap jalan walau cookie sesi captive portal hilang.
+
 ### [MikhPay v3.2.102] - 2026-12-25
 - **Tombol hero portal tidak dobel**: tombol sekunder Chat Beli Voucher di hero dihilangkan karena sama-sama membuka chat dengan tombol utama Beli Voucher via Chat. Hero kini satu tombol chat utama, Pesan lewat Bot Telegram, dan tautan Cara beli.
 

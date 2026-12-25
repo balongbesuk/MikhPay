@@ -63,10 +63,27 @@ function mikhpay_chat_order_payload($trans) {
         'expires_at' => $created + MIKHPAY_CHAT_ORDER_TTL,
         'remaining' => max(0, $created + MIKHPAY_CHAT_ORDER_TTL - time()),
         'qr_png' => $png !== null ? 'data:image/png;base64,' . base64_encode($png) : '',
+        'claim_token' => (string)($trans['webchat_claim_token'] ?? ''),
     ];
 }
 
-function mikhpay_chat_find_owned($orderId) {
+function mikhpay_chat_claim_ok($trans, $token) {
+    $token = (string)$token;
+    return $token !== '' && !empty($trans['webchat_claim_hash'])
+        && hash_equals((string)$trans['webchat_claim_hash'], hash('sha256', $token));
+}
+
+function mikhpay_chat_ensure_claim(&$trans) {
+    // Pesanan lama (sebelum token klaim ada) yang masih milik sesi ini:
+    // terbitkan token sekarang agar browser bisa memulihkannya nanti.
+    if (!empty($trans['webchat_claim_token'])) return;
+    $token = bin2hex(random_bytes(16));
+    $trans['webchat_claim_hash'] = hash('sha256', $token);
+    writeTransactionFile(__DIR__ . '/voucher/trans-' . $trans['order_id'] . '.php', $trans);
+    $trans['webchat_claim_token'] = $token;
+}
+
+function mikhpay_chat_find_owned($orderId, $claimToken = '') {
     $orderId = preg_replace('/[^a-zA-Z0-9\-]/', '', (string)$orderId);
     if ($orderId === '') return null;
     $file = __DIR__ . '/voucher/trans-' . $orderId . '.php';
@@ -75,6 +92,7 @@ function mikhpay_chat_find_owned($orderId) {
     $trans = readTransactionFile($file);
     if (!$trans) return null;
     $isOwner = (!empty($trans['session_id']) && $trans['session_id'] === session_id())
+        || mikhpay_chat_claim_ok($trans, $claimToken)
         || isset($_SESSION['mikhmon']);
     return $isOwner ? $trans : null;
 }
@@ -88,6 +106,28 @@ function mikhpay_chat_cancel($trans) {
     if (file_exists($json)) @unlink($json);
     writeAppLog('WEBCHAT_ORDER_CANCELLED', 'Order ID: ' . $trans['order_id'] . ' dibatalkan dari chat web.');
     return true;
+}
+
+function mikhpay_chat_status_payload($trans) {
+    $created = (int)($trans['created_at'] ?? 0);
+    $status = (string)($trans['status'] ?? 'pending');
+    if ($status === 'settlement' && !empty($trans['username'])) {
+        return ['status' => 'success', 'order_id' => (string)$trans['order_id'],
+            'username' => (string)$trans['username'],
+            'password' => (string)($trans['password'] ?? $trans['username']),
+            'profile' => (string)($trans['profile'] ?? ''),
+            'price' => (int)($trans['price'] ?? 0),
+            'validity' => (string)($trans['validity'] ?? '')];
+    }
+    if ($status === 'paid_pending_generate' || ($status === 'settlement' && empty($trans['username']))) {
+        return ['status' => 'paid_pending_generate', 'order_id' => (string)$trans['order_id']];
+    }
+    if ($status === 'cancelled') return ['status' => 'cancelled'];
+    if ($status === 'pending') {
+        if ($created > 0 && (time() - $created) >= MIKHPAY_CHAT_ORDER_TTL) return ['status' => 'expired'];
+        return mikhpay_chat_order_payload($trans);
+    }
+    return ['status' => 'pending', 'remaining' => max(0, $created + MIKHPAY_CHAT_ORDER_TTL - time())];
 }
 
 // --- Endpoint JSON -------------------------------------------------------
@@ -118,6 +158,7 @@ if ($action === 'buy' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$trans) {
         mikhpay_chat_json(['status' => 'error', 'message' => $error !== '' ? $error : 'Gagal membuat pesanan. Coba lagi nanti.']);
     }
+    mikhpay_chat_ensure_claim($trans);
     mikhpay_chat_json(mikhpay_chat_order_payload($trans));
 }
 
@@ -125,13 +166,13 @@ if ($action === 'cancel' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_is_valid()) {
         mikhpay_chat_json(['status' => 'error', 'message' => 'Sesi halaman kedaluwarsa. Muat ulang halaman.'], 403);
     }
-    $trans = mikhpay_chat_find_owned($_POST['order_id'] ?? '');
+    $trans = mikhpay_chat_find_owned($_POST['order_id'] ?? '', $_POST['claim_token'] ?? '');
     if ($trans) mikhpay_chat_cancel($trans);
     mikhpay_chat_json(['status' => 'cancelled']);
 }
 
 if ($action === 'status') {
-    $trans = mikhpay_chat_find_owned($_GET['order_id'] ?? '');
+    $trans = mikhpay_chat_find_owned($_GET['order_id'] ?? '', $_GET['claim_token'] ?? '');
     if (!$trans) {
         // Bukan pemilik / tidak ditemukan: jangan bocorkan status apa pun.
         mikhpay_chat_json(['status' => 'pending']);
@@ -144,7 +185,7 @@ if ($action === 'status') {
                 $lastSync = (int)$dbSettings->get('gopay_last_sync', 0);
                 if ((time() - $lastSync) >= 5) {
                     (new \App\Services\GoPayMerchantService())->syncPendingOrders();
-                    $fresh = mikhpay_chat_find_owned($trans['order_id']);
+                    $fresh = mikhpay_chat_find_owned($trans['order_id'], $_GET['claim_token'] ?? '');
                     if ($fresh) $trans = $fresh;
                 }
             }
@@ -186,6 +227,17 @@ $pending = mikhpay_webchat_pending_order(session_id());
 if ($pending && (time() - (int)($pending['created_at'] ?? 0)) >= MIKHPAY_CHAT_ORDER_TTL) {
     $pending = null; // kedaluwarsa: tampilkan paket, pesanan baru menutup yang lama
 }
+$latest = $pending ?: mikhpay_webchat_latest_order(session_id());
+$initial_status = null;
+if ($latest && !$pending) {
+    // Pesanan terakhir sesi ini sudah lunas/dibuat: pulihkan vouchernya,
+    // jangan ulangi penawaran paket (bug uji captive portal 2026-12-25).
+    $age = time() - (int)($latest['paid_at'] ?? $latest['created_at'] ?? 0);
+    if (in_array($latest['status'] ?? '', ['settlement', 'paid_pending_generate'], true) && $age <= 30 * 86400) {
+        $initial_status = mikhpay_chat_status_payload($latest);
+    }
+}
+if ($pending) mikhpay_chat_ensure_claim($pending);
 $dnsname = '';
 $router_session = mikhpay_tg_router_session();
 if ($router_session !== '' && isset($data[$router_session][5])) {
@@ -194,6 +246,7 @@ if ($router_session !== '' && isset($data[$router_session][5])) {
     if (preg_match('/^[a-zA-Z0-9.\-]+$/', $candidate)) $dnsname = $candidate;
 }
 $initial_order = $pending ? mikhpay_chat_order_payload($pending) : null;
+$initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'success') ? $initial_status : null;
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -269,11 +322,20 @@ $initial_order = $pending ? mikhpay_chat_order_payload($pending) : null;
               'rate' => (string)($p['rate_limit'] ?? '')];
   }, $profiles))) ?>;
   var INITIAL_ORDER = <?= json_encode($initial_order) ?>;
+  var INITIAL_VOUCHER = <?= json_encode($initial_voucher) ?>;
   var PRESELECTED = <?= json_encode(trim((string)($_GET['paket'] ?? ''))) ?>;
   var SUPPORT_WA = <?= json_encode(strlen($support_wa) >= 9 ? $support_wa : '') ?>;
   var DNSNAME = <?= json_encode($dnsname) ?>;
   var box = document.getElementById('messages');
   var currentOrder = null, pollTimer = null, tickTimer = null, expiresAt = 0;
+  var CLAIM_KEY = 'mikhpay_chat_claim';
+  function saveClaim(o) {
+    try { if (o && o.order_id && o.claim_token) localStorage.setItem(CLAIM_KEY, JSON.stringify({order_id: o.order_id, claim_token: o.claim_token})); } catch (e) {}
+  }
+  function loadClaim() {
+    try { return JSON.parse(localStorage.getItem(CLAIM_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function clearClaim() { try { localStorage.removeItem(CLAIM_KEY); } catch (e) {} }
 
   function esc(s) { var d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
   function rupiah(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
@@ -342,6 +404,7 @@ $initial_order = $pending ? mikhpay_chat_order_payload($pending) : null;
   function showOrder(o) {
     stopTimers();
     currentOrder = o;
+    saveClaim(o);
     expiresAt = Date.now() + Math.max(0, o.remaining || 0) * 1000;
     var html = '🧾 <b>Pesanan dibuat</b><br>Paket: <b>' + esc(o.profile) + '</b>'
       + '<div class="qr-box">'
@@ -370,7 +433,7 @@ $initial_order = $pending ? mikhpay_chat_order_payload($pending) : null;
   }
   function checkStatus(manual) {
     if (!currentOrder) { if (manual) bubble('Belum ada pesanan aktif. Pilih paket dulu ya.'); return; }
-    fetch('chat.php?action=status&order_id=' + encodeURIComponent(currentOrder.order_id), { credentials: 'same-origin' })
+    fetch('chat.php?action=status&order_id=' + encodeURIComponent(currentOrder.order_id) + '&claim_token=' + encodeURIComponent((loadClaim() || {}).claim_token || currentOrder.claim_token || ''), { credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (res.status === 'success') showVoucher(res);
@@ -396,7 +459,7 @@ $initial_order = $pending ? mikhpay_chat_order_payload($pending) : null;
   function cancelOrder() {
     if (!currentOrder) return;
     var id = currentOrder.order_id;
-    post({ action: 'cancel', order_id: id }).then(function () {
+    post({ action: 'cancel', order_id: id, claim_token: (loadClaim() || {}).claim_token || '' }).then(function () {
       stopTimers(); currentOrder = null;
       bubble('Pesanan dibatalkan. Silakan pilih paket untuk pesanan baru.');
       showPackages();
@@ -424,7 +487,7 @@ $initial_order = $pending ? mikhpay_chat_order_payload($pending) : null;
     }];
     if (DNSNAME) btns.push({ html: '🔗 Hubungkan sekarang', href: 'http://' + DNSNAME + '/login?username='
       + encodeURIComponent(code) + '&password=' + encodeURIComponent(v.password || code) });
-    btns.push({ html: '📦 Beli lagi', ghost: true, onClick: showPackages });
+    btns.push({ html: '📦 Beli lagi', ghost: true, onClick: function () { clearClaim(); showPackages(); } });
     actions(btns);
   }
 
@@ -457,9 +520,29 @@ $initial_order = $pending ? mikhpay_chat_order_payload($pending) : null;
   if (INITIAL_ORDER) {
     bubble('Kamu punya pesanan yang belum dibayar, ini QRIS-nya:');
     showOrder(INITIAL_ORDER);
+  } else if (INITIAL_VOUCHER) {
+    bubble('Pembayaran pesanan terakhirmu sudah berhasil, ini vouchernya:');
+    showVoucher(INITIAL_VOUCHER);
   } else {
+    // Cookie sesi captive portal gampang hilang: pulihkan lewat token
+    // klaim localStorage sebelum menawarkan paket lagi.
+    var claim = loadClaim();
     var pre = PROFILES.filter(function (p) { return p.name === PRESELECTED; })[0];
-    if (pre) buy(pre, null); else showPackages();
+    if (claim && claim.order_id && claim.claim_token && !pre) {
+      fetch('chat.php?action=status&order_id=' + encodeURIComponent(claim.order_id)
+          + '&claim_token=' + encodeURIComponent(claim.claim_token), { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res.status === 'success') { bubble('Pembayaran pesanan terakhirmu sudah berhasil, ini vouchernya:'); showVoucher(res); }
+          else if (res.status === 'pending' && res.qr_png) { bubble('Kamu punya pesanan yang belum dibayar, ini QRIS-nya:'); res.claim_token = claim.claim_token; showOrder(res); }
+          else if (res.status === 'paid_pending_generate') {
+            bubble('✅ Pembayaran diterima, voucher sedang dibuat. Tunggu sebentar ya…');
+            currentOrder = { order_id: claim.order_id, claim_token: claim.claim_token, price: 0 };
+            pollTimer = setInterval(function () { checkStatus(false); }, 4000);
+          } else { clearClaim(); showPackages(); }
+        })
+        .catch(function () { showPackages(); });
+    } else if (pre) buy(pre, null); else showPackages();
   }
 })();
 </script>

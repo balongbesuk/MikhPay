@@ -86,5 +86,21 @@ check('portal: beli per paket ke chat dengan paket terpilih', strpos($front, 'da
 check('portal: tidak ada form beli QRIS lama di kartu paket', strpos($front, 'name="buy_profile"') === false);
 check('chat.php: paket terpilih dari portal diproses', strpos($chat, 'PRESELECTED') !== false);
 
+// Pulihkan pesanan lunas: latest order + token klaim localStorage
+writeTrans($base, [
+    'status' => 'settlement', 'order_id' => 'MK-WEB-PAID', 'profile' => '1-Hari',
+    'price' => 5048, 'created_at' => time() - 600, 'paid_at' => time() - 300,
+    'session_id' => 'sess-paid', 'channel' => 'webchat', 'username' => 'VC-TEST',
+    'webchat_claim_hash' => hash('sha256', 'token-rahasia-uji'),
+]);
+check('latest order sesi lunas ketemu',
+    (mikhpay_webchat_latest_order('sess-paid')['order_id'] ?? '') === 'MK-WEB-PAID');
+check('latest order sesi lain kosong', mikhpay_webchat_latest_order('sess-lain') === null);
+check('chat.php: pulihkan voucher lunas saat dibuka lagi',
+    strpos($chat, 'INITIAL_VOUCHER') !== false && strpos($chat, 'mikhpay_webchat_latest_order') !== false);
+check('chat.php: token klaim localStorage',
+    strpos($chat, 'mikhpay_chat_claim') !== false && strpos($chat, 'webchat_claim_hash') !== false
+    && strpos($chat, 'hash_equals') !== false);
+
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n$fail GAGAL\n";
 exit($fail === 0 ? 0 : 1);

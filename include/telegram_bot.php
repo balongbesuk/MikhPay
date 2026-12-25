@@ -682,6 +682,19 @@ if (!function_exists('mikhpay_tg_token')) {
         return null;
     }
 
+    /** Pesanan terakhir milik satu sesi browser, apa pun statusnya (pulihkan lunas). */
+    function mikhpay_webchat_latest_order($sessionId) {
+        if ((string)$sessionId === '') return null;
+        $latest = null;
+        foreach (mikhpay_tg_trans_files() as $file) {
+            $trans = readTransactionFile($file);
+            if (!$trans || (string)($trans['session_id'] ?? '') !== (string)$sessionId) continue;
+            if (($trans['channel'] ?? '') !== 'webchat') continue;
+            if ($latest === null || (int)($trans['created_at'] ?? 0) >= (int)($latest['created_at'] ?? 0)) $latest = $trans;
+        }
+        return $latest;
+    }
+
     /** Pesanan terakhir milik satu chat, apa pun statusnya. */
     function mikhpay_tg_latest_order($chatId) {
         $latest = null;
@@ -954,13 +967,20 @@ if (!function_exists('mikhpay_tg_token')) {
             'qris_string' => $dynamicQris,
             'channel' => $isWebChat ? 'webchat' : 'telegram',
         ];
-        if (!$isWebChat) {
+        if ($isWebChat) {
+            // Token klaim tahan lama: hanya hash yang disimpan, token asli
+            // dikembalikan sekali ke browser untuk localStorage. Captive
+            // portal sering membuang cookie sesi, token ini yang memulihkan
+            // pesanan lunas saat chat dibuka lagi.
+            $trans['webchat_claim_hash'] = hash('sha256', $claimToken);
+        } else {
             $trans['telegram_chat_id'] = (string)$chatId;
             $trans['telegram_user_id'] = (string)$userId;
             $trans['telegram_claim_hash'] = hash('sha256', $claimToken);
             $trans['telegram_claim_token'] = $claimToken;
         }
         writeTransactionFile($base . '/voucher/trans-' . $orderId . '.php', $trans);
+        if ($isWebChat) $trans['webchat_claim_token'] = $claimToken;
         if ($lockFp) { flock($lockFp, LOCK_UN); fclose($lockFp); }
         writeAppLog($isWebChat ? 'WEBCHAT_ORDER' : 'TELEGRAM_BOT_ORDER', ($isWebChat ? 'Pesanan chat web dibuat: ' : 'Pesanan bot dibuat: ') . $orderId . ' paket ' . $profileName
             . ' nominal ' . mikhpay_tg_rupiah($totalPrice));
