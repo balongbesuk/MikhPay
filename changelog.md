@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.109] - 2026-12-26
+- **Scroll chat captive portal bebas sampai pesan paling atas**: spacer 1px v3.2.108 membuat scroll ke atas terasa mentok/kebatas dan bayangan dobel saat ditarik. Spacer dan pemaksaan `scrollTop` dihapus, `touch-action: none` di body yang ikut menahan geseran dihilangkan, anak area pesan tidak lagi menyusut (`flex: none`) sehingga tinggi isi utuh. Scroll kini bebas, scrollbar tipis tetap terlihat, dan pull-to-refresh tetap tidak muncul (overscroll tertahan + tarikan ke bawah di paling atas ditahan).
+
 ### [MikhPay v3.2.108] - 2026-12-26
 - **Scroll chat captive portal benar-benar jalan + scrollbar tipis**: penyebab tarikan masih memunculkan icon refresh adalah area pesan belum bisa di-scroll saat isi chat masih pendek (`scrollTop` mentok di 0), sehingga tarikan diteruskan browser jadi pull-to-refresh. Kini area pesan selalu scrollable sejak awal (spacer tak terlihat membuat tinggi isi selalu melewati layar saat isi pendek, menyusut saat isi panjang), `overflow-y: scroll` dengan scrollbar tipis terlihat di sisi kanan (`scrollbar-width: thin` + `::-webkit-scrollbar`), arah geseran dilacak per gerakan, dan geseran keluar di ujung atas/bawah tetap ditahan.
 
