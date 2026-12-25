@@ -2395,15 +2395,31 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
     (function () {
         var fab = document.getElementById('chatFab'), panel = document.getElementById('chatPanel'),
             frame = document.getElementById('chatFrame');
+        var savedScrollY = 0;
+        function lockScroll() {
+            savedScrollY = window.scrollY || window.pageYOffset || 0;
+            document.body.style.position = 'fixed';
+            document.body.style.top = (-savedScrollY) + 'px';
+            document.body.style.left = '0'; document.body.style.right = '0';
+            document.body.style.width = '100%';
+        }
+        function unlockScroll() {
+            document.body.style.position = ''; document.body.style.top = '';
+            document.body.style.left = ''; document.body.style.right = '';
+            document.body.style.width = '';
+            window.scrollTo(0, savedScrollY);
+        }
         function openChat(pkg) {
             var src = 'chat.php?embed=1' + (pkg ? '&paket=' + encodeURIComponent(pkg) : '');
             if (frame.getAttribute('src') !== src) frame.setAttribute('src', src);
+            if (panel.hidden) lockScroll();
             panel.hidden = false; fab.setAttribute('aria-expanded', 'true');
             document.body.classList.add('chat-open');
         }
         function closeChat() {
+            if (panel.hidden) return;
             panel.hidden = true; fab.setAttribute('aria-expanded', 'false');
-            document.body.classList.remove('chat-open'); fab.focus();
+            document.body.classList.remove('chat-open'); unlockScroll(); fab.focus();
         }
         fab.addEventListener('click', function () { panel.hidden ? openChat() : closeChat(); });
         document.getElementById('chatClose').addEventListener('click', closeChat);

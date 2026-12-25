@@ -2007,7 +2007,10 @@ nav.bottom-nav { height: calc(64px + env(safe-area-inset-bottom)); padding-botto
 .chat-panel-bar strong { flex: 1; font-size: 15px; }
 .chat-panel-bar button { width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent;
   color: #fff; font-size: 16px; cursor: pointer; }
-.chat-panel iframe { flex: 1; width: 100%; border: 0; }
+.chat-panel iframe { flex: 1; width: 100%; border: 0; overscroll-behavior: contain; }
+/* Kunci scroll halaman belakang saat panel chat terbuka (v3.2.104) */
+body.chat-open { overflow: hidden; overscroll-behavior: none; }
+.chat-panel { overscroll-behavior: contain; touch-action: pan-y; }
 @media (max-width: 767px) {
   /* Di atas bottom nav (64px + safe-area), tidak menutupinya permanen */
   .chat-fab { right: 14px; bottom: calc(78px + env(safe-area-inset-bottom)); }

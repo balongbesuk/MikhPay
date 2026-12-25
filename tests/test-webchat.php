@@ -102,5 +102,11 @@ check('chat.php: token klaim localStorage',
     strpos($chat, 'mikhpay_chat_claim') !== false && strpos($chat, 'webchat_claim_hash') !== false
     && strpos($chat, 'hash_equals') !== false);
 
+check('portal: scroll body dikunci saat panel chat terbuka',
+    strpos($css, 'body.chat-open') !== false && strpos($front, 'lockScroll') !== false
+    && strpos($front, 'unlockScroll') !== false);
+check('chat.php: area pesan menahan overscroll',
+    strpos($chat, 'overscroll-behavior: contain') !== false);
+
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n$fail GAGAL\n";
 exit($fail === 0 ? 0 : 1);

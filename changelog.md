@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.104] - 2026-12-25
+- **Perbaikan scroll panel chat melayang**: saat popup chat tampil, scroll halaman belakang dikunci (posisi scroll disimpan dan dikembalikan saat panel ditutup) dan area pesan chat menahan overscroll, sehingga sentuhan/scroll di panel tidak lagi menggeser website di belakangnya dan scroll chat selalu respon.
+
 ### [MikhPay v3.2.103] - 2026-12-25
 
 - Perbaikan chatbot: pesanan yang sudah lunas dipulihkan saat chat dibuka lagi (voucher tampil kembali, tidak mengulang penawaran paket). Token klaim tahan lama disimpan browser (localStorage, server hanya menyimpan hash) agar pemulihan tetap jalan walau cookie sesi captive portal hilang.
