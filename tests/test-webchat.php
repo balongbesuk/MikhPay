@@ -117,7 +117,7 @@ check('chat.php: kata kunci FAQ dijawab', strpos($chat, "faqAnswer('harga')") !=
     && strpos($chat, "faqAnswer('admin')") !== false);
 check('chat.php: pull-to-refresh dicegah (overscroll none + touch-action)',
     strpos($chat, 'html, body { margin: 0; padding: 0; height: 100%; overscroll-behavior: none; }') !== false
-    && strpos($chat, 'touch-action: none') === false
+    && strpos($chat, 'body { touch-action: none') === false
     && strpos($chat, 'overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;') !== false
     && strpos($chat, 'touch-action: pan-x;') !== false);
 check('chat.php: input aman dari nav HP (dvh + safe-area)',
@@ -129,15 +129,26 @@ check('chat.php: touchmove luar area pesan ditahan non-passive',
     && strpos($chat, '{ passive: false }') !== false
     && strpos($chat, "closest('.faq-chips')") !== false);
 
-check('chat.php: scroll bebas tanpa spacer + scrollbar tipis terlihat',
+check('chat.php: scroll bebas tanpa spacer',
     strpos($chat, 'overflow-y: auto;') !== false
     && strpos($chat, '#messages > * { flex: none; }') !== false
-    && strpos($chat, 'scrollbar-width: thin;') !== false
-    && strpos($chat, '#messages::-webkit-scrollbar { width: 6px; }') !== false
-    && strpos($chat, '#messages::-webkit-scrollbar-thumb') !== false
     && strpos($chat, 'scrollSpacer') === false
     && strpos($chat, 'ensureScrollable') === false
     && strpos($chat, 'box.scrollTop <= 0 && dy > 0') !== false);
+
+check('chat.php: scrollbar custom bisa ditekan/digeser jari',
+    strpos($chat, 'id="chatScrollbar"') !== false
+    && strpos($chat, 'id="chatThumb"') !== false
+    && strpos($chat, '.chat-scrollbar {') !== false
+    && strpos($chat, 'width: 28px; touch-action: none;') !== false
+    && strpos($chat, '#messages::-webkit-scrollbar { display: none; }') !== false
+    && strpos($chat, "scrollbar.addEventListener('pointerdown'") !== false
+    && strpos($chat, 'setPointerCapture') !== false
+    && strpos($chat, 'function scrollToTrackY') !== false
+    && strpos($chat, 'function syncScrollbar') !== false
+    && strpos($chat, "box.addEventListener('scroll', queueSync") !== false
+    && strpos($chat, "closest('.chat-scrollbar')") !== false
+    && strpos($chat, 'role="scrollbar"') !== false);
 
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n$fail GAGAL\n";
 exit($fail === 0 ? 0 : 1);

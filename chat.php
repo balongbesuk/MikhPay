@@ -266,11 +266,18 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
   header h1 { font-size: 17px; margin: 0; line-height: 1.25; }
   header p { margin: 2px 0 0; font-size: 12.5px; opacity: .92; }
   header a.back { color: #fff; text-decoration: none; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; margin-left: auto; padding: 0 6px; }
-  #messages { flex: 1; min-height: 0; padding: 16px 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #9db8a9 transparent; }
+  .messages-wrap { flex: 1; min-height: 0; position: relative; display: flex; }
+  #messages { flex: 1; min-width: 0; min-height: 0; padding: 16px 34px 16px 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; scrollbar-width: none; }
   #messages > * { flex: none; }
-  #messages::-webkit-scrollbar { width: 6px; }
-  #messages::-webkit-scrollbar-track { background: transparent; }
-  #messages::-webkit-scrollbar-thumb { background: #9db8a9; border-radius: 3px; }
+  #messages::-webkit-scrollbar { display: none; }
+  /* Scrollbar custom: area sentuh lebar (28px) agar bisa ditekan dan
+     digeser manual pakai jari, thumb terlihat di dalamnya. Scrollbar
+     bawaan disembunyikan supaya tidak dobel; yang ini sinkron dengan
+     scroll biasa lewat JS di bawah. */
+  .chat-scrollbar { position: absolute; top: 4px; right: 2px; bottom: 4px; width: 28px; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .chat-scrollbar .chat-thumb { position: absolute; left: 50%; transform: translateX(-50%); width: 10px; min-height: 48px; border-radius: 5px; background: #7fa38d; opacity: .85; }
+  .chat-scrollbar:active .chat-thumb, .chat-scrollbar.dragging .chat-thumb { background: <?= $portal_accent ?>; opacity: 1; width: 14px; }
+  .chat-scrollbar.hidden { opacity: 0; pointer-events: none; }
   .bubble { max-width: 88%; padding: 11px 14px; border-radius: 16px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
   .bubble.bot { background: #fff; border: 1px solid #dde6e0; border-bottom-left-radius: 4px; align-self: flex-start; }
   .bubble.me { background: <?= $portal_accent ?>; color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; }
@@ -309,7 +316,12 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
     </div>
     <?php if (!$chat_embed): ?><a class="back" href="frontpage.php">Portal</a><?php endif; ?>
   </header>
-  <main id="messages" aria-live="polite"></main>
+  <div class="messages-wrap">
+    <main id="messages" aria-live="polite"></main>
+    <div class="chat-scrollbar hidden" id="chatScrollbar" role="scrollbar" aria-controls="messages"
+         aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+         aria-label="Geser untuk menggulir chat" tabindex="0"><div class="chat-thumb" id="chatThumb"></div></div>
+  </div>
   <div class="faq-chips" aria-label="Pertanyaan umum">
     <button type="button" data-faq="harga">💰 Harga paket</button>
     <button type="button" data-faq="login">🔑 Cara login</button>
@@ -355,12 +367,78 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
       if (box.scrollTop <= 0 && dy > 0) e.preventDefault();
       return;
     }
-    if (t.closest && t.closest('.faq-chips')) return;
+    if (t.closest && (t.closest('.faq-chips') || t.closest('.chat-scrollbar'))) return;
     e.preventDefault();
   }, { passive: false });
   box.addEventListener('touchstart', function (e) {
     if (e.touches && e.touches[0]) box._touchY = e.touches[0].clientY;
   }, { passive: true });
+  // Scrollbar custom yang bisa ditekan/digeser jari: thumb di-drag,
+  // tap di track melompat ke posisi itu, posisi thumb selalu sinkron
+  // dengan scroll biasa. Pointer Events dipakai agar sentuh dan mouse
+  // satu jalur; touch-action:none di CSS mencegah browser mengambil
+  // alih gerakan jadi scroll/pull-to-refresh.
+  var scrollbar = document.getElementById('chatScrollbar');
+  var thumb = document.getElementById('chatThumb');
+  function syncScrollbar() {
+    var max = box.scrollHeight - box.clientHeight;
+    if (max <= 1) { scrollbar.classList.add('hidden'); return; }
+    scrollbar.classList.remove('hidden');
+    var trackH = scrollbar.clientHeight;
+    var thumbH = Math.max(48, Math.round(trackH * box.clientHeight / box.scrollHeight));
+    var top = Math.round((trackH - thumbH) * box.scrollTop / max);
+    thumb.style.height = thumbH + 'px';
+    thumb.style.top = top + 'px';
+    scrollbar.setAttribute('aria-valuenow', String(Math.round(100 * box.scrollTop / max)));
+  }
+  var syncQueued = false;
+  function queueSync() {
+    if (syncQueued) return;
+    syncQueued = true;
+    requestAnimationFrame(function () { syncQueued = false; syncScrollbar(); });
+  }
+  box.addEventListener('scroll', queueSync, { passive: true });
+  window.addEventListener('resize', queueSync);
+  if (window.MutationObserver) new MutationObserver(queueSync).observe(box, { childList: true, subtree: true });
+  box.addEventListener('load', queueSync, true); // gambar QRIS selesai dimuat
+  function scrollToTrackY(clientY, grabOffset) {
+    var rect = scrollbar.getBoundingClientRect();
+    var max = box.scrollHeight - box.clientHeight;
+    var thumbH = thumb.offsetHeight;
+    var travel = Math.max(1, rect.height - thumbH);
+    var top = Math.min(travel, Math.max(0, clientY - rect.top - grabOffset));
+    box.scrollTop = max * top / travel;
+    syncScrollbar();
+  }
+  scrollbar.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    var rect = thumb.getBoundingClientRect();
+    var grab = (e.clientY >= rect.top && e.clientY <= rect.bottom)
+      ? e.clientY - rect.top          // tekan thumb: geser dari titik pegang
+      : rect.height / 2;              // tap track: lompat, thumb berpusat di jari
+    scrollbar.classList.add('dragging');
+    try { scrollbar.setPointerCapture(e.pointerId); } catch (err) {}
+    scrollToTrackY(e.clientY, grab);
+    function move(ev) { if (ev.pointerId === e.pointerId) { ev.preventDefault(); scrollToTrackY(ev.clientY, grab); } }
+    function up(ev) {
+      if (ev.pointerId !== e.pointerId) return;
+      scrollbar.classList.remove('dragging');
+      scrollbar.removeEventListener('pointermove', move);
+      scrollbar.removeEventListener('pointerup', up);
+      scrollbar.removeEventListener('pointercancel', up);
+    }
+    scrollbar.addEventListener('pointermove', move);
+    scrollbar.addEventListener('pointerup', up);
+    scrollbar.addEventListener('pointercancel', up);
+  });
+  scrollbar.addEventListener('keydown', function (e) {
+    var step = box.clientHeight * 0.9;
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); box.scrollTop += step; }
+    else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); box.scrollTop -= step; }
+    else if (e.key === 'Home') { e.preventDefault(); box.scrollTop = 0; }
+    else if (e.key === 'End') { e.preventDefault(); box.scrollTop = box.scrollHeight; }
+  });
+  queueSync();
   var currentOrder = null, pollTimer = null, tickTimer = null, expiresAt = 0;
   var CLAIM_KEY = 'mikhpay_chat_claim';
   function saveClaim(o) {

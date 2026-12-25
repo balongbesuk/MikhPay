@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.110] - 2026-12-26
+- **Scrollbar chat bisa ditekan dan digeser manual pakai jari**: scrollbar bawaan browser di area pesan chat diganti scrollbar custom di kanan dengan area sentuh lebar 28px dan thumb yang terlihat, karena di captive portal geseran layar sering ditangkap pull-to-refresh bawaan Android. Thumb bisa di-drag dengan jari (atau mouse), tap di track melompat ke posisi itu, posisinya selalu sinkron dengan scroll biasa dan isi chat yang bertambah, dan scrollbar sembunyi sendiri bila isi chat muat satu layar. Tombol dan kotak ketik tidak terganggu.
+
 ### [MikhPay v3.2.109] - 2026-12-26
 - **Scroll chat captive portal bebas sampai pesan paling atas**: spacer 1px v3.2.108 membuat scroll ke atas terasa mentok/kebatas dan bayangan dobel saat ditarik. Spacer dan pemaksaan `scrollTop` dihapus, `touch-action: none` di body yang ikut menahan geseran dihilangkan, anak area pesan tidak lagi menyusut (`flex: none`) sehingga tinggi isi utuh. Scroll kini bebas, scrollbar tipis tetap terlihat, dan pull-to-refresh tetap tidak muncul (overscroll tertahan + tarikan ke bawah di paling atas ditahan).
 
