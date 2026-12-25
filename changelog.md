@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.111] - 2026-12-26
+- **Status transaksi pending lama tampil Expired**: pesanan yang belum dibayar melewati batas waktu bayar 15 menit kini tampil **Expired** di Transaction History dan status chat, tidak lagi Pending selamanya. Satu aturan bersama (`mikhpay_order_is_expired`, umur dari `created_at`) dipakai riwayat dan chat; sebelumnya riwayat memakai batas 10 menit dari `paid_at`/`file_time` yang bisa berubah saat berkas ditulis ulang. Pesanan yang sudah lunas (settlement/paid_pending_generate) tidak berubah.
+
 ### [MikhPay v3.2.110] - 2026-12-26
 - **Scrollbar chat bisa ditekan dan digeser manual pakai jari**: scrollbar bawaan browser di area pesan chat diganti scrollbar custom di kanan dengan area sentuh lebar 28px dan thumb yang terlihat, karena di captive portal geseran layar sering ditangkap pull-to-refresh bawaan Android. Thumb bisa di-drag dengan jari (atau mouse), tap di track melompat ke posisi itu, posisinya selalu sinkron dengan scroll biasa dan isi chat yang bertambah, dan scrollbar sembunyi sendiri bila isi chat muat satu layar. Tombol dan kotak ketik tidak terganggu.
 

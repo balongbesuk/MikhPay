@@ -375,4 +375,35 @@ if (!function_exists('writeTransactionFile')) {
     }
 }
 
+/**
+ * Batas waktu bayar pesanan QRIS (detik), satu aturan untuk semua jalur:
+ * chat web, bot Telegram, dan tampilan riwayat transaksi.
+ */
+if (!defined('MIKHPAY_ORDER_TTL')) {
+    define('MIKHPAY_ORDER_TTL', 900); // 15 menit
+}
+
+/**
+ * Pesanan pending yang sudah melewati batas waktu bayar dianggap
+ * kedaluwarsa untuk tampilan/status. Umur dihitung dari created_at
+ * (bukan paid_at/file_time yang bisa berubah saat berkas ditulis ulang).
+ * Status selain pending (settlement/paid_pending_generate/dll) tidak
+ * pernah kedaluwarsa oleh aturan ini.
+ */
+if (!function_exists('mikhpay_order_is_expired')) {
+    function mikhpay_order_is_expired($trans, $now = null) {
+        if (!is_array($trans) || ($trans['status'] ?? '') !== 'pending') {
+            return false;
+        }
+        $created = (int)($trans['created_at'] ?? 0);
+        if ($created <= 0) {
+            $created = (int)($trans['file_time'] ?? 0);
+        }
+        if ($created <= 0) {
+            return false;
+        }
+        return (($now === null ? time() : (int)$now) - $created) >= MIKHPAY_ORDER_TTL;
+    }
+}
+
 require_once __DIR__ . '/version.php';

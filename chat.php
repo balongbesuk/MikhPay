@@ -40,7 +40,7 @@ if (!isset($dbSettings) || !($dbSettings instanceof \App\Models\AppSettings)) {
     $dbSettings = new \App\Models\AppSettings();
 }
 
-define('MIKHPAY_CHAT_ORDER_TTL', 900); // 15 menit, sama dengan bot Telegram
+define('MIKHPAY_CHAT_ORDER_TTL', MIKHPAY_ORDER_TTL); // 15 menit, aturan bersama di env_config.php
 
 function mikhpay_chat_json($data, $code = 200) {
     http_response_code($code);
@@ -124,7 +124,7 @@ function mikhpay_chat_status_payload($trans) {
     }
     if ($status === 'cancelled') return ['status' => 'cancelled'];
     if ($status === 'pending') {
-        if ($created > 0 && (time() - $created) >= MIKHPAY_CHAT_ORDER_TTL) return ['status' => 'expired'];
+        if (mikhpay_order_is_expired($trans)) return ['status' => 'expired'];
         return mikhpay_chat_order_payload($trans);
     }
     return ['status' => 'pending', 'remaining' => max(0, $created + MIKHPAY_CHAT_ORDER_TTL - time())];
@@ -210,7 +210,7 @@ if ($action === 'status') {
     if ($status === 'cancelled') {
         mikhpay_chat_json(['status' => 'cancelled']);
     }
-    if ($status === 'pending' && $created > 0 && (time() - $created) >= MIKHPAY_CHAT_ORDER_TTL) {
+    if (mikhpay_order_is_expired($trans)) {
         mikhpay_chat_json(['status' => 'expired']);
     }
     mikhpay_chat_json(['status' => 'pending', 'remaining' => max(0, $created + MIKHPAY_CHAT_ORDER_TTL - time())]);

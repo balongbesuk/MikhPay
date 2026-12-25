@@ -889,15 +889,16 @@ uasort($profileSales, function($a, $b) {
                                             $badgeClass = 'pending';
                                             $badgeLabel = $_pending;
                                             
-                                            $txTime = isset($ht['paid_at']) ? $ht['paid_at'] : (isset($ht['created_at']) ? $ht['created_at'] : $ht['file_time']);
-                                            
                                             if ($stVal === 'settlement' || $stVal === 'capture') {
                                                 $badgeClass = 'success';
                                                 $badgeLabel = $_paid;
                                             } elseif ($stVal === 'failed') {
                                                 $badgeClass = 'failed';
                                                 $badgeLabel = $_failed;
-                                            } elseif ($stVal === 'pending' && (time() - $txTime > 600)) {
+                                            } elseif ($stVal === 'expired' || $stVal === 'cancelled' || mikhpay_order_is_expired($ht)) {
+                                                // Pending lewat batas bayar (15 menit dari
+                                                // created_at, aturan sama dengan chat)
+                                                // tampil Expired, bukan Pending selamanya.
                                                 $badgeClass = 'failed';
                                                 $badgeLabel = $_expired;
                                             }

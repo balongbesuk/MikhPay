@@ -150,5 +150,22 @@ check('chat.php: scrollbar custom bisa ditekan/digeser jari',
     && strpos($chat, "closest('.chat-scrollbar')") !== false
     && strpos($chat, 'role="scrollbar"') !== false);
 
+// Aturan expiry bersama: pending lewat 15 menit tampil Expired di
+// riwayat & status chat; yang sudah lunas tidak pernah berubah.
+$now = time();
+check('pending lewat batas bayar kedaluwarsa',
+    mikhpay_order_is_expired(['status' => 'pending', 'created_at' => $now - 901], $now)
+    && mikhpay_order_is_expired(['status' => 'pending', 'created_at' => $now - 7200,
+        'paid_at' => $now, 'file_time' => $now], $now));
+check('pending masih dalam batas bayar belum kedaluwarsa',
+    !mikhpay_order_is_expired(['status' => 'pending', 'created_at' => $now - 899], $now));
+check('order lunas tidak kedaluwarsa oleh aturan ini',
+    !mikhpay_order_is_expired(['status' => 'settlement', 'created_at' => $now - 7200], $now)
+    && !mikhpay_order_is_expired(['status' => 'paid_pending_generate', 'created_at' => $now - 7200], $now));
+$history = file_get_contents(dirname(__DIR__) . '/settings/pending_transactions.php');
+check('riwayat transaksi memakai aturan expiry bersama',
+    strpos($history, 'mikhpay_order_is_expired($ht)') !== false
+    && strpos($history, 'time() - $txTime > 600') === false);
+
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n$fail GAGAL\n";
 exit($fail === 0 ? 0 : 1);
