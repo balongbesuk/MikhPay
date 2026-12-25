@@ -2010,3 +2010,17 @@ nav.bottom-nav { height: calc(64px + env(safe-area-inset-bottom)); padding-botto
   .chat-panel { right: 0; left: 0; bottom: 0; width: 100%; height: 92dvh; border-radius: 18px 18px 0 0; }
   body.chat-open .chat-fab { display: none; }
 }
+
+/* Perbaikan mobile hero (v3.2.100): tombol bertumpuk penuh, langkah terbaca */
+@media (max-width: 767px) {
+  .hero-panel .cta-group { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .hero-panel .cta-group .btn-primary-action,
+  .hero-panel .cta-group .btn-secondary-action { flex: 0 0 auto; width: 100%; min-height: 52px; justify-content: center; text-align: center; }
+  .hero-panel .cta-group .hero-text-link { flex: 0 0 auto; width: 100%; min-height: 44px; justify-content: center; text-align: center; }
+  .hero-summary { display: block; padding: 16px; }
+  .hero-price-label { margin: 0 0 2px; }
+  .hero-price { font-size: 28px; margin: 0 0 14px; }
+  .hero-steps { gap: 10px; }
+  .hero-steps li { font-size: 14px; }
+  body { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+}
