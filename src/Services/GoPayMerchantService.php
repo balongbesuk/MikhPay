@@ -893,12 +893,12 @@ class GoPayMerchantService {
      * Inti Sinkronisasi: Mencocokkan mutasi uang masuk GoPay dengan antrean pending MikhPay
      */
     public function syncPendingOrders() {
-        // Cek apakah ada order pending aktif (<= 30 menit) atau order yang baru lunas via webhook
+        // Cek apakah ada order pending aktif (dalam TTL pesanan) atau order yang baru lunas via webhook
         $dir = dirname(__FILE__) . '/../../voucher/';
         $pendingFiles = [];
         $recentSettled = [];
         $now = time();
-        $orderTtl = 1800;
+        $orderTtl = defined('MIKHPAY_ORDER_TTL') ? MIKHPAY_ORDER_TTL : 900; // satu TTL pesanan untuk semua jalur
 
         if (is_dir($dir)) {
             $allFiles = array_merge(glob($dir . 'trans-*.json'), glob($dir . 'trans-*.php'));
@@ -907,12 +907,12 @@ class GoPayMerchantService {
                 if (!$trans || !isset($trans['status'])) continue;
                 $createdAt = isset($trans['created_at']) ? (int)$trans['created_at'] : 0;
                 if ($trans['status'] === 'pending') {
-                    if ($createdAt === 0 || ($now - $createdAt) <= $orderTtl) {
+                    if ($createdAt === 0 || ($now - $createdAt) < $orderTtl) {
                         $pendingFiles[] = $trans;
                     }
                 } elseif (in_array($trans['status'], ['settlement', 'processing', 'paid_pending_generate'], true)) {
                     $paidAt = isset($trans['paid_at']) ? (int)$trans['paid_at'] : $createdAt;
-                    if ($paidAt > 0 && ($now - $paidAt) <= $orderTtl) {
+                    if ($paidAt > 0 && ($now - $paidAt) < $orderTtl) {
                         $recentSettled[] = $trans;
                     }
                 }
@@ -1002,8 +1002,8 @@ class GoPayMerchantService {
                 }
                 $orderCreatedAt = isset($p['created_at']) ? (int)$p['created_at'] : 0;
                 if ($txTimestamp > 0 && $orderCreatedAt > 0) {
-                    // Pembayaran tidak boleh lebih lama dari 2 menit sebelum order dibuat atau > 30 menit setelahnya
-                    if ($txTimestamp < ($orderCreatedAt - 120) || ($txTimestamp - $orderCreatedAt) > $orderTtl) {
+                    // Pembayaran harus dalam jendela TTL pesanan (toleransi 2 menit sebelum order dibuat)
+                    if ($txTimestamp < ($orderCreatedAt - 120) || ($txTimestamp - $orderCreatedAt) >= $orderTtl) {
                         continue;
                     }
                 }
@@ -1019,7 +1019,11 @@ class GoPayMerchantService {
                     'paid_time' => $txTimestamp
                 ]);
 
-                if ($result['status'] === 'success') {
+                if (in_array($result['status'] ?? '', ['ambiguous_held', 'already_processed'], true)) {
+                    // Ditahan untuk review admin / sudah diproses: catat ID
+                    // mutasi agar sync berikutnya tidak mengulanginya.
+                    $processedIds[] = $transId;
+                } elseif ($result['status'] === 'success') {
                     unset($pendingFiles[$matchedIdx]);
                     $matchedCount++;
                     $processedIds[] = $transId;
@@ -1042,7 +1046,7 @@ class GoPayMerchantService {
                 foreach ($recentSettled as $settledOrder) {
                     $sCreatedAt = isset($settledOrder['created_at']) ? (int)$settledOrder['created_at'] : 0;
                     if (isset($settledOrder['price']) && (int)$settledOrder['price'] === $amount
-                        && ($txTimestamp === 0 || $sCreatedAt === 0 || ($txTimestamp >= ($sCreatedAt - 120) && ($txTimestamp - $sCreatedAt) <= $orderTtl))) {
+                        && ($txTimestamp === 0 || $sCreatedAt === 0 || ($txTimestamp >= ($sCreatedAt - 120) && ($txTimestamp - $sCreatedAt) < $orderTtl))) {
                         $processedIds[] = $transId;
                         break;
                     }

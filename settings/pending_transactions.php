@@ -249,6 +249,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 }
             }
         }
+    } elseif ($_POST['action'] === 'resolve_held') {
+        // Pembayaran ambigu yang ditahan settlement: admin memilih
+        // pesanan pemilik pembayaran yang benar.
+        $held_id = isset($_POST['held_id']) ? (string)$_POST['held_id'] : '';
+        $order_id = isset($_POST['order_id']) ? (string)$_POST['order_id'] : '';
+        if (!preg_match('/^[a-zA-Z0-9\-]+$/', $held_id) || !preg_match('/^[a-zA-Z0-9\-]+$/', $order_id)) {
+            $error_msg = "ID pembayaran tertahan / pesanan tidak valid.";
+        } else {
+            require_once __DIR__ . '/../include/qris_core.php';
+            $res = mikhpay_resolve_held_settlement($held_id, $order_id);
+            if (($res['status'] ?? '') === 'success') {
+                $success_msg = "Pembayaran tertahan diselesaikan ke Order ID: {$order_id} (status: {$res['voucher_status']}).";
+            } else {
+                $error_msg = $res['message'] ?? 'Gagal menyelesaikan pembayaran tertahan.';
+            }
+        }
     } elseif ($_POST['action'] === 'test_telegram') {
         $testMsg = "🔔 <b>[MikhPay] Test Notifikasi Sukses!</b>\n\nIntegrasi Telegram Bot Anda telah berhasil dikonfigurasi.";
         if (sendTelegramNotification($testMsg)) {
@@ -378,6 +394,14 @@ $files = array_merge(
 );
 
 $pendingTransactions = [];
+// Pembayaran ambigu yang ditahan untuk review admin (nominal cocok ke
+// lebih dari satu pesanan pending — voucher belum diterbitkan).
+$heldSettlements = [];
+$heldFile = __DIR__ . '/../data/held_settlements.json';
+if (file_exists($heldFile)) {
+    $heldDecoded = json_decode(@file_get_contents($heldFile), true);
+    if (is_array($heldDecoded)) $heldSettlements = $heldDecoded;
+}
 $historyTransactions = [];
 $totalRevenue = 0;
 $successCount = 0;
@@ -690,6 +714,35 @@ uasort($profileSales, function($a, $b) {
 
             <!-- Panel Pending Transactions -->
             <div id="tab-pending" role="tabpanel" tabindex="0" aria-labelledby="btn-tab-pending" class="tab-panel active">
+                <?php if (!empty($heldSettlements)): ?>
+                    <div class="mp-card" style="margin-bottom: 16px;">
+                        <div class="mp-card-header">
+                            <h3><i class="fa fa-exclamation-triangle"></i> Pembayaran Ambigu — Perlu Review Admin (<?= count($heldSettlements) ?>)</h3>
+                        </div>
+                        <div class="mp-card-body">
+                            <p style="margin-top: 0;">Nominal pembayaran di bawah cocok ke lebih dari satu pesanan pending, jadi voucher <strong>belum diterbitkan</strong> agar tidak jatuh ke orang yang salah. Hubungi pembeli untuk memastikan pesanan miliknya, lalu pilih pesanan yang benar.</p>
+                            <?php foreach ($heldSettlements as $held): ?>
+                                <div style="border-top: 1px solid #e5e7eb; padding: 10px 0;">
+                                    <strong>Rp <?= number_format((int)($held['nominal'] ?? 0), 0, ',', '.') ?></strong>
+                                    <span style="color: #6b7280;">— diterima <?= date("Y-m-d H:i:s", (int)($held['received_at'] ?? time())) ?> via <?= htmlspecialchars((string)($held['source'] ?? '')) ?></span>
+                                    <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px;">
+                                        <?php foreach (($held['candidate_order_ids'] ?? []) as $candidateId): ?>
+                                            <form method="post" action="" style="display: inline;" onsubmit="return confirm('Selesaikan pembayaran ini ke pesanan <?= htmlspecialchars((string)$candidateId, ENT_QUOTES, 'UTF-8') ?>?');">
+                                                <?= csrf_field() ?>
+                                                <input type="hidden" name="action" value="resolve_held" />
+                                                <input type="hidden" name="held_id" value="<?= htmlspecialchars((string)($held['id'] ?? '')) ?>" />
+                                                <input type="hidden" name="order_id" value="<?= htmlspecialchars((string)$candidateId) ?>" />
+                                                <button type="submit" class="btn bg-green" style="margin: 0; padding: 6px 12px; font-size: 12px;">
+                                                    <i class="fa fa-check"></i> Milik <?= htmlspecialchars((string)$candidateId) ?>
+                                                </button>
+                                            </form>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
                 <?php if (empty($pendingTransactions)): ?>
                     <div class="mp-card">
                         <div class="mp-card-body mp-empty">

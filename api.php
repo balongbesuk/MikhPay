@@ -89,36 +89,34 @@ if (!file_exists(__DIR__ . '/include/config.php')) {
 }
 include_once(__DIR__ . '/include/config.php');
 
-// Verifikasi API Key
+// Verifikasi API Key — HANYA API key admin (MIKHMON_API_KEY), lewat header
+// X-API-Key atau body POST/JSON. TIDAK PERNAH lewat query string/GET
+// (kunci di URL tercatat di access log). Token QRIS/webhook
+// (QRIS_SECRET_TOKEN lama maupun token webhook) TIDAK diterima di
+// endpoint ini sama sekali — termasuk aksi generate/profiles/gopay_status:
+// kunci itu disebar ke HP/MacroDroid dan pernah terkirim lewat URL, jadi
+// tidak boleh bisa membuat voucher gratis. Token webhook hanya untuk
+// qris_verify.php.
 $headers = function_exists('getallheaders') ? getallheaders() : [];
 $inputBodyRaw = @file_get_contents('php://input');
 $inputBodyJson = !empty($inputBodyRaw) ? json_decode($inputBodyRaw, true) : [];
 
-$apiKey = isset($headers['X-API-Key']) 
-    ? $headers['X-API-Key'] 
-    : (isset($headers['x-api-key']) 
-        ? $headers['x-api-key'] 
-        : (isset($_SERVER['HTTP_X_API_KEY']) 
-            ? $_SERVER['HTTP_X_API_KEY'] 
-            : (isset($_REQUEST['api_key']) 
-                ? $_REQUEST['api_key'] 
-                : (isset($_POST['api_key']) 
-                    ? $_POST['api_key'] 
-                    : (isset($inputBodyJson['api_key']) ? $inputBodyJson['api_key'] : '')))));
+$apiKey = '';
+if (isset($headers['X-API-Key'])) {
+    $apiKey = trim((string)$headers['X-API-Key']);
+} elseif (isset($headers['x-api-key'])) {
+    $apiKey = trim((string)$headers['x-api-key']);
+} elseif (isset($_SERVER['HTTP_X_API_KEY'])) {
+    $apiKey = trim((string)$_SERVER['HTTP_X_API_KEY']);
+} elseif (isset($_POST['api_key'])) {
+    $apiKey = trim((string)$_POST['api_key']);
+} elseif (isset($inputBodyJson['api_key'])) {
+    $apiKey = trim((string)$inputBodyJson['api_key']);
+}
 
-$apiKey = trim((string)$apiKey);
-
-// Validasi: Terima MIKHMON_API_KEY atau QRIS_SECRET_TOKEN
-// (perbandingan waktu-konstan via verifySecret() — anti timing attack)
-// Catatan (H6, v3.2.29): action=update_gopay_token di bawah memvalidasi ulang
-// dan HANYA menerima MIKHMON_API_KEY lewat header/body POST — token QRIS /
-// token webhook tidak berlaku untuk memutar token GoPay.
-$isValidApiKey = verifySecret($apiKey, $mikhmon_api_key)
-    || verifySecret($apiKey, $qris_secret_token);
-
-if (!$isValidApiKey) {
+if (!verifySecret($apiKey, $mikhmon_api_key)) {
     http_response_code(401);
-    echo json_encode(['status' => 'error', 'message' => 'Unauthorized. Invalid or missing API Key.']);
+    echo json_encode(['status' => 'error', 'message' => 'Unauthorized. api.php membutuhkan API key admin (MIKHMON_API_KEY) lewat header X-API-Key atau body POST. Token QRIS/webhook tidak berlaku di endpoint ini.']);
     exit;
 }
 
@@ -147,13 +145,10 @@ if ($action === 'update_gopay_token') {
     include_once(__DIR__ . '/include/autoload.php');
 
     // H6 (v3.2.29): memutar token GoPay hanya boleh dengan API key ADMIN
-    // (MIKHMON_API_KEY) lewat header X-API-Key atau body POST/JSON — TIDAK
-    // PERNAH lewat $_GET (kunci di URL tercatat di access log server/proxy).
-    // Token QRIS / token webhook TIDAK boleh memutar token GoPay: kunci itu
-    // disebar ke HP/MacroDroid dan pernah terkirim lewat URL, jadi tidak
-    // boleh setara dengan kunci admin. Gate umum di atas sengaja TIDAK
-    // dipakai di sini karena gate itu juga menerima $_REQUEST['api_key']
-    // (termasuk query string) dan QRIS_SECRET_TOKEN.
+    // lewat header X-API-Key atau body POST/JSON — TIDAK PERNAH lewat
+    // $_GET. Gate umum di atas kini menerapkan aturan yang sama untuk
+    // semua aksi api.php; validasi ulang di sini dipertahankan sebagai
+    // pertahanan berlapis.
     $adminKey = '';
     if (isset($headers['X-API-Key'])) {
         $adminKey = trim((string)$headers['X-API-Key']);

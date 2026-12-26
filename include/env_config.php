@@ -376,8 +376,11 @@ if (!function_exists('writeTransactionFile')) {
 }
 
 /**
- * Batas waktu bayar pesanan QRIS (detik), satu aturan untuk semua jalur:
- * chat web, bot Telegram, dan tampilan riwayat transaksi.
+ * Batas waktu bayar pesanan QRIS (detik), SATU aturan untuk semua jalur:
+ * alokasi kode unik, settlement, tampilan/riwayat/chat, countdown portal,
+ * pemulihan pesanan pending, dan cron pembersih. Jangan buat batas lain
+ * (dulu 15/20/30 menit bercampur — kode unik bisa dipakai ulang sementara
+ * pesanan lama masih bisa di-settle, pembayaran tertukar orang).
  */
 if (!defined('MIKHPAY_ORDER_TTL')) {
     define('MIKHPAY_ORDER_TTL', 900); // 15 menit

@@ -179,7 +179,7 @@ if ($action === 'status') {
     }
     // Picu cek GoBiz langsung seperti polling portal (cooldown 5 detik).
     $created = (int)($trans['created_at'] ?? 0);
-    if (($trans['status'] ?? '') === 'pending' && ($created === 0 || (time() - $created) <= 1800)) {
+    if (($trans['status'] ?? '') === 'pending' && ($created === 0 || (time() - $created) < MIKHPAY_ORDER_TTL)) {
         try {
             if ($dbSettings->get('gopay_sync_enabled', false) && !empty($dbSettings->get('gopay_access_token', ''))) {
                 $lastSync = (int)$dbSettings->get('gopay_last_sync', 0);

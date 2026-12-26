@@ -2,6 +2,13 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.112] - 2026-12-26
+- **Pembayaran ambigu tidak lagi ditebak**: bila nominal pembayaran cocok ke lebih dari satu pesanan pending, settlement menahan pembayaran itu untuk review admin (panel **Pembayaran Ambigu** di Pending Queue + notifikasi Telegram admin) dan voucher belum diterbitkan — sebelumnya pesanan paling baru dipilih diam-diam sehingga voucher bisa jatuh ke orang yang salah. Admin memilih pesanan pemilik pembayaran yang benar; pesanan kandidat tidak ikut terhapus cron selama ditahan.
+- **Satu TTL pesanan 15 menit untuk semua jalur** (`MIKHPAY_ORDER_TTL`): alokasi kode unik, settlement, tampilan/riwayat/chat, countdown portal (sebelumnya 20 menit), pemulihan pesanan pending, sinkronisasi GoPay, dan cron pembersih (sebelumnya settlement/cron 30 menit). Kode unik tidak lagi bisa dipakai ulang sementara pesanan lama masih bisa di-settle. Konsekuensi: pembayaran yang baru terverifikasi sesudah 15 menit tidak lagi melunasi pesanan itu — hubungi admin.
+- **`api.php` hanya API key admin**: token QRIS lama (`QRIS_SECRET_TOKEN`) dan token webhook dicabut dari gate `api.php` untuk semua aksi (`generate`, `profiles`, `gopay_status`, `update_gopay_token`), dan kunci tidak lagi diterima lewat query string/GET — hanya header `X-API-Key` atau body POST/JSON. Token webhook hanya berlaku di `qris_verify.php`. Integrasi lama yang memakai token QRIS / kunci di URL untuk `api.php` harus pindah ke API key admin lewat header.
+- **Dedup pembayaran diperketat**: `event_id` wajib untuk forwarder baru (aplikasi Android sudah mengirimnya). Pengirim lama tanpa `event_id` (mis. MacroDroid) tetap diterima agar tidak putus, tapi dedup kiriman ulangnya hanya dari nominal+timestamp bila timestamp dikirim, dan server mencatat peringatan `QRIS_NO_EVENT_ID`.
+- **`.gitignore` ditambahkan**: `.env.php`, `data/*` (kecuali `.htaccess`), `logs/*` (kecuali `.htaccess`), dan `voucher/trans-*` tidak lagi bisa ikut ter-commit ke repo publik oleh `git add -A`. Berkas runtime di disk tidak dihapus.
+
 ### [MikhPay v3.2.111] - 2026-12-26
 - **Status transaksi pending lama tampil Expired**: pesanan yang belum dibayar melewati batas waktu bayar 15 menit kini tampil **Expired** di Transaction History dan status chat, tidak lagi Pending selamanya. Satu aturan bersama (`mikhpay_order_is_expired`, umur dari `created_at`) dipakai riwayat dan chat; sebelumnya riwayat memakai batas 10 menit dari `paid_at`/`file_time` yang bisa berubah saat berkas ditulis ulang. Pesanan yang sudah lunas (settlement/paid_pending_generate) tidak berubah.
 

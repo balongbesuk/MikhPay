@@ -231,7 +231,7 @@ if (isset($_GET['check_order'])) {
 
         // Jika status masih pending (dan belum kedaluwarsa) serta integrasi GoPay aktif, picu pengecekan langsung ke GoBiz (cooldown 5 detik)
         $orderCreated = isset($trans['created_at']) ? (int)$trans['created_at'] : 0;
-        if (isset($trans['status']) && $trans['status'] === 'pending' && ($orderCreated === 0 || (time() - $orderCreated) <= 1800)) {
+        if (isset($trans['status']) && $trans['status'] === 'pending' && ($orderCreated === 0 || (time() - $orderCreated) < MIKHPAY_ORDER_TTL)) {
             try {
                 $gopaySettings = new \App\Models\AppSettings();
                 if ($gopaySettings->get('gopay_sync_enabled', false) && !empty($gopaySettings->get('gopay_access_token', ''))) {
@@ -341,7 +341,7 @@ if (isset($_GET['claim_order']) && !empty(trim($_GET['claim_order']))) {
         // Jika masih pending dan auto-sync GoPay aktif, picu pengecekan langsung ke GoBiz
         if ($trans && isset($trans['status']) && $trans['status'] === 'pending') {
             $orderCreated = isset($trans['created_at']) ? (int)$trans['created_at'] : 0;
-            if ($orderCreated === 0 || (time() - $orderCreated) <= 1800) {
+            if ($orderCreated === 0 || (time() - $orderCreated) < MIKHPAY_ORDER_TTL) {
                 try {
                     if ($dbSettings->get('gopay_sync_enabled', false) && !empty($dbSettings->get('gopay_access_token', ''))) {
                         $lastSync = (int)$dbSettings->get('gopay_last_sync', 0);
@@ -751,7 +751,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy_profile'])) {
                     $tData = readTransactionFile($file);
                     if ($tData && isset($tData['status']) && $tData['status'] === 'pending'
                         && isset($tData['session_id']) && $tData['session_id'] === $current_session_id
-                        && ($now - $tData['created_at']) < 1200) {
+                        && ($now - $tData['created_at']) < MIKHPAY_ORDER_TTL) {
                         $found_existing = $tData;
                         break;
                     }
@@ -859,7 +859,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buy_profile'])) {
                                     $st = $tData['status'];
                                     $createdAt = isset($tData['created_at']) ? (int)$tData['created_at'] : 0;
                                     $paidAt = isset($tData['paid_at']) ? (int)$tData['paid_at'] : $createdAt;
-                                    if ($st === 'pending' && ($createdAt === 0 || ($now - $createdAt) <= 900)) {
+                                    if ($st === 'pending' && ($createdAt === 0 || ($now - $createdAt) < MIKHPAY_ORDER_TTL)) {
                                         $active_codes[] = $diff;
                                     } elseif (in_array($st, ['processing', 'settlement', 'paid_pending_generate'], true) && $paidAt > 0 && ($now - $paidAt) <= 600) {
                                         $active_codes[] = $diff;
@@ -1919,11 +1919,12 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 <p class="qris-header-desc">Scan atau unduh QRIS di bawah ini</p>
                 
                 <?php
-                // Hitung sisa waktu pembayaran (20 menit = 1200 detik)
-                $remaining_seconds = 1200;
+                // Sisa waktu pembayaran: TTL pesanan yang sama dengan
+                // settlement/alokasi kode unik (MIKHPAY_ORDER_TTL).
+                $remaining_seconds = MIKHPAY_ORDER_TTL;
                 if (isset($transData['created_at'])) {
                     $elapsed = time() - $transData['created_at'];
-                    $remaining_seconds = 1200 - $elapsed;
+                    $remaining_seconds = MIKHPAY_ORDER_TTL - $elapsed;
                     if ($remaining_seconds < 0) $remaining_seconds = 0;
                 }
                 
@@ -1936,7 +1937,7 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 ?>
                 
                 <div class="timer-badge">
-                    <i class="fa fa-clock"></i> Bayar sebelum: <span id="countdownTimer">20:00</span>
+                    <i class="fa fa-clock"></i> Bayar sebelum: <span id="countdownTimer"><?= sprintf('%02d:%02d', intdiv(max(0, $remaining_seconds), 60), max(0, $remaining_seconds) % 60) ?></span>
                 </div>
                 
                 <div class="qris-qr-container" style="width: 100%; max-width: 280px; box-sizing: border-box; display: inline-flex; flex-direction: column; align-items: center;">

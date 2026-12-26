@@ -20,12 +20,12 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
    - **Pembaruan Status Otomatis**: Status pembayaran terpantau via *polling* dan, bila dikonfigurasi, WebSocket (Pusher/Soketi).
 
 2. **REST API Endpoint (`api.php`)**
-   - **Keamanan**: Perbandingan kunci waktu-konstan (`hash_equals`). Sejak v3.2.29 otentikasi dipisah menurut endpoint: `qris_verify.php` hanya menerima token webhook, sedangkan `api.php?action=update_gopay_token` hanya menerima API key admin lewat header/body POST (lihat bagian REST API).
+   - **Keamanan**: Perbandingan kunci waktu-konstan (`hash_equals`). Otentikasi dipisah menurut endpoint: `qris_verify.php` hanya menerima token webhook, sedangkan semua aksi `api.php` (`generate`, `profiles`, `gopay_status`, `update_gopay_token`) hanya menerima API key admin lewat header/body POST — token QRIS/webhook dan kunci di URL ditolak (lihat bagian REST API).
    - **Informasi Paket & Generate Voucher**: Endpoint cepat untuk melihat profil hotspot dan membuat voucher secara programatis, serta sinkronisasi token GoPay Merchant.
 
 3. **Verifikasi Pembayaran Otomatis Hybrid (`qris_verify.php` & `GoPayMerchantService.php`)**
    - **Dukungan GoPay Direct API & Android Forwarder / MacroDroid**: Mendukung pembacaan mutasi GoBiz langsung dari server maupun via webhook notifikasi HP, dilengkapi kunci transaksi global (`data/settlement.lock`) untuk mengurangi risiko voucher ganda.
-   - **Auto-Cleanup & Retry**: Dilengkapi *cronjob* pembersih transaksi kedaluwarsa (`process/cron_qris.php`, transaksi pending lebih dari 30 menit dibersihkan agar kode unik bisa dipakai lagi) dan *worker retry* otomatis (`process/cron_retry.php`) untuk transaksi yang sudah lunas saat router sempat offline, sekaligus pengirim pengingat voucher mau habis ke bot Telegram. Jadwal ketiganya dirangkum di bagian **Jadwal Cron** di bawah.
+   - **Auto-Cleanup & Retry**: Dilengkapi *cronjob* pembersih transaksi kedaluwarsa (`process/cron_qris.php`, transaksi pending yang melewati TTL pesanan 15 menit dibersihkan agar kode unik bisa dipakai lagi) dan *worker retry* otomatis (`process/cron_retry.php`) untuk transaksi yang sudah lunas saat router sempat offline, sekaligus pengirim pengingat voucher mau habis ke bot Telegram. Jadwal ketiganya dirangkum di bagian **Jadwal Cron** di bawah.
 
 4. **Penguatan Keamanan Sistem (Security Hardening)**
    - **Brute-Force & CSRF Protection**: Membatasi kegagalan login maksimal **5 kali** (cooldown **10 menit**) serta wajib verifikasi token CSRF pada aksi sensitif admin.
@@ -242,7 +242,7 @@ Tiga worker latar belakang MikhPay berjalan lewat cron server. Tanpa jadwal ini,
 | :--- | :--- | :--- | :--- |
 | `process/gopay_sync.php` | **tiap 1 menit** (`* * * * *`) | Polling mutasi GoBiz, heartbeat + refresh token GoPay di server, mencocokkan pembayaran saat pembeli menutup browser | Memakai GoPay Merchant Direct API |
 | `process/cron_retry.php` | **tiap 5 menit** (`*/5 * * * *`) | Retry penerbitan voucher yang sudah lunas saat router sempat offline + pengingat voucher mau habis ke bot Telegram | Memakai QRIS (dianjurkan selalu) / bot Telegram |
-| `process/cron_qris.php` | tiap 5–15 menit | Membersihkan transaksi pending lebih dari 30 menit agar kode unik bisa dipakai lagi | Memakai QRIS |
+| `process/cron_qris.php` | tiap 5–15 menit | Membersihkan transaksi pending yang melewati TTL pesanan 15 menit agar kode unik bisa dipakai lagi | Memakai QRIS |
 
 Contoh aaPanel (menu **Cron > Shell Script**, Execute user `www`): `php /www/wwwroot/domainanda.com/process/cron_retry.php` dengan siklus **N Minutes (5)**. Contoh `crontab -e` Linux:
 
@@ -488,7 +488,9 @@ Otentikasi dipisah menurut endpoint sejak v3.2.29:
 | :--- | :--- | :--- |
 | `qris_verify.php` | Token webhook dari menu **Pembayaran > Aplikasi Android** (tersimpan di database), `QRIS_WEBHOOK_TOKEN`, atau `QRIS_SECRET_TOKEN` lama selama transisi. API key admin **ditolak**. | Header `X-API-Key` atau body form/JSON. Query `?token=`/`?api_key=` masih diterima untuk MacroDroid/aplikasi lama, tetapi *deprecated*. |
 | `api.php?action=update_gopay_token` | Hanya `MIKHMON_API_KEY` (API key admin). Token webhook/secret **ditolak**. | Header `X-API-Key` atau body POST/JSON. **Tidak pernah** lewat query string/GET. |
-| `api.php` aksi lain (`profiles`, `generate`, `gopay_status`) | Gate umum saat ini menerima API key admin atau `QRIS_SECRET_TOKEN` lama. | Gunakan API key admin lewat header `X-API-Key`; jangan menyebar kunci admin ke perangkat yang hanya perlu webhook. |
+| `api.php` semua aksi (`profiles`, `generate`, `gopay_status`, `update_gopay_token`) | Hanya `MIKHMON_API_KEY` (API key admin). Token QRIS lama (`QRIS_SECRET_TOKEN`) dan token webhook **ditolak** di endpoint ini. | Header `X-API-Key` atau body POST/JSON. **Tidak pernah** lewat query string/GET. Jangan menyebar kunci admin ke perangkat yang hanya perlu webhook. |
+
+**Batas pencocokan nominal unik (QRIS statis):** pembayaran dicocokkan hanya dari nominal unik, tanpa ikatan ke pembeli. Pesanan berlaku **15 menit** (`MIKHPAY_ORDER_TTL`, satu aturan untuk alokasi kode unik, settlement, tampilan/chat, countdown, dan cron); pembayaran yang baru terverifikasi sesudah itu tidak melunasi pesanan. Bila nominal yang sama cocok ke **lebih dari satu** pesanan pending, pembayaran **ditahan untuk review admin** (menu Pembayaran > Pending Queue, panel Pembayaran Ambigu) dan voucher belum diterbitkan — admin memilih pesanan pemilik pembayaran yang benar sesudah memastikan ke pembeli. Forwarder wajib mengirim `event_id` unik per pembayaran (aplikasi Android sudah melakukannya) agar kiriman ulang tidak dobel; pengirim lama tanpa `event_id` (mis. MacroDroid) tetap diterima, tapi dedup-nya hanya dari nominal+timestamp bila timestamp dikirim.
 
 Contoh berikut memakai placeholder — ganti dengan kunci Anda dan gunakan HTTPS untuk server publik.
 

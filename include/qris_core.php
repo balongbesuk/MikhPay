@@ -22,9 +22,6 @@ function generateHotspotVoucherForOrder(&$trans, $comment = '') {
     if (!isset($data)) {
         @include_once(__DIR__ . '/config.php');
     }
-    include_once(__DIR__ . '/../lib/routeros_api.class.php');
-    include_once(__DIR__ . '/../lib/formatbytesbites.php');
-
     $selected_session = isset($trans['session']) ? $trans['session'] : '';
     $profile_to_buy = isset($trans['profile']) ? $trans['profile'] : '';
     $order_id = isset($trans['order_id']) ? $trans['order_id'] : '';
@@ -34,6 +31,9 @@ function generateHotspotVoucherForOrder(&$trans, $comment = '') {
         $trans['router_error'] = "Session " . $selected_session . " tidak ditemukan di database.";
         return false;
     }
+
+    include_once(__DIR__ . '/../lib/routeros_api.class.php');
+    include_once(__DIR__ . '/../lib/formatbytesbites.php');
 
     $iphost = explode('!', $data[$selected_session][1])[1];
     $userhost = explode('@|@', $data[$selected_session][2])[1];
@@ -80,6 +80,84 @@ function generateHotspotVoucherForOrder(&$trans, $comment = '') {
     return true;
 }
 
+
+/** Direktori dasar instalasi (override global hanya untuk uji lokal). */
+function mikhpay_qris_base_dir() {
+    if (!empty($GLOBALS['mikhpay_qris_base_dir'])) {
+        return rtrim((string)$GLOBALS['mikhpay_qris_base_dir'], '/');
+    }
+    return dirname(__DIR__);
+}
+
+/**
+ * Pembayaran ambigu yang ditahan untuk review admin: nominal cocok ke
+ * lebih dari satu pesanan pending, jadi voucher TIDAK diterbitkan ke
+ * tebakan mana pun. Admin memilih pesanan yang benar di Pending Queue
+ * (mikhpay_resolve_held_settlement).
+ */
+function mikhpay_held_settlements_read() {
+    $file = mikhpay_qris_base_dir() . '/data/held_settlements.json';
+    if (!file_exists($file)) return [];
+    $decoded = json_decode(@file_get_contents($file), true);
+    return is_array($decoded) ? $decoded : [];
+}
+
+function mikhpay_held_settlements_write($held) {
+    $file = mikhpay_qris_base_dir() . '/data/held_settlements.json';
+    return @file_put_contents($file, json_encode(array_values($held)));
+}
+
+/**
+ * Selesaikan pembayaran yang ditahan ke pesanan pilihan admin.
+ * Pesanan harus salah satu kandidat pembayaran itu dan masih pending
+ * (boleh sudah lewat TTL — pembayarannya sendiri yang ditahan).
+ */
+function mikhpay_resolve_held_settlement($heldId, $orderId) {
+    $base = mikhpay_qris_base_dir();
+    $lockFp = @fopen($base . '/data/settlement.lock', 'c+');
+    if ($lockFp) flock($lockFp, LOCK_EX);
+
+    $held = mikhpay_held_settlements_read();
+    $entry = null;
+    foreach ($held as $i => $h) {
+        if (($h['id'] ?? '') === $heldId) { $entry = $h; unset($held[$i]); break; }
+    }
+    $candidates = $entry['candidate_order_ids'] ?? [];
+    if (!$entry || !in_array($orderId, $candidates, true)) {
+        if ($lockFp) { flock($lockFp, LOCK_UN); fclose($lockFp); }
+        return ['status' => 'error', 'message' => 'Pembayaran tertahan / pesanan tidak ditemukan.'];
+    }
+    $file = $base . '/voucher/trans-' . $orderId . '.php';
+    if (!file_exists($file)) $file = $base . '/voucher/trans-' . $orderId . '.json';
+    $trans = file_exists($file) ? readTransactionFile($file) : null;
+    if (!$trans || ($trans['status'] ?? '') !== 'pending') {
+        if ($lockFp) { flock($lockFp, LOCK_UN); fclose($lockFp); }
+        return ['status' => 'error', 'message' => 'Pesanan tidak lagi pending.'];
+    }
+    $trans['status'] = 'processing';
+    $trans['paid_at'] = (int)($entry['paid_time'] ?? 0) ?: (int)($entry['received_at'] ?? time());
+    $trans['verified_by'] = 'admin_review';
+    if (!empty($entry['ref_id'])) $trans['payment_ref'] = $entry['ref_id'];
+    if (substr($file, -4) === '.php') writeTransactionFile($file, $trans);
+    else file_put_contents($file, json_encode($trans));
+    mikhpay_held_settlements_write($held);
+    if ($lockFp) { flock($lockFp, LOCK_UN); fclose($lockFp); }
+
+    $generated = generateHotspotVoucherForOrder($trans);
+    if (substr($file, -4) === '.php') writeTransactionFile($file, $trans);
+    else file_put_contents($file, json_encode($trans));
+    if (function_exists('writeAppLog')) {
+        writeAppLog('QRIS_HELD_RESOLVED', 'Pembayaran ambigu Rp ' . number_format((int)$entry['nominal'], 0, ',', '.')
+            . ' diselesaikan admin ke Order ID: ' . $orderId . ' (status: ' . $trans['status'] . ').');
+    }
+    include_once(__DIR__ . '/telegram_bot.php');
+    if ($generated) mikhpay_tg_deliver_voucher($trans);
+    else mikhpay_tg_notify_paid_pending($trans);
+    return ['status' => 'success', 'order_id' => $orderId,
+        'voucher_status' => $trans['status'],
+        'username' => $trans['username'] ?? null];
+}
+
 /**
  * Memproses verifikasi transaksi QRIS berdasarkan nominal unik.
  *
@@ -121,9 +199,10 @@ function processQrisSettlement($nominal, $meta = []) {
     $paidTime = isset($meta['paid_time']) ? (int)$meta['paid_time'] : 0;
 
     // Cari transaksi pending dengan nominal tersebut di bawah exclusive lock agar bebas race condition
-    $dir = __DIR__ . '/../voucher/';
-    $lockFile = __DIR__ . '/../data/settlement.lock';
-    $refsFile = __DIR__ . '/../data/processed_refs.json';
+    $base = mikhpay_qris_base_dir();
+    $dir = $base . '/voucher/';
+    $lockFile = $base . '/data/settlement.lock';
+    $refsFile = $base . '/data/processed_refs.json';
     $lockFp = @fopen($lockFile, 'c+');
     if ($lockFp) {
         flock($lockFp, LOCK_EX);
@@ -137,7 +216,18 @@ function processQrisSettlement($nominal, $meta = []) {
             $processedRefs = $decodedRefs;
         }
     }
-    if ($refId !== '' && in_array($refId, $processedRefs, true)) {
+    // event_id wajib untuk forwarder baru (aplikasi Android sudah
+    // mengirimnya) agar kiriman ulang tidak dobel. Pengirim lama tanpa
+    // event_id (mis. MacroDroid) tetap diterima agar tidak putus, tapi
+    // dedup-nya hanya dari nominal+timestamp bila timestamp dikirim;
+    // tanpa keduanya replay tidak bisa dibedakan dari pembayaran baru.
+    $effectiveRef = $refId !== '' ? $refId
+        : ($paidTime > 0 ? 'noref:' . $nominal . ':' . $paidTime : '');
+    if ($refId === '' && function_exists('writeAppLog')) {
+        writeAppLog('QRIS_NO_EVENT_ID', 'Pembayaran Rp ' . number_format($nominal, 0, ',', '.')
+            . ' dari ' . $source . ' tanpa event_id; dedup replay terbatas. Perbarui forwarder agar mengirim event_id.');
+    }
+    if ($effectiveRef !== '' && in_array($effectiveRef, $processedRefs, true)) {
         if ($lockFp) {
             flock($lockFp, LOCK_UN);
             fclose($lockFp);
@@ -151,15 +241,17 @@ function processQrisSettlement($nominal, $meta = []) {
 
     $found_order_id = null;
     $trans = null;
+    $candidates = [];
     $now = time();
-    $orderTtl = 1800; // Maksimal 30 menit sejak order dibuat
+    // Satu TTL pesanan untuk semua jalur (alokasi kode unik, settlement,
+    // tampilan/riwayat/chat, countdown, cron): MIKHPAY_ORDER_TTL.
+    $orderTtl = defined('MIKHPAY_ORDER_TTL') ? MIKHPAY_ORDER_TTL : 900;
 
     if (is_dir($dir)) {
         $files = array_merge(
             glob($dir . 'trans-*.json'),
             glob($dir . 'trans-*.php')
         );
-        $bestCreatedAt = -1;
         foreach ($files as $file) {
             $transData = readTransactionFile($file);
             if (!$transData || !isset($transData['status']) || $transData['status'] !== 'pending') {
@@ -169,21 +261,93 @@ function processQrisSettlement($nominal, $meta = []) {
                 continue;
             }
             $createdAt = isset($transData['created_at']) ? (int)$transData['created_at'] : 0;
-            // Abaikan order pending basi (> 30 menit)
-            if ($createdAt > 0 && ($now - $createdAt) > $orderTtl) {
+            // Pesanan pending yang sudah melewati TTL tidak lagi kandidat:
+            // kode uniknya boleh dipakai pesanan baru tanpa tabrakan.
+            if ($createdAt > 0 && ($now - $createdAt) >= $orderTtl) {
                 continue;
             }
-            // Jika waktu bayar diketahui (GoPay API / notifikasi HP), pastikan tidak terjadi sebelum order dibuat (toleransi 120 detik)
-            if ($paidTime > 0 && $createdAt > 0 && $paidTime < ($createdAt - 120)) {
+            // Jika waktu bayar diketahui (GoPay API / notifikasi HP), pastikan
+            // pembayaran terjadi dalam jendela TTL pesanan (toleransi 120
+            // detik sebelum pesanan dibuat untuk selisih jam).
+            if ($paidTime > 0 && $createdAt > 0
+                && ($paidTime < ($createdAt - 120) || ($paidTime - $createdAt) >= $orderTtl)) {
                 continue;
             }
-            // Pilih order pending valid yang paling baru
-            if ($createdAt >= $bestCreatedAt) {
-                $bestCreatedAt = $createdAt;
-                $found_order_id = $transData['order_id'];
-                $trans = $transData;
+            $candidates[] = $transData;
+        }
+    }
+
+    if (count($candidates) > 1) {
+        // Nominal sama cocok ke >1 pesanan pending: JANGAN tebak pemiliknya
+        // (dulu dipilih yang paling baru — voucher bisa jatuh ke orang
+        // salah). Tahan untuk review admin di Pending Queue.
+        $candidateIds = array_map(function ($c) { return (string)$c['order_id']; }, $candidates);
+        sort($candidateIds);
+        $held = mikhpay_held_settlements_read();
+        foreach ($held as $h) {
+            $hIds = $h['candidate_order_ids'] ?? [];
+            sort($hIds);
+            if ((int)($h['nominal'] ?? 0) === $nominal && $hIds === $candidateIds
+                && (($h['ref_id'] ?? '') === $refId && $refId !== ''
+                    || (int)($h['paid_time'] ?? 0) === $paidTime && $paidTime > 0
+                    || $refId === '' && $paidTime === 0 && ($now - (int)($h['received_at'] ?? 0)) < $orderTtl)) {
+                if ($lockFp) { flock($lockFp, LOCK_UN); fclose($lockFp); }
+                return [
+                    'status' => 'ambiguous_held',
+                    'code' => 200,
+                    'message' => 'Pembayaran ambigu sudah ditahan untuk review admin.',
+                    'held_id' => $h['id'] ?? null,
+                    'candidate_order_ids' => $candidateIds,
+                ];
             }
         }
+        $heldId = 'held-' . substr(hash('sha256', $effectiveRef !== '' ? $effectiveRef
+            : $nominal . '|' . implode(',', $candidateIds) . '|' . $now . '|' . bin2hex(random_bytes(4))), 0, 16);
+        $held[] = [
+            'id' => $heldId,
+            'nominal' => $nominal,
+            'source' => $source,
+            'ref_id' => $refId,
+            'paid_time' => $paidTime,
+            'received_at' => $now,
+            'candidate_order_ids' => $candidateIds,
+            'status' => 'held',
+        ];
+        if (count($held) > 200) $held = array_slice($held, -200);
+        mikhpay_held_settlements_write($held);
+        if ($effectiveRef !== '') {
+            $processedRefs[] = $effectiveRef;
+            if (count($processedRefs) > 500) $processedRefs = array_slice($processedRefs, -500);
+            @file_put_contents($refsFile, json_encode($processedRefs));
+        }
+        if ($lockFp) { flock($lockFp, LOCK_UN); fclose($lockFp); }
+        if (function_exists('writeAppLog')) {
+            writeAppLog('QRIS_AMBIGUOUS_HELD', 'Pembayaran Rp ' . number_format($nominal, 0, ',', '.')
+                . ' cocok ke ' . count($candidateIds) . ' pesanan pending (' . implode(', ', $candidateIds)
+                . '); ditahan untuk review admin, voucher belum diterbitkan.');
+        }
+        if (function_exists('sendTelegramNotification')) {
+            sendTelegramNotification("⚠️ <b>[MikhPay] Pembayaran ambigu ditahan</b>
+
+"
+                . '<b>Nominal:</b> Rp ' . number_format($nominal, 0, ',', '.') . "
+"
+                . '<b>Kandidat pesanan:</b> <code>' . implode('</code>, <code>', $candidateIds) . "</code>
+"
+                . 'Voucher belum diterbitkan. Pilih pesanan yang benar di menu Pembayaran &gt; Pending Queue.');
+        }
+        return [
+            'status' => 'ambiguous_held',
+            'code' => 200,
+            'message' => 'Pembayaran cocok ke lebih dari satu pesanan; ditahan untuk review admin.',
+            'held_id' => $heldId,
+            'candidate_order_ids' => $candidateIds,
+        ];
+    }
+
+    if (count($candidates) === 1) {
+        $trans = $candidates[0];
+        $found_order_id = $trans['order_id'];
     }
 
     if (!$found_order_id) {
@@ -204,7 +368,9 @@ function processQrisSettlement($nominal, $meta = []) {
     $trans['verified_by'] = $source;
     if ($refId !== '') {
         $trans['payment_ref'] = $refId;
-        $processedRefs[] = $refId;
+    }
+    if ($effectiveRef !== '') {
+        $processedRefs[] = $effectiveRef;
         if (count($processedRefs) > 500) {
             $processedRefs = array_slice($processedRefs, -500);
         }

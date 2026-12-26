@@ -19,7 +19,18 @@
 /data/*.tar
 .user.ini
 
+# Semua berkas runtime data/logs tertutup, kecuali pelindung .htaccess
+# dan index.php yang memang ikut repo. Satu `git add -A` tidak boleh
+# membocorkan database.php (kredensial admin + token) atau log runtime.
+data/*
+!data/.htaccess
+!data/index.php
+logs/*
+!logs/.htaccess
+!logs/index.php
+
 # Ignore customer transaction and activity log files
+voucher/trans-*
 /voucher/trans-*.json
 /voucher/trans-*.php
 /voucher/activity_logs.json

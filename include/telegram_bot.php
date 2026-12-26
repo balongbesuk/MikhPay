@@ -662,7 +662,7 @@ if (!function_exists('mikhpay_tg_token')) {
             if ((string)($trans['telegram_chat_id'] ?? '') !== (string)$chatId) {
                 continue;
             }
-            if (($now - (int)($trans['created_at'] ?? 0)) < 1200) {
+            if (($now - (int)($trans['created_at'] ?? 0)) < MIKHPAY_ORDER_TTL) {
                 return $trans;
             }
         }
@@ -677,7 +677,7 @@ if (!function_exists('mikhpay_tg_token')) {
             $trans = readTransactionFile($file);
             if (!$trans || ($trans['status'] ?? '') !== 'pending') continue;
             if ((string)($trans['session_id'] ?? '') !== (string)$sessionId) continue;
-            if (($now - (int)($trans['created_at'] ?? 0)) < 1200) return $trans;
+            if (($now - (int)($trans['created_at'] ?? 0)) < MIKHPAY_ORDER_TTL) return $trans;
         }
         return null;
     }
@@ -935,7 +935,7 @@ if (!function_exists('mikhpay_tg_token')) {
             if ($diff < 1 || $diff > 99) continue;
             $createdAt = (int)($t['created_at'] ?? 0);
             $paidAt = (int)($t['paid_at'] ?? $createdAt);
-            if ($t['status'] === 'pending' && ($createdAt === 0 || ($now - $createdAt) <= 900)) {
+            if ($t['status'] === 'pending' && ($createdAt === 0 || ($now - $createdAt) < MIKHPAY_ORDER_TTL)) {
                 $activeCodes[] = $diff;
             } elseif (in_array($t['status'], ['processing', 'settlement', 'paid_pending_generate'], true)
                 && $paidAt > 0 && ($now - $paidAt) <= 600) {
@@ -1096,7 +1096,7 @@ if (!function_exists('mikhpay_tg_token')) {
      * melainkan diingatkan pesanan aktifnya + tombol bayar/status/batal.
      */
     function mikhpay_tg_send_active_order($chatId, $trans, $attemptedProfile = null) {
-        $remaining = (int)($trans['created_at'] ?? 0) + 900 - time();
+        $remaining = (int)($trans['created_at'] ?? 0) + MIKHPAY_ORDER_TTL - time();
         $text = "⚠️ <b>Pesanan sebelumnya masih aktif</b>\n\n";
         if ($attemptedProfile !== null && $attemptedProfile !== ''
             && $attemptedProfile !== (string)($trans['profile'] ?? '')) {
@@ -1310,7 +1310,7 @@ if (!function_exists('mikhpay_tg_token')) {
                 // Menunggu bayar aktif: batas yang sama dengan
                 // mikhpay_tg_pending_order().
                 return $status === 'pending'
-                    && ($now - (int)($trans['created_at'] ?? 0)) < 1200;
+                    && ($now - (int)($trans['created_at'] ?? 0)) < MIKHPAY_ORDER_TTL;
             }));
         $orders = array_slice($orders, 0, 10);
         if (empty($orders)) {
