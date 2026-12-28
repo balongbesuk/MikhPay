@@ -16,7 +16,14 @@
  * Perilaku anti-banned: hanya membalas chat masuk (tidak broadcast),
  * jeda balasan acak 2-6 detik, batas laju per nomor, abaikan grup,
  * status, dan pesan dari diri sendiri.
+ *
+ * Siklus hidup: SATU socket aktif dan SATU loop polling untuk seluruh
+ * proses. Reconnect mengganti socket aktif (generasi baru); socket lama
+ * tidak lagi menerima pairing/outbox/pesan. Ini mencegah
+ * requestPairingCode dipanggil di socket yang sudah tertutup
+ * ("Connection Closed") oleh loop polling lama.
  */
+const fs = require('fs');
 const path = require('path');
 
 const BASE = (process.env.MIKHPAY_URL || '').replace(/\/+$/, '');
@@ -66,6 +73,224 @@ function rateAllow(number) {
   return true;
 }
 
+// --- Keadaan global: tepat satu socket aktif -------------------------
+let generation = 0;       // naik tiap socket baru; handler lama jadi basi
+let active = null;        // { gen, sock, state, connState, qrAt, closed }
+let reconnectTimer = null;
+let connecting = false;
+
+function isActive(ctx) {
+  return ctx && active === ctx && !ctx.closed;
+}
+
+/** Socket siap diminta kode pairing: aktif, belum registered, QR tampil. */
+function pairingReady(ctx) {
+  return isActive(ctx)
+    && !(ctx.state.creds && ctx.state.creds.registered)
+    && ctx.qrAt > 0
+    && ctx.connState !== 'close'
+    && ctx.connState !== 'open';
+}
+
+async function waitPairingReady(timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (active && active.state.creds && active.state.creds.registered) {
+      throw new Error('Sesi WhatsApp sudah terdaftar/terhubung. '
+        + 'Hapus folder auth-state di server bila ingin pairing nomor lain.');
+    }
+    if (pairingReady(active)) return active;
+    await sleep(500);
+  }
+  throw new Error('socket WhatsApp belum siap pairing (QR belum tampil)');
+}
+
+const pairingHandled = new Set();
+async function handlePairingRequest(req) {
+  if (!req || !req.id || !req.number || pairingHandled.has(req.id)) return;
+  pairingHandled.add(req.id);
+  let lastError = null;
+  // Retry terbatas: Connection Closed biasanya berarti socket berganti
+  // di tengah jalan; tunggu socket aktif berikutnya menampilkan QR.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const ctx = await waitPairingReady(45000);
+      const code = await ctx.sock.requestPairingCode(String(req.number));
+      await post('pairing_code', { id: req.id, code: String(code || '') });
+      console.log('Kode pairing nomor HP dibuat; lihat di menu admin Aplikasi WhatsApp.');
+      return;
+    } catch (e) {
+      lastError = e;
+      if (!/connection closed/i.test(e.message || '')) break;
+      console.error('Kode pairing gagal (Connection Closed), '
+        + 'menunggu socket baru, percobaan ' + attempt + '/3…');
+      await sleep(3000);
+    }
+  }
+  console.error('Gagal meminta kode pairing:', lastError && lastError.message);
+  await post('pairing_code', {
+    id: req.id,
+    error: 'Jembatan gagal meminta kode pairing ('
+      + (lastError && lastError.message || 'tidak diketahui')
+      + '). Pastikan jembatan berjalan, nomor benar, lalu minta ulang atau pakai QR.',
+  }).catch(() => {});
+}
+
+async function clearAuthState() {
+  // Sesi loggedOut tidak bisa dipakai lagi. Hapus hanya folder sesi
+  // jembatan ini, lalu sesi pairing baru dimulai bersih.
+  const resolved = path.resolve(AUTH_DIR);
+  if (resolved === path.parse(resolved).root) {
+    throw new Error('MIKHPAY_WA_AUTH_DIR tidak aman untuk dibersihkan');
+  }
+  await fs.promises.rm(resolved, { recursive: true, force: true });
+  await fs.promises.mkdir(resolved, { recursive: true });
+}
+
+async function connect(deps) {
+  if (connecting) return;
+  connecting = true;
+  try {
+    const { makeWASocket, useMultiFileAuthState, DisconnectReason,
+      fetchLatestBaileysVersion, pino } = deps;
+    const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+    const { version } = await fetchLatestBaileysVersion().catch(() => ({}));
+    const sock = makeWASocket({
+      version,
+      auth: state,
+      logger: pino({ level: 'silent' }),
+      markOnlineOnConnect: false,
+    });
+    const ctx = {
+      gen: ++generation, sock, state,
+      connState: 'connecting', qrAt: 0, closed: false,
+    };
+    active = ctx;
+
+    sock.ev.on('creds.update', () => {
+      if (isActive(ctx)) saveCreds();
+    });
+
+    sock.ev.on('connection.update', async (update) => {
+      if (!isActive(ctx)) return; // socket lama: abaikan sepenuhnya
+      const { connection, lastDisconnect, qr } = update;
+      if (connection) ctx.connState = connection;
+      if (qr) {
+        ctx.qrAt = Date.now();
+        console.log('QR pairing diterima; scan dari menu admin Aplikasi WhatsApp.');
+        await reportStatus('qr', { qr });
+      }
+      if (connection === 'open') {
+        const number = (sock.user && sock.user.id || '').split(':')[0].split('@')[0];
+        console.log('Terhubung sebagai', number);
+        await reportStatus('connected', { number });
+      }
+      if (connection === 'close') {
+        ctx.closed = true;
+        if (active === ctx) active = null;
+        const code = lastDisconnect && lastDisconnect.error
+          && lastDisconnect.error.output
+          && lastDisconnect.error.output.statusCode;
+        await reportStatus('offline', {});
+        if (code === DisconnectReason.loggedOut) {
+          console.error('Sesi WhatsApp keluar/dibanned (loggedOut). '
+            + 'Membersihkan auth-state dan memulai sesi pairing baru; '
+            + 'scan QR / minta kode lagi dari menu admin Aplikasi WhatsApp '
+            + 'dengan nomor khusus bot.');
+          try { await clearAuthState(); } catch (e) {
+            console.error('Gagal membersihkan auth-state:', e.message);
+          }
+        } else {
+          console.log('Koneksi putus, menyambung ulang dalam 5 detik…');
+        }
+        scheduleReconnect(deps);
+      }
+    });
+
+    // Hanya membalas chat masuk pribadi; grup/status/diri sendiri diabaikan.
+    sock.ev.on('messages.upsert', async ({ messages, type }) => {
+      if (!isActive(ctx) || type !== 'notify') return;
+      for (const msg of messages) {
+        try {
+          const jid = msg.key && msg.key.remoteJid || '';
+          if (!jid.endsWith('@s.whatsapp.net')) continue;
+          if (msg.key.fromMe) continue;
+          const number = jid.split('@')[0];
+          const text = (msg.message && (msg.message.conversation
+            || (msg.message.extendedTextMessage
+              && msg.message.extendedTextMessage.text))) || '';
+          if (!text.trim() || !rateAllow(number)) continue;
+          const data = await post('incoming', { number, text: text.slice(0, 500) });
+          const reply = data && data.reply;
+          if (!reply || !reply.text || !isActive(ctx)) continue;
+          await humanDelay();
+          if (!isActive(ctx)) continue;
+          if (reply.image_base64) {
+            await sock.sendMessage(jid, {
+              image: Buffer.from(reply.image_base64, 'base64'),
+              caption: reply.text,
+            });
+          } else {
+            await sock.sendMessage(jid, { text: reply.text });
+          }
+        } catch (e) {
+          console.error('Gagal memproses pesan masuk:', e.message);
+        }
+      }
+    });
+  } finally {
+    connecting = false;
+  }
+}
+
+function scheduleReconnect(deps) {
+  if (reconnectTimer) return; // satu jadwal saja, tidak menumpuk
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    connect(deps).catch((e) => {
+      console.error('Gagal menyambung ulang:', e.message);
+      scheduleReconnect(deps);
+    });
+  }, 5000);
+}
+
+/**
+ * Satu-satunya loop polling proses ini. Pairing request (take-once di
+ * server) dan outbox selalu ditangani socket aktif saat itu juga;
+ * tidak ada loop lama yang bisa mencuri permintaan untuk socket mati.
+ */
+async function pollLoop() {
+  for (;;) {
+    try {
+      const data = await post('outbox', {});
+      await handlePairingRequest(data && data.pairing_request);
+      const messages = (data && data.messages) || [];
+      if (messages.length) {
+        const ctx = active;
+        if (!ctx || ctx.closed || ctx.connState !== 'open') {
+          // Belum terhubung: jangan ack, antrean diambil lagi nanti.
+          await sleep(5000);
+          continue;
+        }
+        const acked = [];
+        for (const item of messages) {
+          if (!isActive(ctx)) break;
+          await humanDelay();
+          if (!isActive(ctx)) break;
+          await ctx.sock.sendMessage(item.number + '@s.whatsapp.net',
+            { text: item.text });
+          acked.push(item.id);
+        }
+        if (acked.length) await post('ack', { ids: acked });
+      }
+    } catch (e) {
+      console.error('Gagal mengambil antrean keluar:', e.message);
+      await sleep(10000);
+    }
+    await sleep(5000);
+  }
+}
+
 async function main() {
   const {
     default: makeWASocket,
@@ -74,118 +299,10 @@ async function main() {
     fetchLatestBaileysVersion,
   } = require('@whiskeysockets/baileys');
   const pino = require('pino');
-  const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-  const { version } = await fetchLatestBaileysVersion().catch(() => ({}));
-  const sock = makeWASocket({
-    version,
-    auth: state,
-    logger: pino({ level: 'silent' }),
-    markOnlineOnConnect: false,
-  });
-  sock.ev.on('creds.update', saveCreds);
-
-  sock.ev.on('connection.update', async (update) => {
-    const { connection, lastDisconnect, qr } = update;
-    if (qr) {
-      console.log('QR pairing diterima; scan dari menu admin Aplikasi WhatsApp.');
-      await reportStatus('qr', { qr });
-    }
-    if (connection === 'open') {
-      const number = (sock.user && sock.user.id || '').split(':')[0].split('@')[0];
-      console.log('Terhubung sebagai', number);
-      await reportStatus('connected', { number });
-    }
-    if (connection === 'close') {
-      const code = lastDisconnect && lastDisconnect.error
-        && lastDisconnect.error.output
-        && lastDisconnect.error.output.statusCode;
-      await reportStatus('offline', {});
-      if (code === DisconnectReason.loggedOut) {
-        console.error('Sesi WhatsApp keluar/dibanned. Hapus folder auth-state '
-          + 'dan pairing ulang dengan nomor khusus bot yang lain bila perlu.');
-        process.exit(1);
-      }
-      console.log('Koneksi putus, menyambung ulang dalam 5 detik…');
-      setTimeout(() => main().catch(fatal), 5000);
-    }
-  });
-
-  // Hanya membalas chat masuk pribadi; grup/status/diri sendiri diabaikan.
-  sock.ev.on('messages.upsert', async ({ messages, type }) => {
-    if (type !== 'notify') return;
-    for (const msg of messages) {
-      try {
-        const jid = msg.key && msg.key.remoteJid || '';
-        if (!jid.endsWith('@s.whatsapp.net')) continue;
-        if (msg.key.fromMe) continue;
-        const number = jid.split('@')[0];
-        const text = (msg.message && (msg.message.conversation
-          || (msg.message.extendedTextMessage
-            && msg.message.extendedTextMessage.text))) || '';
-        if (!text.trim() || !rateAllow(number)) continue;
-        const data = await post('incoming', { number, text: text.slice(0, 500) });
-        const reply = data && data.reply;
-        if (!reply || !reply.text) continue;
-        await humanDelay();
-        if (reply.image_base64) {
-          await sock.sendMessage(jid, {
-            image: Buffer.from(reply.image_base64, 'base64'),
-            caption: reply.text,
-          });
-        } else {
-          await sock.sendMessage(jid, { text: reply.text });
-        }
-      } catch (e) {
-        console.error('Gagal memproses pesan masuk:', e.message);
-      }
-    }
-  });
-
-  // Pairing pakai nomor HP: admin meminta kode 8 digit dari menu
-  // Aplikasi WhatsApp; permintaan datang lewat polling outbox, kode
-  // dilaporkan balik hanya ke server (tampil di admin, tidak di log).
-  const pairingHandled = new Set();
-  async function handlePairingRequest(req) {
-    if (!req || !req.id || !req.number || pairingHandled.has(req.id)) return;
-    pairingHandled.add(req.id);
-    try {
-      if (state.creds && state.creds.registered) {
-        throw new Error('Sesi WhatsApp sudah terdaftar/terhubung. '
-          + 'Hapus folder auth-state di server bila ingin pairing nomor lain.');
-      }
-      const code = await sock.requestPairingCode(String(req.number));
-      await post('pairing_code', { id: req.id, code: String(code || '') });
-      console.log('Kode pairing nomor HP dibuat; lihat di menu admin Aplikasi WhatsApp.');
-    } catch (e) {
-      console.error('Gagal meminta kode pairing:', e.message);
-      await post('pairing_code', {
-        id: req.id,
-        error: 'Jembatan gagal meminta kode pairing (' + e.message
-          + '). Pastikan jembatan berjalan, nomor benar, lalu minta ulang atau pakai QR.',
-      }).catch(() => {});
-    }
-  }
-
-  // Antrean keluar (kode voucher/status) dari MikhPay.
-  for (;;) {
-    try {
-      const data = await post('outbox', {});
-      await handlePairingRequest(data && data.pairing_request);
-      const messages = (data && data.messages) || [];
-      const acked = [];
-      for (const item of messages) {
-        await humanDelay();
-        await sock.sendMessage(item.number + '@s.whatsapp.net',
-          { text: item.text });
-        acked.push(item.id);
-      }
-      if (acked.length) await post('ack', { ids: acked });
-    } catch (e) {
-      console.error('Gagal mengambil antrean keluar:', e.message);
-      await sleep(10000);
-    }
-    await sleep(5000);
-  }
+  const deps = { makeWASocket, useMultiFileAuthState, DisconnectReason,
+    fetchLatestBaileysVersion, pino };
+  await connect(deps);
+  await pollLoop();
 }
 
 function fatal(e) {

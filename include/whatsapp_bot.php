@@ -257,11 +257,19 @@ if (!function_exists('mikhpay_wa_enabled')) {
     }
     /** Permintaan pending untuk jembatan (diambil sekali, lalu ditandai proses). */
     function mikhpay_wa_pairing_take_pending() {
-        $data = mikhpay_wa_pairing_load();
-        if (!$data || ($data['state'] ?? '') !== 'pending') return null;
-        $data['state'] = 'processing';
-        mikhpay_wa_pairing_save($data);
-        return ['id' => $data['id'], 'number' => $data['number']];
+        // Kunci eksklusif selama baca+ubah+tulis agar dua polling yang
+        // bersamaan tidak bisa mengambil permintaan yang sama.
+        $lock = @fopen(mikhpay_wa_pairing_file() . '.lock', 'c');
+        if ($lock) flock($lock, LOCK_EX);
+        try {
+            $data = mikhpay_wa_pairing_load();
+            if (!$data || ($data['state'] ?? '') !== 'pending') return null;
+            $data['state'] = 'processing';
+            mikhpay_wa_pairing_save($data);
+            return ['id' => $data['id'], 'number' => $data['number']];
+        } finally {
+            if ($lock) { flock($lock, LOCK_UN); fclose($lock); }
+        }
     }
     /** Jembatan melaporkan hasil requestPairingCode (kode hanya ke admin). */
     function mikhpay_wa_pairing_report($id, $code, $error) {

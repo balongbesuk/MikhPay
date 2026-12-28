@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.116] - 2026-12-29
+- **Jembatan WhatsApp: pairing nomor HP tidak lagi gagal "Connection Closed"**: sebelumnya tiap reconnect memulai loop polling baru sementara loop lama tetap hidup dengan socket yang sudah tertutup, sehingga permintaan kode pairing bisa diambil loop lama dan `requestPairingCode` dipanggil di socket mati. Kini satu socket aktif dan satu loop polling untuk seluruh proses; permintaan kode menunggu socket aktif menampilkan QR (maks 45 detik) dan diulang terbatas bila socket berganti di tengah jalan. Pengambilan permintaan pairing di server kini terkunci eksklusif (take-once). Bila sesi `loggedOut` (keluar/dibanned), jembatan membersihkan `auth-state/` dan memulai sesi pairing baru (QR/kode tampil lagi di admin) alih-alih berhenti buntu. Peringatan rawan banned tidak berubah.
+
 ### [MikhPay v3.2.115] - 2026-12-29
 - **Pairing Bot WhatsApp pakai nomor HP (kode 8 digit)**: selain scan QR, admin bisa mengisi nomor khusus bot di menu **Pembayaran > Aplikasi WhatsApp**, menekan **Minta Kode**, dan mengetik kode 8 digit yang muncul di HP nomor bot (WhatsApp > Perangkat tertaut > Tautkan dengan nomor telepon). Nomor 08xx dinormalisasi ke 62xx; permintaan hanya dari admin login + CSRF, kode hanya tampil di halaman admin (tidak dicatat ke log), permintaan/kode kedaluwarsa dalam 5 menit dan dihapus saat terhubung. Jembatan mengambil permintaan lewat polling outbox yang sudah ada dan memanggil `requestPairingCode` Baileys. Peringatan rawan banned tidak berubah.
 

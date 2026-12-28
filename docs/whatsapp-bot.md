@@ -86,7 +86,10 @@ token lama; perbarui konfigurasi jembatan sesudahnya.
 - Batas laju 20 pesan per nomor per 10 menit (di jembatan dan server).
 - HP nomor bot sebaiknya tetap online dan sesekali dibuka.
 
-Itu mengurangi risiko, bukan menghilangkannya. Bila nomor dibanned,
-ganti nomor khusus bot yang lain, hapus folder `auth-state/`, lalu
-pairing ulang. Pertimbangkan jalur resmi WhatsApp Business Platform
-dari Meta bila nomornya tidak boleh berisiko sama sekali.
+Itu mengurangi risiko, bukan menghilangkannya. Bila sesi keluar
+(`loggedOut`, mis. nomor dibanned), jembatan otomatis membersihkan
+folder `auth-state/` dan memulai sesi pairing baru — QR/kode pairing
+tampil lagi di menu admin; pairing ulang dengan nomor khusus bot yang
+lain bila nomor lama dibanned. Pertimbangkan jalur resmi WhatsApp
+Business Platform dari Meta bila nomornya tidak boleh berisiko sama
+sekali.
