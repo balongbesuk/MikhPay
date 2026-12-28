@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.114] - 2026-12-29
+- **Menu Aplikasi WhatsApp tidak lagi mental ke halaman login**: pemeriksaan lama "URL berakhir huruf p = halaman login" ikut menangkap `tab=tab-whatsapp` (berakhir huruf p), sehingga menu itu selalu menampilkan form login. Pemeriksaan kini hanya berlaku untuk `admin.php` tanpa parameter `id`.
+
 ### [MikhPay v3.2.113] - 2026-12-29
 - **Bot WhatsApp pemesanan voucher (opsional, default MATI — ⚠️ rawan banned)**: pelanggan chat ke nomor bot, memilih paket, membayar QRIS nominal unik, dan kode voucher dikirim otomatis ke chat WhatsApp, memakai jalur order/settlement yang sama dengan bot Telegram/webchat (satu pesanan pending per nomor, TTL 15 menit, pembayaran ambigu tetap ditahan untuk review admin). Koneksi memakai program jembatan Node kecil (`whatsapp-bridge/`, library Baileys) yang meneruskan chat ke `whatsapp_webhook.php` dengan token per-install dari menu admin (hanya hash disimpan, token ditampilkan sekali); QR pairing dan status koneksi tampil di menu **Pembayaran > Aplikasi WhatsApp**, lengkap toggle aktif/nonaktif. **Peringatan rawan banned** ditampilkan menonjol di menu itu, README, dan `docs/whatsapp-bot.md`: jalur ini tidak resmi, nomor bisa dibanned permanen oleh WhatsApp, gunakan nomor khusus bot bukan nomor utama/pribadi, risiko ditanggung pengguna dan bukan tanggung jawab MikhPay — aktivasi mensyaratkan admin mencentang persetujuan peringatan tersebut. Perilaku anti-banned bawaan: bot hanya membalas chat masuk (tidak broadcast, grup/status diabaikan), jeda balasan acak 2–6 detik, variasi kalimat pembuka, batas 20 pesan per nomor per 10 menit.
 

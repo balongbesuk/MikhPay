@@ -422,7 +422,7 @@ include_once('./lib/formatbytesbites.php');
 ?>
     
 <?php
-if ($id == "login" || substr($url, -1) == "p") {
+if ($id == "login" || ($id === '' && substr(parse_url($url, PHP_URL_PATH), -4) == ".php")) {
 
   // Brute-force rate limiting check
   $ipAddress = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
