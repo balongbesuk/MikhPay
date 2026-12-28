@@ -191,6 +191,112 @@ if (!function_exists('mikhpay_wa_enabled')) {
         ];
     }
 
+    /** Nomor pairing: 08xx -> 628xx, +62/62 tetap; hanya digit 10-15. */
+    function mikhpay_wa_normalize_pairing_number($raw) {
+        $digits = preg_replace('/[^0-9]/', '', (string)$raw);
+        if (strpos($digits, '0') === 0) $digits = '62' . substr($digits, 1);
+        return (strlen($digits) >= 10 && strlen($digits) <= 15) ? $digits : '';
+    }
+
+    /**
+     * Permintaan pairing pakai nomor HP (kode 8 digit) — berkas sementara
+     * di data/ (tertutup web): nomor+kode hanya hidup selama proses
+     * pairing (maks 5 menit), tidak dicatat ke log, dan dihapus saat
+     * terhubung/kedaluwarsa. Jembatan mengambil permintaan pending lewat
+     * polling outbox, memanggil requestPairingCode, lalu melaporkan kode.
+     */
+    function mikhpay_wa_pairing_file() {
+        return mikhpay_wa_base_dir() . '/data/whatsapp_pairing.json';
+    }
+    function mikhpay_wa_pairing_load() {
+        $data = json_decode((string)@file_get_contents(mikhpay_wa_pairing_file()), true);
+        if (!is_array($data) || empty($data['id'])) return null;
+        if (time() - (int)($data['requested_at'] ?? 0) > 300) {
+            @unlink(mikhpay_wa_pairing_file());
+            return null;
+        }
+        return $data;
+    }
+    function mikhpay_wa_pairing_save($data) {
+        $dir = dirname(mikhpay_wa_pairing_file());
+        if (!is_dir($dir)) @mkdir($dir, 0755, true);
+        return @file_put_contents(mikhpay_wa_pairing_file(),
+            json_encode($data), LOCK_EX) !== false;
+    }
+    /** Admin meminta kode pairing. Mengembalikan [sukses, pesan]. */
+    function mikhpay_wa_pairing_request($rawNumber) {
+        if (!mikhpay_wa_enabled()) {
+            return [false, 'Aktifkan Bot WhatsApp dulu sebelum meminta kode pairing.'];
+        }
+        $number = mikhpay_wa_normalize_pairing_number($rawNumber);
+        if ($number === '') {
+            return [false, 'Nomor HP bot tidak valid. Isi nomor khusus bot, mis. 0812xxxxxxx.'];
+        }
+        $status = mikhpay_wa_status();
+        if ($status['state'] === 'connected'
+            && (time() - $status['updated_at']) < 300) {
+            return [false, 'Bot WhatsApp sudah terhubung, tidak perlu pairing lagi.'];
+        }
+        $existing = mikhpay_wa_pairing_load();
+        if ($existing && time() - (int)$existing['requested_at'] < 30
+            && ($existing['state'] ?? '') !== 'error') {
+            return [false, 'Kode pairing baru saja diminta. Tunggu sebentar, lalu minta lagi bila belum muncul.'];
+        }
+        $data = [
+            'id' => bin2hex(random_bytes(8)),
+            'number' => $number,
+            'state' => 'pending',
+            'code' => '',
+            'error' => '',
+            'requested_at' => time(),
+        ];
+        if (!mikhpay_wa_pairing_save($data)) {
+            return [false, 'Gagal menyimpan permintaan pairing. Periksa izin tulis folder data/.'];
+        }
+        return [true, 'Permintaan kode pairing dikirim ke jembatan. Kode 8 digit akan muncul di halaman ini — ketik di HP nomor bot: WhatsApp > Perangkat tertaut > Tautkan dengan nomor telepon.'];
+    }
+    /** Permintaan pending untuk jembatan (diambil sekali, lalu ditandai proses). */
+    function mikhpay_wa_pairing_take_pending() {
+        $data = mikhpay_wa_pairing_load();
+        if (!$data || ($data['state'] ?? '') !== 'pending') return null;
+        $data['state'] = 'processing';
+        mikhpay_wa_pairing_save($data);
+        return ['id' => $data['id'], 'number' => $data['number']];
+    }
+    /** Jembatan melaporkan hasil requestPairingCode (kode hanya ke admin). */
+    function mikhpay_wa_pairing_report($id, $code, $error) {
+        $data = mikhpay_wa_pairing_load();
+        if (!$data || !hash_equals((string)$data['id'], (string)$id)) return false;
+        $code = strtoupper(preg_replace('/[^a-zA-Z0-9]/', '', (string)$code));
+        if (strlen($code) === 8) {
+            $data['state'] = 'code';
+            $data['code'] = $code;
+            $data['error'] = '';
+        } else {
+            $data['state'] = 'error';
+            $data['code'] = '';
+            $data['error'] = substr(trim((string)$error), 0, 200);
+            if ($data['error'] === '') $data['error'] = 'Jembatan gagal meminta kode pairing. Coba lagi atau pakai QR.';
+        }
+        return mikhpay_wa_pairing_save($data);
+    }
+    /** Keadaan pairing untuk admin: kode hanya bila masih segar. */
+    function mikhpay_wa_pairing_status() {
+        $data = mikhpay_wa_pairing_load();
+        if (!$data) return ['state' => '', 'code' => '', 'error' => '', 'number_masked' => ''];
+        $number = (string)($data['number'] ?? '');
+        return [
+            'state' => (string)($data['state'] ?? ''),
+            'code' => ($data['state'] ?? '') === 'code' ? (string)$data['code'] : '',
+            'error' => (string)($data['error'] ?? ''),
+            'number_masked' => $number !== ''
+                ? substr($number, 0, 4) . '••••' . substr($number, -3) : '',
+        ];
+    }
+    function mikhpay_wa_pairing_clear() {
+        @unlink(mikhpay_wa_pairing_file());
+    }
+
     function mikhpay_wa_greeting() {
         $variants = [
             'Halo! 👋',

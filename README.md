@@ -8,7 +8,7 @@ MikhPay (Mikrotik Hotspot Monitor & Transaction System) adalah aplikasi web berb
 
 Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 oleh Laksamadi Guko](https://github.com/laksa19/mikhmonv3) dan mengikuti lisensi GPL-3.0 dari proyek aslinya.
 
-**Versi saat ini: v3.2.111** — riwayat lengkap di [changelog.md](changelog.md).
+**Versi saat ini: v3.2.115** — riwayat lengkap di [changelog.md](changelog.md).
 
 ---
 
@@ -259,7 +259,10 @@ username bot, atau token yang tertanam di kode. Panduan lengkap
    tersimpan di `whatsapp-bridge/auth-state/` — jangan di-commit
    atau dibagikan.
 3. **Pairing**: scan QR yang muncul di menu Aplikasi WhatsApp dari
-   HP nomor bot (Perangkat tertaut > Tautkan perangkat).
+   HP nomor bot (Perangkat tertaut > Tautkan perangkat), **atau**
+   pakai nomor HP: isi nomor khusus bot, tekan **Minta Kode**, lalu
+   ketik kode 8 digit yang muncul di HP nomor bot (Perangkat
+   tertaut > Tautkan dengan nomor telepon).
 4. **Pelanggan membeli**: chat `menu` → balas nomor paket → bot
    mengirim gambar QRIS dengan nominal persis → bayar → kode
    voucher dikirim otomatis ke chat pelanggan.

@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.115] - 2026-12-29
+- **Pairing Bot WhatsApp pakai nomor HP (kode 8 digit)**: selain scan QR, admin bisa mengisi nomor khusus bot di menu **Pembayaran > Aplikasi WhatsApp**, menekan **Minta Kode**, dan mengetik kode 8 digit yang muncul di HP nomor bot (WhatsApp > Perangkat tertaut > Tautkan dengan nomor telepon). Nomor 08xx dinormalisasi ke 62xx; permintaan hanya dari admin login + CSRF, kode hanya tampil di halaman admin (tidak dicatat ke log), permintaan/kode kedaluwarsa dalam 5 menit dan dihapus saat terhubung. Jembatan mengambil permintaan lewat polling outbox yang sudah ada dan memanggil `requestPairingCode` Baileys. Peringatan rawan banned tidak berubah.
+
 ### [MikhPay v3.2.114] - 2026-12-29
 - **Menu Aplikasi WhatsApp tidak lagi mental ke halaman login**: pemeriksaan lama "URL berakhir huruf p = halaman login" ikut menangkap `tab=tab-whatsapp` (berakhir huruf p), sehingga menu itu selalu menampilkan form login. Pemeriksaan kini hanya berlaku untuk `admin.php` tanpa parameter `id`.
 

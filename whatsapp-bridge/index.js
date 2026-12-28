@@ -141,10 +141,36 @@ async function main() {
     }
   });
 
+  // Pairing pakai nomor HP: admin meminta kode 8 digit dari menu
+  // Aplikasi WhatsApp; permintaan datang lewat polling outbox, kode
+  // dilaporkan balik hanya ke server (tampil di admin, tidak di log).
+  const pairingHandled = new Set();
+  async function handlePairingRequest(req) {
+    if (!req || !req.id || !req.number || pairingHandled.has(req.id)) return;
+    pairingHandled.add(req.id);
+    try {
+      if (state.creds && state.creds.registered) {
+        throw new Error('Sesi WhatsApp sudah terdaftar/terhubung. '
+          + 'Hapus folder auth-state di server bila ingin pairing nomor lain.');
+      }
+      const code = await sock.requestPairingCode(String(req.number));
+      await post('pairing_code', { id: req.id, code: String(code || '') });
+      console.log('Kode pairing nomor HP dibuat; lihat di menu admin Aplikasi WhatsApp.');
+    } catch (e) {
+      console.error('Gagal meminta kode pairing:', e.message);
+      await post('pairing_code', {
+        id: req.id,
+        error: 'Jembatan gagal meminta kode pairing (' + e.message
+          + '). Pastikan jembatan berjalan, nomor benar, lalu minta ulang atau pakai QR.',
+      }).catch(() => {});
+    }
+  }
+
   // Antrean keluar (kode voucher/status) dari MikhPay.
   for (;;) {
     try {
       const data = await post('outbox', {});
+      await handlePairingRequest(data && data.pairing_request);
       const messages = (data && data.messages) || [];
       const acked = [];
       for (const item of messages) {

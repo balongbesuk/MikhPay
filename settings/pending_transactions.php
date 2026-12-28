@@ -1482,6 +1482,16 @@ uasort($profileSales, function($a, $b) {
                                     <div class="mp-android-hint" id="mpWaQrHint">QR muncul di sini saat jembatan berjalan dan menunggu pairing. Scan dari HP nomor bot: WhatsApp &gt; Perangkat tertaut &gt; Tautkan perangkat.</div>
                                 </div>
                             </div>
+
+                            <div class="mp-android-field">
+                                <label for="mpWaPairNumber">Pairing Pakai Nomor HP (Kode 8 Digit)</label>
+                                <div class="mp-android-control">
+                                    <input class="mp-android-input" type="tel" id="mpWaPairNumber" placeholder="Nomor HP bot, mis. 0812xxxxxxx" autocomplete="off" inputmode="tel" />
+                                    <button type="button" class="mp-android-btn mp-android-btn-primary" onclick="mpWaAction('whatsapp_pairing_request', this)"><i class="fa fa-key"></i> Minta Kode</button>
+                                </div>
+                                <div id="mpWaPairCode" style="display:none;font-size:28px;font-weight:700;letter-spacing:4px;margin-top:8px;"></div>
+                                <div class="mp-android-hint" id="mpWaPairHint">Alternatif tanpa scan QR: isi nomor khusus bot, tekan Minta Kode, lalu ketik kode 8 digit yang muncul di HP nomor bot: WhatsApp &gt; Perangkat tertaut &gt; Tautkan dengan nomor telepon. Kode cepat kedaluwarsa — minta ulang bila gagal.</div>
+                            </div>
                         </div>
 
                         <div class="mp-android-steps">
@@ -1489,7 +1499,7 @@ uasort($profileSales, function($a, $b) {
                             <ol>
                                 <li>Siapkan <strong>nomor WhatsApp khusus bot</strong> (bukan nomor utama), baca peringatan di atas, centang persetujuan, lalu tekan <strong>Aktifkan</strong>.</li>
                                 <li>Salin token jembatan yang tampil sekali itu, jalankan program <code>whatsapp-bridge</code> di server yang sama (panduan: <code>docs/whatsapp-bot.md</code>).</li>
-                                <li>Scan QR pairing yang muncul di halaman ini dari HP nomor bot.</li>
+                                <li>Pairing dari HP nomor bot: scan QR yang muncul di halaman ini, <strong>atau</strong> pakai nomor HP — isi nomor bot, tekan <strong>Minta Kode</strong>, lalu ketik kode 8 digitnya di WhatsApp &gt; Perangkat tertaut &gt; Tautkan dengan nomor telepon.</li>
                                 <li>Uji dari nomor lain: chat <b>menu</b> ke nomor bot, beli paket termurah sampai kode voucher masuk chat.</li>
                             </ol>
                         </div>
@@ -2215,6 +2225,20 @@ function mpWaApply(data) {
             ? 'Sudah terhubung, tidak perlu scan QR.'
             : 'QR muncul di sini saat jembatan berjalan dan menunggu pairing. Scan dari HP nomor bot: WhatsApp > Perangkat tertaut > Tautkan perangkat.';
     }
+    var pairCode = document.getElementById('mpWaPairCode');
+    var pairHint = document.getElementById('mpWaPairHint');
+    if (pairCode && data.pairing_code) {
+        pairCode.textContent = data.pairing_code.slice(0, 4) + '-' + data.pairing_code.slice(4);
+        pairCode.style.display = 'block';
+        if (pairHint) pairHint.textContent = 'Ketik kode ini di HP nomor bot' + (data.pairing_number_masked ? ' (' + data.pairing_number_masked + ')' : '') + ': WhatsApp > Perangkat tertaut > Tautkan dengan nomor telepon. Kode cepat kedaluwarsa.';
+    } else if (pairCode) {
+        pairCode.style.display = 'none';
+        if (pairHint && data.pairing_state === 'error' && data.pairing_error) {
+            pairHint.textContent = data.pairing_error;
+        } else if (pairHint && (data.pairing_state === 'pending' || data.pairing_state === 'processing')) {
+            pairHint.textContent = 'Meminta kode ke WhatsApp lewat jembatan… tunggu beberapa detik.';
+        }
+    }
 }
 function mpWaAction(action, btn) {
     var extra = {};
@@ -2225,6 +2249,14 @@ function mpWaAction(action, btn) {
             return;
         }
         extra.whatsapp_risk_ack = '1';
+    }
+    if (action === 'whatsapp_pairing_request') {
+        var num = document.getElementById('mpWaPairNumber');
+        if (!num || !num.value.trim()) {
+            showToastNotification('Aplikasi WhatsApp', 'Isi nomor HP khusus bot dulu, mis. 0812xxxxxxx.');
+            return;
+        }
+        extra.whatsapp_pairing_number = num.value.trim();
     }
     btn.disabled = true;
     mpAndroidPost(action, extra).then(function(data) {

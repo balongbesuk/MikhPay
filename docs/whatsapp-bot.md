@@ -61,8 +61,16 @@ nomor pengirim itu sendiri.
    terus. Sesi WhatsApp tersimpan di folder `whatsapp-bridge/auth-state/`
    — folder ini berisi kredensial sesi nomor bot: **jangan** di-commit,
    jangan dibagikan, dan pastikan tidak bisa diakses dari web.
-4. QR pairing muncul di menu **Aplikasi WhatsApp**. Scan dari HP
-   nomor bot: WhatsApp > Perangkat tertaut > Tautkan perangkat.
+4. Pairing dari HP nomor bot, pilih salah satu:
+   - **Scan QR**: QR pairing muncul di menu **Aplikasi WhatsApp**.
+     Scan dari HP nomor bot: WhatsApp > Perangkat tertaut >
+     Tautkan perangkat.
+   - **Kode nomor HP**: isi nomor khusus bot di menu yang sama
+     (08xx boleh, dinormalisasi ke 62xx), tekan **Minta Kode**,
+     lalu ketik kode 8 digit yang muncul di HP nomor bot:
+     WhatsApp > Perangkat tertaut > Tautkan dengan nomor telepon.
+     Kode cepat kedaluwarsa; minta ulang bila gagal. Kode hanya
+     tampil di halaman admin dan tidak dicatat ke log.
 5. Uji dari nomor lain: chat `menu`, beli paket termurah sampai kode
    voucher masuk chat.
 

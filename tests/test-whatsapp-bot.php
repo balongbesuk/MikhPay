@@ -109,6 +109,26 @@ $reply = mikhpay_wa_handle_message('6281234567890', 'batal');
 check('batal pesanan', strpos($reply['text'], 'dibatalkan') !== false
     && mikhpay_wa_pending_order('6281234567890') === null);
 
+// Pairing pakai nomor HP (kode 8 digit).
+check('pairing: 08 -> 62', mikhpay_wa_normalize_pairing_number('0812-3456-7890') === '6281234567890');
+check('pairing: +62 tetap', mikhpay_wa_normalize_pairing_number('+62 812 3456 7890') === '6281234567890');
+check('pairing: nomor pendek ditolak', mikhpay_wa_normalize_pairing_number('0812') === '');
+list($pairOk, $pairMsg) = mikhpay_wa_pairing_request('081234567890');
+check('pairing: permintaan diterima', $pairOk === true);
+$pairReq = mikhpay_wa_pairing_take_pending();
+check('pairing: jembatan mengambil permintaan', $pairReq !== null
+    && $pairReq['number'] === '6281234567890');
+check('pairing: permintaan hanya diambil sekali', mikhpay_wa_pairing_take_pending() === null);
+check('pairing: id salah ditolak', mikhpay_wa_pairing_report('salah', 'ABCD1234', '') === false);
+check('pairing: kode dilaporkan', mikhpay_wa_pairing_report($pairReq['id'], 'abcd-1234', '') === true);
+$pairStatus = mikhpay_wa_pairing_status();
+check('pairing: kode tampil untuk admin', $pairStatus['code'] === 'ABCD1234'
+    && strpos($pairStatus['number_masked'], '7890') === false);
+list($pairOk2, $pairMsg2) = mikhpay_wa_pairing_request('081234567890');
+check('pairing: minta ulang terlalu cepat ditolak', $pairOk2 === false);
+mikhpay_wa_pairing_clear();
+check('pairing: dibersihkan', mikhpay_wa_pairing_status()['code'] === '');
+
 // Status jembatan tersimpan tanpa rahasia.
 mikhpay_wa_status_save(['state' => 'qr', 'qr' => 'qr-data-uji', 'number' => '']);
 $status = mikhpay_wa_status();

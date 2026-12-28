@@ -10,8 +10,10 @@
  * Aksi (POST JSON):
  *   incoming {number, text}  -> balasan bot {reply:{text,image_base64}}
  *   outbox   {}              -> antrean pesan keluar (voucher/status)
+ *                               + pairing_request pending bila ada
  *   ack      {ids:[...]}     -> hapus antrean yang sudah terkirim
  *   status   {state,number,qr} -> status koneksi/pairing untuk admin
+ *   pairing_code {id,code|error} -> hasil requestPairingCode jembatan
  */
 
 error_reporting(E_ALL);
@@ -52,11 +54,19 @@ if ($action === 'status') {
         'number' => mikhpay_wa_normalize_number($body['number'] ?? ''),
         'qr' => $state === 'qr' ? (string)($body['qr'] ?? '') : '',
     ]);
+    if ($state === 'connected') mikhpay_wa_pairing_clear();
     echo json_encode(['status' => 'ok']);
     exit;
 }
+if ($action === 'pairing_code') {
+    $ok = mikhpay_wa_pairing_report($body['id'] ?? '', $body['code'] ?? '',
+        $body['error'] ?? '');
+    echo json_encode(['status' => $ok ? 'ok' : 'stale']);
+    exit;
+}
 if ($action === 'outbox') {
-    echo json_encode(['status' => 'ok', 'messages' => mikhpay_wa_outbox_list()]);
+    echo json_encode(['status' => 'ok', 'messages' => mikhpay_wa_outbox_list(),
+        'pairing_request' => mikhpay_wa_pairing_take_pending()]);
     exit;
 }
 if ($action === 'ack') {

@@ -262,7 +262,7 @@ if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
 // yang disimpan. Semua lewat POST + sesi admin + CSRF.
 if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
     && isset($_POST['action'])
-    && in_array($_POST['action'], array('whatsapp_bot_enable', 'whatsapp_bot_disable', 'whatsapp_bridge_token_generate', 'whatsapp_bot_status'), true)) {
+    && in_array($_POST['action'], array('whatsapp_bot_enable', 'whatsapp_bot_disable', 'whatsapp_bridge_token_generate', 'whatsapp_bot_status', 'whatsapp_pairing_request'), true)) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store, private');
     $mpWaJson = function($payload, $status = 200) {
@@ -310,12 +310,26 @@ if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
         $mpWaPayload['bridge_token'] = $mpWaToken;
         $mpWaPayload['message'] = 'Token jembatan baru dibuat, token lama tidak berlaku. Salin sekarang — hanya ditampilkan sekali — dan perbarui konfigurasi whatsapp-bridge.';
         writeAppLog('WHATSAPP_BRIDGE_TOKEN_GENERATED', 'Token jembatan WhatsApp baru dibuat admin.');
+    } elseif ($_POST['action'] === 'whatsapp_pairing_request') {
+        // Pairing pakai nomor HP: nomor tidak dicatat ke log; kode 8 digit
+        // hanya tampil di halaman admin ini lewat polling status.
+        list($mpWaPairOk, $mpWaPairMsg) = mikhpay_wa_pairing_request(
+            isset($_POST['whatsapp_pairing_number']) ? (string)$_POST['whatsapp_pairing_number'] : '');
+        if (!$mpWaPairOk) {
+            $mpWaJson(array('success' => false, 'message' => $mpWaPairMsg), 400);
+        }
+        $mpWaPayload['message'] = $mpWaPairMsg;
     }
     $mpWaStatus = mikhpay_wa_status();
     $mpWaPayload['enabled'] = $mpWaStatus['enabled'];
     $mpWaPayload['state'] = $mpWaStatus['state'];
     $mpWaPayload['number'] = $mpWaStatus['number'];
     $mpWaPayload['has_token'] = $mpWaStatus['has_token'];
+    $mpWaPairing = mikhpay_wa_pairing_status();
+    $mpWaPayload['pairing_state'] = $mpWaPairing['state'];
+    $mpWaPayload['pairing_code'] = $mpWaPairing['code'];
+    $mpWaPayload['pairing_error'] = $mpWaPairing['error'];
+    $mpWaPayload['pairing_number_masked'] = $mpWaPairing['number_masked'];
     if ($mpWaStatus['state'] === 'qr' && $mpWaStatus['qr'] !== ''
         && (time() - $mpWaStatus['updated_at']) < 120) {
         include_once('./lib/qr_png.php');
