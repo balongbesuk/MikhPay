@@ -35,9 +35,33 @@ Pelanggan bisa membeli voucher hotspot langsung dari WhatsApp:
    WhatsApp pelanggan.
 
 Perintah pelanggan: `menu` (daftar paket), nomor/nama paket (pesan),
+`voucher saya` (voucher/pesanan yang dibeli nomor itu sendiri),
 `status` (cek pesanan / kirim ulang kode), `batal` (batalkan pesanan
-pending). Satu pesanan pending per nomor; pesanan hanya dibuat untuk
-nomor pengirim itu sendiri.
+pending), `hubungi admin` (nomor WhatsApp Support dari pengaturan
+portal), `bantuan` (semua perintah). Satu pesanan pending per nomor;
+pesanan hanya dibuat untuk nomor pengirim itu sendiri.
+
+## Pengingat voucher mau habis (opt-in)
+
+Sesudah voucher terkirim, bot menawarkan pengingat masa habis.
+Hanya pelanggan yang membalas `YA` yang diingatkan — sekali per
+voucher, menjelang habis (waktu habis pasti dibaca dari MikroTik
+seperti pengingat bot Telegram; voucher yang belum pernah login
+tidak diingatkan), lewat antrean keluar yang sama dengan jeda acak
+jembatan dan batas jumlah per jalan cron. Balas `STOP` untuk
+berhenti. Tidak ada broadcast ke nomor yang tidak menyetujui.
+Pengingat berjalan lewat cron `process/cron_retry.php` yang sama
+dengan pengingat Telegram — jadwalkan tiap 5 menit.
+
+## Notifikasi admin bila jembatan terputus
+
+Pada transisi terhubung → terputus (termasuk sesi `loggedOut`,
+mungkin dibanned), admin dikabari lewat notifikasi Telegram yang
+sudah ada (token + Chat ID notifikasi admin) bahwa pelanggan
+sementara tidak bisa pesan via WhatsApp. Cooldown 30 menit agar
+koneksi putus-nyambung tidak men-spam admin. Bila proses jembatan
+mati total tanpa sempat melapor, notifikasi tidak terkirim — cek
+status di menu **Pembayaran > Aplikasi WhatsApp**.
 
 ## Cara mengaktifkan
 
@@ -80,7 +104,8 @@ token lama; perbarui konfigurasi jembatan sesudahnya.
 
 ## Perilaku anti-banned bawaan
 
-- Bot **hanya membalas chat masuk**, tidak pernah broadcast/kirim
+- Bot **hanya membalas chat masuk** dan mengirim pengingat masa
+  habis ke pelanggan yang opt-in; tidak pernah broadcast/kirim
   massal. Pesan grup, status, dan pesan dari diri sendiri diabaikan.
 - Jeda balasan acak 2–6 detik dan variasi kalimat pembuka.
 - Batas laju 20 pesan per nomor per 10 menit (di jembatan dan server).

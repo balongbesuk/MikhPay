@@ -81,22 +81,27 @@ if (is_array($files)) {
 }
 
 // Pengingat voucher mau habis untuk pembeli bot Telegram (sekali per
-// voucher, tombol Beli Lagi). Bot mati/belum disambungkan = tidak ada
-// yang dikirim. Jadwalkan cron ini berkala (mis. tiap 5-15 menit)
-// agar pengingatnya tepat waktu.
+// voucher, tombol Beli Lagi) dan pembeli bot WhatsApp yang opt-in
+// (balas YA sesudah membeli; sekali per voucher lewat outbox).
+// Bot mati/belum disambungkan = tidak ada yang dikirim. Jadwalkan
+// cron ini berkala (mis. tiap 5-15 menit) agar pengingatnya tepat waktu.
 include_once(dirname(__FILE__) . '/../include/telegram_bot.php');
 $expiryReminders = mikhpay_tg_send_expiry_reminders();
+include_once(dirname(__FILE__) . '/../include/whatsapp_bot.php');
+$waExpiryReminders = mikhpay_wa_send_expiry_reminders();
 
 // Output summary response
 if (php_sapi_name() === 'cli') {
     echo "Cron completed. Processed: " . $processedCount . ", Failed: " . $failedCount
-        . ", Expiry reminders: " . $expiryReminders . "\n";
+        . ", Expiry reminders: " . $expiryReminders
+        . ", WhatsApp expiry reminders: " . $waExpiryReminders . "\n";
 } else {
     echo json_encode([
         'status' => 'completed',
         'processed_retries' => $processedCount,
         'failed_retries' => $failedCount,
-        'expiry_reminders' => $expiryReminders
+        'expiry_reminders' => $expiryReminders,
+        'whatsapp_expiry_reminders' => $waExpiryReminders
     ]);
 }
 ?>

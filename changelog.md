@@ -2,6 +2,11 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.119] - 2026-12-29
+- **Bot WhatsApp: notifikasi admin bila jembatan terputus**: pada transisi terhubung → terputus (termasuk `loggedOut`/mungkin dibanned), admin dikabari lewat notifikasi Telegram yang sudah ada bahwa pelanggan sementara tidak bisa pesan via WhatsApp dan diminta cek menu **Pembayaran > Aplikasi WhatsApp**. Cooldown 30 menit agar koneksi putus-nyambung tidak men-spam admin.
+- **Bot WhatsApp: menu cepat** — ketik *voucher saya* (voucher/pesanan yang dibeli nomor itu sendiri saja, lengkap status terhubung), *hubungi admin* (nomor WhatsApp Support dari pengaturan portal), dan *bantuan* (semua perintah). Perintah tampil juga di kaki daftar paket.
+- **Bot WhatsApp: pengingat voucher mau habis (opt-in)** — sesudah voucher terkirim bot menawarkan pengingat; hanya pelanggan yang membalas *YA* yang diingatkan, sekali per voucher menjelang habis (waktu habis pasti dari MikroTik, pola pengingat bot Telegram), lewat antrean keluar yang sama dengan batas per jalan cron, dan berhenti bila membalas *STOP*. Tidak ada broadcast ke nomor yang tidak menyetujui. Berjalan lewat cron `process/cron_retry.php` yang sama dengan pengingat Telegram. Peringatan rawan banned tidak berubah.
+
 ### [MikhPay v3.2.118] - 2026-12-29
 - **Tombol Beli via WhatsApp di portal**: bila bot WhatsApp aktif (termasuk persetujuan peringatan rawan banned) dan jembatannya terhubung, portal pelanggan menampilkan tautan **Beli via WhatsApp** di menu atas, hero, dan navigasi bawah HP — membuka chat ke nomor bot dengan pesan awal "menu". Bila bot nonaktif/belum terhubung, tombol tidak tampil dan portal tidak berubah. Nomor bot berasal dari status jembatan instalasi masing-masing, tidak ada nomor tertanam di kode. Peringatan rawan banned tidak berubah.
 

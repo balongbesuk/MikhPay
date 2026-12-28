@@ -8,7 +8,7 @@ MikhPay (Mikrotik Hotspot Monitor & Transaction System) adalah aplikasi web berb
 
 Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 oleh Laksamadi Guko](https://github.com/laksa19/mikhmonv3) dan mengikuti lisensi GPL-3.0 dari proyek aslinya.
 
-**Versi saat ini: v3.2.118** — riwayat lengkap di [changelog.md](changelog.md).
+**Versi saat ini: v3.2.119** — riwayat lengkap di [changelog.md](changelog.md).
 
 ---
 
@@ -25,7 +25,7 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
 
 3. **Verifikasi Pembayaran Otomatis Hybrid (`qris_verify.php` & `GoPayMerchantService.php`)**
    - **Dukungan GoPay Direct API & Android Forwarder / MacroDroid**: Mendukung pembacaan mutasi GoBiz langsung dari server maupun via webhook notifikasi HP, dilengkapi kunci transaksi global (`data/settlement.lock`) untuk mengurangi risiko voucher ganda.
-   - **Auto-Cleanup & Retry**: Dilengkapi *cronjob* pembersih transaksi kedaluwarsa (`process/cron_qris.php`, transaksi pending yang melewati TTL pesanan 15 menit dibersihkan agar kode unik bisa dipakai lagi) dan *worker retry* otomatis (`process/cron_retry.php`) untuk transaksi yang sudah lunas saat router sempat offline, sekaligus pengirim pengingat voucher mau habis ke bot Telegram. Jadwal ketiganya dirangkum di bagian **Jadwal Cron** di bawah.
+   - **Auto-Cleanup & Retry**: Dilengkapi *cronjob* pembersih transaksi kedaluwarsa (`process/cron_qris.php`, transaksi pending yang melewati TTL pesanan 15 menit dibersihkan agar kode unik bisa dipakai lagi) dan *worker retry* otomatis (`process/cron_retry.php`) untuk transaksi yang sudah lunas saat router sempat offline, sekaligus pengirim pengingat voucher mau habis ke bot Telegram + bot WhatsApp (opt-in). Jadwal ketiganya dirangkum di bagian **Jadwal Cron** di bawah.
 
 4. **Penguatan Keamanan Sistem (Security Hardening)**
    - **Brute-Force & CSRF Protection**: Membatasi kegagalan login maksimal **5 kali** (cooldown **10 menit**) serta wajib verifikasi token CSRF pada aksi sensitif admin.
@@ -52,6 +52,8 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
    - **Pesan Voucher dari Chat WhatsApp**: Pelanggan chat ke nomor bot, memilih paket, membayar QRIS nominal unik, lalu kode voucher dikirim otomatis ke chat — alur yang sama dengan bot Telegram, memakai jalur order/settlement yang sama.
    - **⚠️ Peringatan Rawan Banned**: Fitur ini memakai jalur **tidak resmi** (program jembatan Baileys yang meniru WhatsApp Web), bukan API resmi WhatsApp/Meta. Nomor yang dipakai **bisa dibanned permanen oleh WhatsApp**. Gunakan nomor khusus bot, bukan nomor utama/pribadi; risiko banned sepenuhnya ditanggung pengguna dan bukan tanggung jawab MikhPay. Admin wajib menyetujui peringatan ini di menu **Pembayaran > Aplikasi WhatsApp** sebelum fitur bisa diaktifkan.
    - **Anti-Banned Bawaan**: Bot hanya membalas chat masuk (tidak broadcast), jeda balasan acak, variasi kalimat, dan batas laju per nomor.
+   - **Menu Cepat & Pengingat Opt-In**: Pelanggan bisa ketik *voucher saya* (voucher nomor itu sendiri), *hubungi admin*, dan *bantuan*. Sesudah membeli, bot menawarkan pengingat voucher mau habis — hanya yang membalas *YA* yang diingatkan (sekali per voucher, berhenti dengan *STOP*), lewat cron `process/cron_retry.php`.
+   - **Notifikasi Admin**: Bila jembatan terputus/sesi keluar (mungkin dibanned), admin dikabari lewat notifikasi Telegram yang sudah ada (cooldown anti-spam).
    - **Tautan di Website**: Begitu bot aktif dan jembatan terhubung, portal pelanggan otomatis menampilkan tombol **Beli via WhatsApp** (menu atas, hero, navigasi bawah HP) yang membuka chat ke nomor bot dengan pesan awal "menu"; bila bot nonaktif/belum terhubung, tombol tidak tampil.
    - **Generik untuk Semua Instalasi**: Tidak ada domain, nomor, atau token yang tertanam di kode. Panduan lengkap: [docs/whatsapp-bot.md](docs/whatsapp-bot.md).
 
@@ -282,7 +284,7 @@ Tiga worker latar belakang MikhPay berjalan lewat cron server. Tanpa jadwal ini,
 | Berkas | Interval | Fungsi | Wajib bila |
 | :--- | :--- | :--- | :--- |
 | `process/gopay_sync.php` | **tiap 1 menit** (`* * * * *`) | Polling mutasi GoBiz, heartbeat + refresh token GoPay di server, mencocokkan pembayaran saat pembeli menutup browser | Memakai GoPay Merchant Direct API |
-| `process/cron_retry.php` | **tiap 5 menit** (`*/5 * * * *`) | Retry penerbitan voucher yang sudah lunas saat router sempat offline + pengingat voucher mau habis ke bot Telegram | Memakai QRIS (dianjurkan selalu) / bot Telegram |
+| `process/cron_retry.php` | **tiap 5 menit** (`*/5 * * * *`) | Retry penerbitan voucher yang sudah lunas saat router sempat offline + pengingat voucher mau habis ke bot Telegram + bot WhatsApp (opt-in) | Memakai QRIS (dianjurkan selalu) / bot Telegram/WhatsApp |
 | `process/cron_qris.php` | tiap 5–15 menit | Membersihkan transaksi pending yang melewati TTL pesanan 15 menit agar kode unik bisa dipakai lagi | Memakai QRIS |
 
 Contoh aaPanel (menu **Cron > Shell Script**, Execute user `www`): `php /www/wwwroot/domainanda.com/process/cron_retry.php` dengan siklus **N Minutes (5)**. Contoh `crontab -e` Linux:

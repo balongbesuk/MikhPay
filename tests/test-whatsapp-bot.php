@@ -142,5 +142,88 @@ check('portal: terhubung = tautan wa.me menu',
 mikhpay_wa_setting_set('whatsapp_bot_enabled', '0');
 check('portal: dinonaktifkan = tanpa tautan', mikhpay_wa_portal_bot_url() === '');
 
+// Menu cepat: voucher saya / hubungi admin / bantuan.
+mikhpay_wa_setting_set('whatsapp_bot_enabled', '1');
+$GLOBALS['mikhpay_tg_active_users_override'] = function ($orders) { return []; };
+// Tulis keadaan lunas pesanan pertama ke berkas (deliver tadi hanya
+// mengubah array di memori, seperti settlement asli yang menulis berkas).
+writeTransactionFile($base . '/voucher/trans-MK-WA-TEST-1.php', [
+    'status' => 'settlement', 'order_id' => 'MK-WA-TEST-1', 'session' => 'sesi',
+    'profile' => '1-Hari', 'price' => 5045, 'validity' => '1d',
+    'created_at' => time() - 3600, 'paid_at' => time() - 3600,
+    'channel' => 'whatsapp', 'whatsapp_number' => '6281234567890',
+    'username' => 'abcd1234', 'password' => 'abcd1234',
+]);
+$reply = mikhpay_wa_handle_message('6281234567890', 'menu');
+check('menu: perintah cepat tampil', strpos($reply['text'], 'voucher saya') !== false
+    && strpos($reply['text'], 'hubungi admin') !== false);
+$reply = mikhpay_wa_handle_message('6281234567890', '🎫 Voucher Saya');
+check('voucher saya: voucher sendiri tampil', strpos($reply['text'], 'abcd1234') !== false);
+$reply = mikhpay_wa_handle_message('6289999999999', 'voucher saya');
+check('voucher saya: nomor lain kosong', strpos($reply['text'], 'abcd1234') === false
+    && strpos($reply['text'], 'Belum ada voucher') !== false);
+$reply = mikhpay_wa_handle_message('6281234567890', 'hubungi admin');
+check('hubungi admin: belum diatur jujur', strpos($reply['text'], 'belum diatur') !== false);
+mikhpay_wa_setting_set('portal_support_wa', '6287777777777');
+$reply = mikhpay_wa_handle_message('6281234567890', 'hubungi admin');
+check('hubungi admin: tautan support', strpos($reply['text'], 'https://wa.me/6287777777777') !== false);
+$reply = mikhpay_wa_handle_message('6281234567890', 'bantuan');
+check('bantuan: daftar perintah', strpos($reply['text'], 'voucher saya') !== false
+    && strpos($reply['text'], 'STOP') !== false);
+
+// Opt-in pengingat: YA hanya sesudah membeli via WA, STOP berhenti.
+$reply = mikhpay_wa_handle_message('6289999999999', 'YA');
+check('opt-in: belum membeli ditolak', mikhpay_wa_reminder_optin_state('6289999999999') === ''
+    && strpos($reply['text'], 'sudah membeli') !== false);
+$reply = mikhpay_wa_handle_message('6281234567890', 'YA');
+check('opt-in: pembeli bisa YA', mikhpay_wa_reminder_optin_state('6281234567890') === 'in'
+    && strpos($reply['text'], 'Pengingat aktif') !== false);
+
+// Pengingat masa habis: hanya opt-in, sekali per voucher.
+$now = time();
+foreach ([['MK-WA-REM-1', '6281234567890', 'remind123'], ['MK-WA-REM-2', '6289999999999', 'noremind1']] as $r) {
+    writeTransactionFile($base . '/voucher/trans-' . $r[0] . '.php', [
+        'status' => 'settlement', 'order_id' => $r[0], 'session' => 'sesi',
+        'profile' => '1-Hari', 'price' => 5045, 'validity' => '1d',
+        'created_at' => $now - 23 * 3600, 'paid_at' => $now - 23 * 3600,
+        'channel' => 'whatsapp', 'whatsapp_number' => $r[1],
+        'username' => $r[2], 'password' => $r[2],
+    ]);
+}
+$GLOBALS['mikhpay_tg_voucher_expiry_override'] = function ($trans) use ($now) {
+    return $now + 3600;
+};
+$sent = mikhpay_wa_send_expiry_reminders($now);
+$outbox = mikhpay_wa_outbox_list();
+check('pengingat: hanya opt-in terkirim', $sent === 1 && count($outbox) === 1
+    && $outbox[0]['number'] === '6281234567890'
+    && strpos($outbox[0]['text'], 'mau habis') !== false);
+check('pengingat: sekali per voucher', mikhpay_wa_send_expiry_reminders($now) === 0);
+$reply = mikhpay_wa_handle_message('6281234567890', 'STOP');
+check('opt-out: STOP berhenti', mikhpay_wa_reminder_optin_state('6281234567890') === 'out'
+    && strpos($reply['text'], 'dimatikan') !== false);
+unset($GLOBALS['mikhpay_tg_voucher_expiry_override']);
+
+// Notifikasi admin: hanya transisi connected -> putus, ada cooldown.
+$adminMsgs = [];
+$GLOBALS['mikhpay_wa_admin_notify_override'] = function ($msg) use (&$adminMsgs) {
+    $adminMsgs[] = $msg;
+    return true;
+};
+check('notif admin: qr->offline diam',
+    mikhpay_wa_notify_admin_disconnected('qr', 'offline') === false && count($adminMsgs) === 0);
+check('notif admin: connected->offline terkirim',
+    mikhpay_wa_notify_admin_disconnected('connected', 'offline') === true
+    && count($adminMsgs) === 1
+    && strpos($adminMsgs[0], 'tidak bisa pesan voucher lewat WhatsApp') !== false);
+check('notif admin: cooldown anti-spam',
+    mikhpay_wa_notify_admin_disconnected('connected', 'offline', 'logged_out') === false
+    && count($adminMsgs) === 1);
+@unlink($base . '/data/whatsapp_admin_notify.json');
+check('notif admin: loggedOut disebut mungkin banned',
+    mikhpay_wa_notify_admin_disconnected('connected', 'offline', 'logged_out') === true
+    && strpos($adminMsgs[1], 'dibanned') !== false);
+unset($GLOBALS['mikhpay_wa_admin_notify_override']);
+
 echo $fail === 0 ? "\nSemua uji lulus.\n" : "\n$fail uji GAGAL.\n";
 exit($fail === 0 ? 0 : 1);

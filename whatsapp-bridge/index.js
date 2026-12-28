@@ -279,7 +279,8 @@ async function connect(deps) {
         const code = lastDisconnect && lastDisconnect.error
           && lastDisconnect.error.output
           && lastDisconnect.error.output.statusCode;
-        await reportStatus('offline', {});
+        await reportStatus('offline',
+          code === DisconnectReason.loggedOut ? { reason: 'logged_out' } : {});
         if (code === DisconnectReason.loggedOut) {
           console.error('Sesi WhatsApp keluar/dibanned (loggedOut). '
             + 'Membersihkan auth-state dan memulai sesi pairing baru; '

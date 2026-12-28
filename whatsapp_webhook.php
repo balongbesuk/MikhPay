@@ -49,12 +49,17 @@ $action = isset($body['action']) ? (string)$body['action'] : '';
 if ($action === 'status') {
     $state = in_array($body['state'] ?? '', ['offline', 'connecting', 'qr', 'connected'], true)
         ? $body['state'] : 'offline';
+    $prevState = mikhpay_wa_status()['state'];
     mikhpay_wa_status_save([
         'state' => $state,
         'number' => mikhpay_wa_normalize_number($body['number'] ?? ''),
         'qr' => $state === 'qr' ? (string)($body['qr'] ?? '') : '',
     ]);
     if ($state === 'connected') mikhpay_wa_pairing_clear();
+    // Kabari admin (Telegram) hanya pada transisi connected -> putus,
+    // dengan cooldown di dalam fungsinya agar tidak spam.
+    mikhpay_wa_notify_admin_disconnected($prevState, $state,
+        (string)($body['reason'] ?? ''));
     echo json_encode(['status' => 'ok']);
     exit;
 }
