@@ -134,5 +134,13 @@ mikhpay_wa_status_save(['state' => 'qr', 'qr' => 'qr-data-uji', 'number' => ''])
 $status = mikhpay_wa_status();
 check('status QR tersimpan', $status['state'] === 'qr' && $status['qr'] === 'qr-data-uji');
 
+// Tautan portal hanya tampil bila bot aktif + jembatan terhubung.
+check('portal: belum terhubung = tanpa tautan', mikhpay_wa_portal_bot_url() === '');
+mikhpay_wa_status_save(['state' => 'connected', 'number' => '6281234567890', 'qr' => '']);
+check('portal: terhubung = tautan wa.me menu',
+    mikhpay_wa_portal_bot_url() === 'https://wa.me/6281234567890?text=menu');
+mikhpay_wa_setting_set('whatsapp_bot_enabled', '0');
+check('portal: dinonaktifkan = tanpa tautan', mikhpay_wa_portal_bot_url() === '');
+
 echo $fail === 0 ? "\nSemua uji lulus.\n" : "\n$fail uji GAGAL.\n";
 exit($fail === 0 ? 0 : 1);

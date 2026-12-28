@@ -946,6 +946,12 @@ include_once(__DIR__ . '/include/telegram_bot.php');
 $portal_telegram_bot_url = function_exists('mikhpay_tg_portal_bot_url')
     ? mikhpay_tg_portal_bot_url() : '';
 
+// Tautan "Beli via WhatsApp": hanya tampil bila bot WhatsApp aktif
+// dan jembatannya terhubung (menu Aplikasi WhatsApp).
+include_once(__DIR__ . '/include/whatsapp_bot.php');
+$portal_whatsapp_bot_url = function_exists('mikhpay_wa_portal_bot_url')
+    ? mikhpay_wa_portal_bot_url() : '';
+
 // Safety defaults for env config
 $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN) : false;?>
 <!DOCTYPE html>
@@ -991,6 +997,9 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
                 <?php if ($portal_telegram_bot_url !== ''): ?>
                 <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Bot Telegram</a>
                 <?php endif; ?>
+                <?php if ($portal_whatsapp_bot_url !== ''): ?>
+                <a href="<?= htmlspecialchars($portal_whatsapp_bot_url) ?>" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Bot WhatsApp</a>
+                <?php endif; ?>
             </nav>
         </div>
     </header>
@@ -1011,6 +1020,9 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             <a href="chat.php" data-open-chat class="btn-primary-action">Beli Voucher via Chat</a>
             <?php if ($portal_telegram_bot_url !== ''): ?>
             <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener" class="btn-secondary-action"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Pesan lewat Bot Telegram</a>
+            <?php endif; ?>
+            <?php if ($portal_whatsapp_bot_url !== ''): ?>
+            <a href="<?= htmlspecialchars($portal_whatsapp_bot_url) ?>" target="_blank" rel="noopener" class="btn-secondary-action"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Beli via WhatsApp</a>
             <?php endif; ?>
             <a href="#panduan" class="hero-text-link">Cara beli</a>
           </div>
@@ -1695,6 +1707,12 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
         <a href="<?= htmlspecialchars($portal_telegram_bot_url) ?>" target="_blank" rel="noopener" class="nav-item" aria-label="Bot Telegram">
             <i class="fa-brands fa-telegram" aria-hidden="true"></i>
             <span>Telegram</span>
+        </a>
+        <?php endif; ?>
+        <?php if ($portal_whatsapp_bot_url !== ''): ?>
+        <a href="<?= htmlspecialchars($portal_whatsapp_bot_url) ?>" target="_blank" rel="noopener" class="nav-item" aria-label="Beli via WhatsApp">
+            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+            <span>WhatsApp</span>
         </a>
         <?php endif; ?>
     </nav>

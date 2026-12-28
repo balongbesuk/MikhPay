@@ -8,7 +8,7 @@ MikhPay (Mikrotik Hotspot Monitor & Transaction System) adalah aplikasi web berb
 
 Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 oleh Laksamadi Guko](https://github.com/laksa19/mikhmonv3) dan mengikuti lisensi GPL-3.0 dari proyek aslinya.
 
-**Versi saat ini: v3.2.117** — riwayat lengkap di [changelog.md](changelog.md).
+**Versi saat ini: v3.2.118** — riwayat lengkap di [changelog.md](changelog.md).
 
 ---
 
@@ -52,6 +52,7 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
    - **Pesan Voucher dari Chat WhatsApp**: Pelanggan chat ke nomor bot, memilih paket, membayar QRIS nominal unik, lalu kode voucher dikirim otomatis ke chat — alur yang sama dengan bot Telegram, memakai jalur order/settlement yang sama.
    - **⚠️ Peringatan Rawan Banned**: Fitur ini memakai jalur **tidak resmi** (program jembatan Baileys yang meniru WhatsApp Web), bukan API resmi WhatsApp/Meta. Nomor yang dipakai **bisa dibanned permanen oleh WhatsApp**. Gunakan nomor khusus bot, bukan nomor utama/pribadi; risiko banned sepenuhnya ditanggung pengguna dan bukan tanggung jawab MikhPay. Admin wajib menyetujui peringatan ini di menu **Pembayaran > Aplikasi WhatsApp** sebelum fitur bisa diaktifkan.
    - **Anti-Banned Bawaan**: Bot hanya membalas chat masuk (tidak broadcast), jeda balasan acak, variasi kalimat, dan batas laju per nomor.
+   - **Tautan di Website**: Begitu bot aktif dan jembatan terhubung, portal pelanggan otomatis menampilkan tombol **Beli via WhatsApp** (menu atas, hero, navigasi bawah HP) yang membuka chat ke nomor bot dengan pesan awal "menu"; bila bot nonaktif/belum terhubung, tombol tidak tampil.
    - **Generik untuk Semua Instalasi**: Tidak ada domain, nomor, atau token yang tertanam di kode. Panduan lengkap: [docs/whatsapp-bot.md](docs/whatsapp-bot.md).
 
 ---

@@ -191,6 +191,25 @@ if (!function_exists('mikhpay_wa_enabled')) {
         ];
     }
 
+    /**
+     * Tautan "Beli via WhatsApp" untuk portal: hanya bila bot aktif
+     * (enabled + persetujuan rawan banned + token jembatan) DAN
+     * jembatan terhubung dengan nomor bot diketahui. '' selain itu,
+     * agar tombolnya tidak tampil. Nomor berasal dari status
+     * jembatan instalasi ini, tidak ada nomor tertanam di kode.
+     */
+    function mikhpay_wa_portal_bot_url() {
+        if (!mikhpay_wa_enabled()) {
+            return '';
+        }
+        $status = mikhpay_wa_status();
+        if (($status['state'] ?? '') !== 'connected'
+            || ($status['number'] ?? '') === '') {
+            return '';
+        }
+        return 'https://wa.me/' . $status['number'] . '?text=menu';
+    }
+
     /** Nomor pairing: 08xx -> 628xx, +62/62 tetap; hanya digit 10-15. */
     function mikhpay_wa_normalize_pairing_number($raw) {
         $digits = preg_replace('/[^0-9]/', '', (string)$raw);

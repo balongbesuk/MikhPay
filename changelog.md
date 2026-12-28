@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.118] - 2026-12-29
+- **Tombol Beli via WhatsApp di portal**: bila bot WhatsApp aktif (termasuk persetujuan peringatan rawan banned) dan jembatannya terhubung, portal pelanggan menampilkan tautan **Beli via WhatsApp** di menu atas, hero, dan navigasi bawah HP — membuka chat ke nomor bot dengan pesan awal "menu". Bila bot nonaktif/belum terhubung, tombol tidak tampil dan portal tidak berubah. Nomor bot berasal dari status jembatan instalasi masing-masing, tidak ada nomor tertanam di kode. Peringatan rawan banned tidak berubah.
+
 ### [MikhPay v3.2.117] - 2026-12-29
 - **Bot WhatsApp kini menjawab chat masuk ber-jid `@lid`**: WhatsApp mengirim banyak chat pribadi dengan identitas samaran `@lid`, bukan `nomor@s.whatsapp.net`, dan jembatan sebelumnya mengabaikan semuanya diam-diam sehingga bot terhubung tapi tidak pernah menjawab. Jembatan kini menerima kedua bentuk jid, mengambil nomor asli pengirim dari `remoteJidAlt`/`senderPn`, membalas ke jid asal pesan, dan menyimpan pemetaan nomor→jid `@lid` agar antrean keluar (kode voucher) juga sampai. Grup, status, broadcast, newsletter, dan pesan sendiri tetap diabaikan. Pesan terbungkus ephemeral/viewOnce kini dibaca teksnya. Log jembatan mencatat pesan masuk (nomor tersamar + panjang teks) dan alasan pengabaian, tanpa isi pesan/nomor penuh. Peringatan rawan banned tidak berubah.
 
