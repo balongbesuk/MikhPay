@@ -239,6 +239,7 @@ $_router = "Router";
 $_qris = "QRIS";
 $_gopay_token = "Token GoPay";
 $_android_app = "Aplikasi Android";
+$_whatsapp_app = "Aplikasi WhatsApp";
 $_telegram_app = "Aplikasi Telegram";
 $_last_contact = "Terakhir kontak";
 $_no_contact_yet = "Belum ada kontak";

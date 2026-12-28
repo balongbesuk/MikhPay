@@ -62,3 +62,8 @@ keystore.properties
 
 # Ignore Android App IDE folder
 /android-app/.idea/
+
+# Sesi WhatsApp bot (kredensial nomor bot) + dependensi jembatan
+whatsapp-bridge/auth-state/
+whatsapp-bridge/node_modules/
+whatsapp-bridge/.env

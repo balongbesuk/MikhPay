@@ -386,6 +386,16 @@ $tgSourceLabel = $tgStatus['token_source'] === 'database'
         ? 'Token dari .env.php (instalasi lama). Tekan Sambungkan untuk memindahkannya ke pengaturan aplikasi, atau tempel token baru.'
         : 'Belum ada token. Buat bot di @BotFather, salin tokennya, tempel di sini.');
 
+// Menu Aplikasi WhatsApp: status SAJA di HTML awal — token jembatan
+// tidak pernah dirender; dibuat sekali lewat POST + CSRF di admin.php.
+include_once(__DIR__ . '/../include/whatsapp_bot.php');
+$waStatus = mikhpay_wa_status();
+$waStateLabels = array('connected' => 'Terhubung', 'qr' => 'Menunggu scan QR pairing',
+    'connecting' => 'Menghubungkan…', 'offline' => 'Jembatan offline');
+$waStatusLabel = !$waStatus['enabled'] ? 'Nonaktif'
+    : (($waStateLabels[$waStatus['state']] ?? 'Offline')
+        . ($waStatus['number'] !== '' ? ' — ' . $waStatus['number'] : ''));
+
 // Load and group transactions + Calculate Sales Analytics (Omzet 30 hari & Paket Terlaris)
 $dir = __DIR__ . '/../voucher/';
 $files = array_merge(
@@ -706,6 +716,9 @@ uasort($profileSales, function($a, $b) {
                 </button>
                 <button type="button" role="tab" id="btn-tab-telegram" aria-controls="tab-telegram" aria-selected="false" tabindex="-1" class="tab-header-btn" onclick="openTab('tab-telegram', this)">
                     <i class="fa fa-paper-plane"></i> <?= $_telegram_app ?>
+                </button>
+                <button type="button" role="tab" id="btn-tab-whatsapp" aria-controls="tab-whatsapp" aria-selected="false" tabindex="-1" class="tab-header-btn" onclick="openTab('tab-whatsapp', this)">
+                    <i class="fa fa-whatsapp"></i> <?= $_whatsapp_app ?>
                 </button>
                 <button type="button" role="tab" id="btn-tab-settings" aria-controls="tab-settings" aria-selected="false" tabindex="-1" class="tab-header-btn" onclick="openTab('tab-settings', this)">
                     <i class="fa fa-sliders"></i> <?= $_settings ?>
@@ -1420,6 +1433,70 @@ uasort($profileSales, function($a, $b) {
                 </div>
             </div>
 
+            <!-- Panel Aplikasi WhatsApp -->
+            <div id="tab-whatsapp" role="tabpanel" tabindex="0" aria-labelledby="btn-tab-whatsapp" class="tab-panel">
+                <div class="mp-card">
+                    <div class="mp-card-header">
+                        <h3><i class="fa fa-whatsapp"></i> Aplikasi WhatsApp (Bot Pemesanan Voucher)</h3>
+                    </div>
+                    <div class="mp-card-body">
+                        <div style="border:2px solid #dc2626;background:#fef2f2;color:#7f1d1d;border-radius:10px;padding:14px 16px;margin-bottom:16px;">
+                            <strong style="font-size:15px;">⚠️ PERINGATAN RAWAN BANNED — BACA DULU</strong>
+                            <ul style="margin:8px 0 0 18px;padding:0;line-height:1.55;">
+                                <li>Bot WhatsApp ini memakai <strong>jalur tidak resmi</strong> (program jembatan Baileys yang meniru WhatsApp Web), bukan API resmi WhatsApp/Meta.</li>
+                                <li>Nomor WhatsApp yang dipakai <strong>bisa dibanned permanen oleh WhatsApp</strong> kapan saja, tanpa pemberitahuan.</li>
+                                <li>Gunakan <strong>nomor khusus bot</strong>, jangan nomor utama/pribadi/usaha yang penting. Nomor yang dibanned biasanya tidak bisa dipulihkan.</li>
+                                <li><strong>Risiko banned sepenuhnya ditanggung pengguna.</strong> MikhPay dan pembuatnya tidak bertanggung jawab atas nomor yang dibanned, kehilangan chat, atau kerugian lain akibat fitur ini.</li>
+                                <li>Fitur ini <strong>nonaktif secara bawaan</strong>. Aktifkan hanya bila Anda memahami dan menerima risiko di atas.</li>
+                            </ul>
+                            <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-weight:600;cursor:pointer;">
+                                <input type="checkbox" id="mpWaRiskAck" <?= $waStatus['risk_ack'] ? 'checked' : '' ?> style="margin-top:3px;">
+                                <span>Saya memahami peringatan di atas: jalur ini tidak resmi, nomor bot bisa dibanned permanen oleh WhatsApp, saya memakai nomor khusus bot, dan risikonya saya tanggung sendiri — bukan tanggung jawab MikhPay.</span>
+                            </label>
+                        </div>
+
+                        <div class="mp-android-grid">
+                            <div class="mp-android-field">
+                                <label for="mpWaStatus">Status Bot WhatsApp</label>
+                                <div class="mp-android-control">
+                                    <input class="mp-android-input" type="text" id="mpWaStatus" value="<?= htmlspecialchars($waStatusLabel, ENT_QUOTES, 'UTF-8') ?>" readonly />
+                                    <button type="button" class="mp-android-btn mp-android-btn-primary" id="mpWaEnableBtn" onclick="mpWaAction('whatsapp_bot_enable', this)" <?= $waStatus['enabled'] ? 'disabled' : '' ?>><i class="fa fa-power-off"></i> Aktifkan</button>
+                                    <button type="button" class="mp-android-btn mp-btn-danger-ghost" id="mpWaDisableBtn" onclick="mpWaAction('whatsapp_bot_disable', this)" <?= $waStatus['enabled'] ? '' : 'disabled' ?>><i class="fa fa-ban"></i> Nonaktifkan</button>
+                                </div>
+                                <div class="mp-android-hint">Pelanggan chat ke nomor bot, pilih paket, bayar QRIS, kode voucher dikirim ke chat — sama seperti bot Telegram. Bot hanya membalas chat masuk, tidak broadcast.</div>
+                            </div>
+
+                            <div class="mp-android-field">
+                                <label>Token Jembatan (whatsapp-bridge)</label>
+                                <div class="mp-android-control">
+                                    <input class="mp-android-input" type="text" id="mpWaToken" value="" placeholder="<?= $waStatus['has_token'] ? '•••••••• (tersimpan, hanya ditampilkan sekali saat dibuat)' : 'Belum dibuat — dibuat otomatis saat Aktifkan' ?>" readonly autocomplete="off" />
+                                    <button type="button" class="mp-android-btn" onclick="mpWaAction('whatsapp_bridge_token_generate', this)"><i class="fa fa-refresh"></i> Buat Token Baru</button>
+                                </div>
+                                <div class="mp-android-hint">Token hanya ditampilkan <strong>sekali</strong> saat dibuat. Salin ke konfigurasi <code>whatsapp-bridge</code> di server Anda (MIKHPAY_BRIDGE_TOKEN). Membuat token baru membatalkan token lama.</div>
+                            </div>
+
+                            <div class="mp-android-field">
+                                <label>QR Pairing WhatsApp</label>
+                                <div class="mp-android-control" style="align-items:flex-start;">
+                                    <img id="mpWaQr" alt="QR pairing WhatsApp" style="width:220px;height:220px;border:1px solid #e5e7eb;border-radius:10px;display:none;background:#fff;" />
+                                    <div class="mp-android-hint" id="mpWaQrHint">QR muncul di sini saat jembatan berjalan dan menunggu pairing. Scan dari HP nomor bot: WhatsApp &gt; Perangkat tertaut &gt; Tautkan perangkat.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mp-android-steps">
+                            <strong>Cara menghubungkan:</strong>
+                            <ol>
+                                <li>Siapkan <strong>nomor WhatsApp khusus bot</strong> (bukan nomor utama), baca peringatan di atas, centang persetujuan, lalu tekan <strong>Aktifkan</strong>.</li>
+                                <li>Salin token jembatan yang tampil sekali itu, jalankan program <code>whatsapp-bridge</code> di server yang sama (panduan: <code>docs/whatsapp-bot.md</code>).</li>
+                                <li>Scan QR pairing yang muncul di halaman ini dari HP nomor bot.</li>
+                                <li>Uji dari nomor lain: chat <b>menu</b> ke nomor bot, beli paket termurah sampai kode voucher masuk chat.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Panel Settings & Backup -->
             <div id="tab-settings" role="tabpanel" tabindex="0" aria-labelledby="btn-tab-settings" class="tab-panel">
 
@@ -2109,6 +2186,60 @@ function mpTgDisconnect(btn) {
         function() { mpTgAction('telegram_bot_disconnect', btn); }
     );
 }
+
+// Menu Aplikasi WhatsApp: aktif/nonaktif + token jembatan + status/QR.
+function mpWaApply(data) {
+    var statusEl = document.getElementById('mpWaStatus');
+    var labels = {connected:'Terhubung', qr:'Menunggu scan QR pairing', connecting:'Menghubungkan…', offline:'Jembatan offline'};
+    if (statusEl) {
+        statusEl.value = !data.enabled ? 'Nonaktif'
+            : ((labels[data.state] || 'Offline') + (data.number ? ' — ' + data.number : ''));
+    }
+    var en = document.getElementById('mpWaEnableBtn');
+    var dis = document.getElementById('mpWaDisableBtn');
+    if (en) en.disabled = !!data.enabled;
+    if (dis) dis.disabled = !data.enabled;
+    if (data.bridge_token) {
+        var tok = document.getElementById('mpWaToken');
+        if (tok) tok.value = data.bridge_token;
+    }
+    var qr = document.getElementById('mpWaQr');
+    var hint = document.getElementById('mpWaQrHint');
+    if (qr && data.qr_image_base64) {
+        qr.src = 'data:image/png;base64,' + data.qr_image_base64;
+        qr.style.display = 'block';
+        if (hint) hint.textContent = 'Scan QR ini dari HP nomor bot: WhatsApp > Perangkat tertaut > Tautkan perangkat. QR berganti berkala.';
+    } else if (qr) {
+        qr.style.display = 'none';
+        if (hint) hint.textContent = data.state === 'connected'
+            ? 'Sudah terhubung, tidak perlu scan QR.'
+            : 'QR muncul di sini saat jembatan berjalan dan menunggu pairing. Scan dari HP nomor bot: WhatsApp > Perangkat tertaut > Tautkan perangkat.';
+    }
+}
+function mpWaAction(action, btn) {
+    var extra = {};
+    if (action === 'whatsapp_bot_enable') {
+        var ack = document.getElementById('mpWaRiskAck');
+        if (!ack || !ack.checked) {
+            showToastNotification('Aplikasi WhatsApp', 'Centang persetujuan peringatan rawan banned dulu sebelum mengaktifkan.');
+            return;
+        }
+        extra.whatsapp_risk_ack = '1';
+    }
+    btn.disabled = true;
+    mpAndroidPost(action, extra).then(function(data) {
+        mpWaApply(data);
+        showToastNotification('Aplikasi WhatsApp', data.message || 'Berhasil.');
+    }).catch(function(err) {
+        showToastNotification('Aplikasi WhatsApp', err.message);
+    }).finally(function() { btn.disabled = false; mpWaPoll(); });
+}
+function mpWaPoll() {
+    var panel = document.getElementById('tab-whatsapp');
+    if (!panel || !panel.classList.contains('active')) return;
+    mpAndroidPost('whatsapp_bot_status', {}).then(mpWaApply).catch(function(){});
+}
+setInterval(mpWaPoll, 5000);
 
 // Filter History Table by Status
 function filterHistoryTable() {

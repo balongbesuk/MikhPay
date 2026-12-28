@@ -48,6 +48,11 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
    - **Pengalaman Pelanggan Lengkap**: Shortcut perintah + tombol menu bot dan keyboard persisten, notifikasi pesanan yang masih aktif bila menekan paket lain sebelum membayar, **Voucher Saya** (riwayat + status terhubung), **Beli Lagi** sekali tekan, **Putuskan Koneksi** untuk kasus MAC acak/ganti perangkat, pengingat voucher mau habis, tombol **Hubungi Admin**, dan kabar otomatis saat pembayaran QRIS aktif lagi untuk pelanggan yang sempat ditolak.
    - **Tautan di Website**: Begitu bot terhubung, portal pelanggan otomatis menampilkan menu **Pesan lewat Bot Telegram**; bila bot belum disambungkan atau diputuskan, tautan itu tidak tampil.
    - **Generik untuk Semua Instalasi**: Tidak ada domain, username bot, atau token yang tertanam di kode — setiap instalasi memakai bot dan servernya sendiri. Panduan lengkap: [docs/telegram-bot.md](docs/telegram-bot.md).
+8. **Bot WhatsApp Pemesanan Voucher (Opsional, Default Mati — ⚠️ Rawan Banned)**
+   - **Pesan Voucher dari Chat WhatsApp**: Pelanggan chat ke nomor bot, memilih paket, membayar QRIS nominal unik, lalu kode voucher dikirim otomatis ke chat — alur yang sama dengan bot Telegram, memakai jalur order/settlement yang sama.
+   - **⚠️ Peringatan Rawan Banned**: Fitur ini memakai jalur **tidak resmi** (program jembatan Baileys yang meniru WhatsApp Web), bukan API resmi WhatsApp/Meta. Nomor yang dipakai **bisa dibanned permanen oleh WhatsApp**. Gunakan nomor khusus bot, bukan nomor utama/pribadi; risiko banned sepenuhnya ditanggung pengguna dan bukan tanggung jawab MikhPay. Admin wajib menyetujui peringatan ini di menu **Pembayaran > Aplikasi WhatsApp** sebelum fitur bisa diaktifkan.
+   - **Anti-Banned Bawaan**: Bot hanya membalas chat masuk (tidak broadcast), jeda balasan acak, variasi kalimat, dan batas laju per nomor.
+   - **Generik untuk Semua Instalasi**: Tidak ada domain, nomor, atau token yang tertanam di kode. Panduan lengkap: [docs/whatsapp-bot.md](docs/whatsapp-bot.md).
 
 ---
 
@@ -177,6 +182,7 @@ Di Linux, batasi `.env.php` agar hanya bisa dibaca user PHP, misalnya `chmod 600
 *   **REST API**: `http://domainanda.com/api.php`
 *   **Webhook Verifikasi QRIS**: `http://domainanda.com/qris_verify.php`
 *   **Webhook Bot Telegram** (opsional): `https://domainanda.com/telegram_webhook.php`
+*   **Endpoint Jembatan Bot WhatsApp** (opsional, ⚠️ rawan banned): `https://domainanda.com/whatsapp_webhook.php`
 
 ### Langkah 7 (Opsional): Bot Telegram Pemesanan Voucher
 Pelanggan bisa pesan voucher lewat bot Telegram milik Anda sendiri —
@@ -231,6 +237,37 @@ Default **mati** dan generik untuk semua instalasi: tidak ada domain,
 username bot, atau token yang tertanam di kode. Panduan lengkap
 (syarat, keamanan token, cara mematikan/mencabut, pemecahan masalah):
 [docs/telegram-bot.md](docs/telegram-bot.md).
+
+### Langkah 8 (Opsional): Bot WhatsApp Pemesanan Voucher — ⚠️ Rawan Banned
+
+> **⚠️ PERINGATAN:** Bot WhatsApp memakai jalur **tidak resmi**
+> (jembatan Baileys yang meniru WhatsApp Web), bukan API resmi
+> WhatsApp/Meta. Nomor yang dipakai **bisa dibanned permanen oleh
+> WhatsApp**. Gunakan **nomor khusus bot**, bukan nomor
+> utama/pribadi. **Risiko banned sepenuhnya ditanggung pengguna;
+> MikhPay tidak bertanggung jawab.** Fitur ini nonaktif secara
+> bawaan dan hanya bisa diaktifkan sesudah admin menyetujui
+> peringatan ini di menu **Pembayaran > Aplikasi WhatsApp**.
+
+1. **Aktifkan dari aplikasi**: buka menu **Pembayaran > Aplikasi
+   WhatsApp**, baca peringatan, centang persetujuan, tekan
+   **Aktifkan**, lalu salin token jembatan yang hanya tampil sekali.
+2. **Jalankan jembatan** di server yang sama (Node.js 18+):
+   `cd whatsapp-bridge && npm install`, lalu jalankan dengan
+   `MIKHPAY_URL` dan `MIKHPAY_BRIDGE_TOKEN` (lihat
+   [docs/whatsapp-bot.md](docs/whatsapp-bot.md)). Sesi WhatsApp
+   tersimpan di `whatsapp-bridge/auth-state/` — jangan di-commit
+   atau dibagikan.
+3. **Pairing**: scan QR yang muncul di menu Aplikasi WhatsApp dari
+   HP nomor bot (Perangkat tertaut > Tautkan perangkat).
+4. **Pelanggan membeli**: chat `menu` → balas nomor paket → bot
+   mengirim gambar QRIS dengan nominal persis → bayar → kode
+   voucher dikirim otomatis ke chat pelanggan.
+
+Bot hanya membalas chat masuk (tidak broadcast), dengan jeda balasan
+acak dan batas laju per nomor untuk mengurangi risiko banned —
+bukan menghilangkannya. Panduan lengkap:
+[docs/whatsapp-bot.md](docs/whatsapp-bot.md).
 
 ---
 

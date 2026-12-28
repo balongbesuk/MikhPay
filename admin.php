@@ -255,6 +255,78 @@ if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
     ), $ok ? 200 : 400);
 }
 
+
+// Menu Aplikasi WhatsApp: aktif/nonaktif bot + token jembatan + status.
+// PERINGATAN rawan banned wajib disetujui admin sebelum aktivasi;
+// token jembatan hanya ditampilkan sekali saat dibuat, hash-nya saja
+// yang disimpan. Semua lewat POST + sesi admin + CSRF.
+if ($id == 'pending-transactions' && $_SERVER['REQUEST_METHOD'] === 'POST'
+    && isset($_POST['action'])
+    && in_array($_POST['action'], array('whatsapp_bot_enable', 'whatsapp_bot_disable', 'whatsapp_bridge_token_generate', 'whatsapp_bot_status'), true)) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, private');
+    $mpWaJson = function($payload, $status = 200) {
+        http_response_code($status);
+        echo json_encode($payload);
+        exit;
+    };
+    if (!isset($_SESSION['mikhmon'])) {
+        $mpWaJson(array('success' => false, 'message' => 'Sesi admin berakhir. Silakan login ulang.'), 403);
+    }
+    $mpWaCsrf = isset($_POST['_csrf_token']) ? (string)$_POST['_csrf_token'] : '';
+    if ($mpWaCsrf === '' || empty($_SESSION['_csrf_token'])
+        || !hash_equals($_SESSION['_csrf_token'], $mpWaCsrf)) {
+        $mpWaJson(array('success' => false, 'message' => 'Token CSRF tidak valid. Muat ulang halaman lalu coba lagi.'), 403);
+    }
+    include_once('./include/telegram_bot.php');
+    include_once('./include/whatsapp_bot.php');
+    $mpWaPayload = array('success' => true, 'message' => 'Berhasil.');
+    if ($_POST['action'] === 'whatsapp_bot_enable') {
+        if (($_POST['whatsapp_risk_ack'] ?? '') !== '1') {
+            $mpWaJson(array('success' => false, 'message' => 'Centang persetujuan peringatan rawan banned dulu sebelum mengaktifkan Bot WhatsApp.'), 400);
+        }
+        mikhpay_wa_setting_set('whatsapp_bot_risk_ack', '1');
+        mikhpay_wa_setting_set('whatsapp_bot_enabled', '1');
+        if (mikhpay_wa_setting('whatsapp_bridge_token_hash') === '') {
+            $mpWaToken = mikhpay_wa_generate_token();
+            if ($mpWaToken === '') {
+                $mpWaJson(array('success' => false, 'message' => 'Gagal membuat token jembatan. Periksa izin tulis folder data/.'), 500);
+            }
+            $mpWaPayload['bridge_token'] = $mpWaToken;
+            $mpWaPayload['message'] = 'Bot WhatsApp diaktifkan dan token jembatan dibuat. Salin token ini sekarang — hanya ditampilkan sekali — ke konfigurasi whatsapp-bridge di server Anda.';
+        } else {
+            $mpWaPayload['message'] = 'Bot WhatsApp diaktifkan. Jalankan whatsapp-bridge di server lalu scan QR pairing di halaman ini.';
+        }
+        writeAppLog('WHATSAPP_BOT_ENABLED', 'Bot WhatsApp diaktifkan admin sesudah menyetujui peringatan rawan banned.');
+    } elseif ($_POST['action'] === 'whatsapp_bot_disable') {
+        mikhpay_wa_setting_set('whatsapp_bot_enabled', '0');
+        $mpWaPayload['message'] = 'Bot WhatsApp dinonaktifkan. Endpoint jembatan menolak semua pesan sampai diaktifkan lagi.';
+        writeAppLog('WHATSAPP_BOT_DISABLED', 'Bot WhatsApp dinonaktifkan admin.');
+    } elseif ($_POST['action'] === 'whatsapp_bridge_token_generate') {
+        $mpWaToken = mikhpay_wa_generate_token();
+        if ($mpWaToken === '') {
+            $mpWaJson(array('success' => false, 'message' => 'Gagal membuat token jembatan baru.'), 500);
+        }
+        $mpWaPayload['bridge_token'] = $mpWaToken;
+        $mpWaPayload['message'] = 'Token jembatan baru dibuat, token lama tidak berlaku. Salin sekarang — hanya ditampilkan sekali — dan perbarui konfigurasi whatsapp-bridge.';
+        writeAppLog('WHATSAPP_BRIDGE_TOKEN_GENERATED', 'Token jembatan WhatsApp baru dibuat admin.');
+    }
+    $mpWaStatus = mikhpay_wa_status();
+    $mpWaPayload['enabled'] = $mpWaStatus['enabled'];
+    $mpWaPayload['state'] = $mpWaStatus['state'];
+    $mpWaPayload['number'] = $mpWaStatus['number'];
+    $mpWaPayload['has_token'] = $mpWaStatus['has_token'];
+    if ($mpWaStatus['state'] === 'qr' && $mpWaStatus['qr'] !== ''
+        && (time() - $mpWaStatus['updated_at']) < 120) {
+        include_once('./lib/qr_png.php');
+        $mpWaQrPng = mikhpay_qr_png($mpWaStatus['qr']);
+        if ($mpWaQrPng !== null) {
+            $mpWaPayload['qr_image_base64'] = base64_encode($mpWaQrPng);
+        }
+    }
+    $mpWaJson($mpWaPayload);
+}
+
 // PRG: Intercept save_settings POST before any HTML output
 // so accent color changes take effect immediately on redirect
 if ($id == 'pending-transactions' && isset($_POST['action']) && $_POST['action'] === 'save_settings' && isset($_SESSION['mikhmon'])) {

@@ -850,13 +850,15 @@ if (!function_exists('mikhpay_tg_token')) {
      * alokasi kode unik 1-99 di bawah settlement.lock.
      * Mengembalikan [trans|null, pesan_error].
      */
-    function mikhpay_tg_create_order($chatId, $userId, $profileName, $webSessionId = '') {
+    function mikhpay_tg_create_order($chatId, $userId, $profileName, $webSessionId = '', $channel = 'telegram') {
         $isWebChat = (string)$webSessionId !== '';
+        $isWhatsApp = !$isWebChat && $channel === 'whatsapp';
         if (isset($GLOBALS['mikhpay_tg_create_order_override'])) {
             return call_user_func($GLOBALS['mikhpay_tg_create_order_override'], $chatId, $userId, $profileName, $webSessionId);
         }
         global $data, $qris_mode, $qris_static_string, $dbSettings;
-        $existing = $isWebChat ? mikhpay_webchat_pending_order($webSessionId) : mikhpay_tg_pending_order($chatId);
+        $existing = $isWebChat ? mikhpay_webchat_pending_order($webSessionId)
+            : ($isWhatsApp ? mikhpay_wa_pending_order($chatId) : mikhpay_tg_pending_order($chatId));
         if ($existing) {
             return [$existing, ''];
         }
@@ -875,7 +877,7 @@ if (!function_exists('mikhpay_tg_token')) {
             $svc = new \App\Services\GoPayMerchantService();
             if (!$svc->tryRefreshAccessToken()) {
                 writeAppLog('TELEGRAM_BOT_BLOCKED', 'Pembuatan QRIS bot dicegah: token GoPay expired.');
-                if (!$isWebChat) {
+                if (!$isWebChat && !$isWhatsApp) {
                     // Catat chat ini saja: dikabari sekali saat GoPay aktif
                     // lagi (mikhpay_tg_notify_gopay_recovered), bukan broadcast.
                     mikhpay_tg_record_gopay_waiter($chatId);
@@ -897,7 +899,7 @@ if (!function_exists('mikhpay_tg_token')) {
         $found = $api->comm('/ip/hotspot/user/profile/print', ['?name' => $profileName]);
         $api->disconnect();
         if (empty($found)) {
-            return [null, $isWebChat ? 'Paket tidak ditemukan. Muat ulang halaman untuk daftar paket.' : 'Paket tidak ditemukan. Ketik /start untuk daftar paket.'];
+            return [null, $isWebChat ? 'Paket tidak ditemukan. Muat ulang halaman untuk daftar paket.' : ($isWhatsApp ? 'Paket tidak ditemukan. Ketik menu untuk daftar paket.' : 'Paket tidak ditemukan. Ketik /start untuk daftar paket.')];
         }
         $exploded = explode(',', isset($found[0]['on-login']) ? $found[0]['on-login'] : '');
         $price = isset($exploded[2]) ? (float)$exploded[2] : 0;
@@ -921,7 +923,8 @@ if (!function_exists('mikhpay_tg_token')) {
         if ($lockFp) flock($lockFp, LOCK_EX);
         // Cek ulang pending di dalam kunci: dua ketukan tombol bersamaan
         // tidak boleh membuat dua pesanan untuk chat yang sama.
-        $existing = $isWebChat ? mikhpay_webchat_pending_order($webSessionId) : mikhpay_tg_pending_order($chatId);
+        $existing = $isWebChat ? mikhpay_webchat_pending_order($webSessionId)
+            : ($isWhatsApp ? mikhpay_wa_pending_order($chatId) : mikhpay_tg_pending_order($chatId));
         if ($existing) {
             if ($lockFp) { flock($lockFp, LOCK_UN); fclose($lockFp); }
             return [$existing, ''];
@@ -963,9 +966,9 @@ if (!function_exists('mikhpay_tg_token')) {
             // Telegram: bukan session_id browser, kepemilikan lewat chat +
             // token klaim sekali pakai. Chat web: session_id browser ini
             // sendiri (H7), voucher hanya tampil di sesi yang membayar.
-            'session_id' => $isWebChat ? (string)$webSessionId : 'telegram:' . $chatId,
+            'session_id' => $isWebChat ? (string)$webSessionId : ($isWhatsApp ? 'whatsapp:' . $chatId : 'telegram:' . $chatId),
             'qris_string' => $dynamicQris,
-            'channel' => $isWebChat ? 'webchat' : 'telegram',
+            'channel' => $isWebChat ? 'webchat' : ($isWhatsApp ? 'whatsapp' : 'telegram'),
         ];
         if ($isWebChat) {
             // Token klaim tahan lama: hanya hash yang disimpan, token asli
@@ -973,6 +976,9 @@ if (!function_exists('mikhpay_tg_token')) {
             // portal sering membuang cookie sesi, token ini yang memulihkan
             // pesanan lunas saat chat dibuka lagi.
             $trans['webchat_claim_hash'] = hash('sha256', $claimToken);
+        } elseif ($isWhatsApp) {
+            $trans['whatsapp_number'] = (string)$chatId;
+            $trans['whatsapp_claim_hash'] = hash('sha256', $claimToken);
         } else {
             $trans['telegram_chat_id'] = (string)$chatId;
             $trans['telegram_user_id'] = (string)$userId;
@@ -982,7 +988,7 @@ if (!function_exists('mikhpay_tg_token')) {
         writeTransactionFile($base . '/voucher/trans-' . $orderId . '.php', $trans);
         if ($isWebChat) $trans['webchat_claim_token'] = $claimToken;
         if ($lockFp) { flock($lockFp, LOCK_UN); fclose($lockFp); }
-        writeAppLog($isWebChat ? 'WEBCHAT_ORDER' : 'TELEGRAM_BOT_ORDER', ($isWebChat ? 'Pesanan chat web dibuat: ' : 'Pesanan bot dibuat: ') . $orderId . ' paket ' . $profileName
+        writeAppLog($isWebChat ? 'WEBCHAT_ORDER' : ($isWhatsApp ? 'WHATSAPP_BOT_ORDER' : 'TELEGRAM_BOT_ORDER'), ($isWebChat ? 'Pesanan chat web dibuat: ' : 'Pesanan bot dibuat: ') . $orderId . ' paket ' . $profileName
             . ' nominal ' . mikhpay_tg_rupiah($totalPrice));
         return [$trans, ''];
     }
@@ -1055,6 +1061,10 @@ if (!function_exists('mikhpay_tg_token')) {
      * Mengembalikan true bila tidak ada yang perlu dikirim / terkirim.
      */
     function mikhpay_tg_deliver_voucher(&$trans, $force = false) {
+        if (!empty($trans['whatsapp_number'])) {
+            include_once(__DIR__ . '/whatsapp_bot.php');
+            return mikhpay_wa_deliver_voucher($trans, $force);
+        }
         if (empty($trans['telegram_chat_id']) || ($trans['status'] ?? '') !== 'settlement'
             || empty($trans['username'])) {
             return true;
@@ -1082,6 +1092,11 @@ if (!function_exists('mikhpay_tg_token')) {
 
     /** Kabari pembeli pembayaran diterima tapi voucher belum terbit. */
     function mikhpay_tg_notify_paid_pending($trans) {
+        if (!empty($trans['whatsapp_number'])) {
+            include_once(__DIR__ . '/whatsapp_bot.php');
+            mikhpay_wa_notify_paid_pending($trans);
+            return;
+        }
         if (empty($trans['telegram_chat_id']) || !mikhpay_tg_enabled()) {
             return;
         }
