@@ -73,6 +73,93 @@ function rateAllow(number) {
   return true;
 }
 
+/** Samarkan nomor untuk log: cukup awalan + 2 digit terakhir. */
+function maskNumber(number) {
+  const s = String(number || '');
+  if (s.length <= 6) return s ? '***' : '(tanpa nomor)';
+  return s.slice(0, 4) + '***' + s.slice(-2);
+}
+
+// WhatsApp kini mengirim banyak chat pribadi dengan jid @lid (LID,
+// identitas samaran), bukan nomor@s.whatsapp.net. Nomor asli ada di
+// remoteJidAlt/senderPn. Balasan harus dikirim ke jid asal pesan
+// (@lid) agar sampai; pemetaan nomor->jid LID disimpan agar antrean
+// keluar (kode voucher) juga memakai jid yang benar.
+const LID_MAP_FILE = path.join(AUTH_DIR, 'lid-map.json');
+const lidByNumber = new Map();
+try {
+  const saved = JSON.parse(fs.readFileSync(LID_MAP_FILE, 'utf8'));
+  for (const [num, jid] of Object.entries(saved || {})) {
+    if (/^\d+$/.test(num) && String(jid).endsWith('@lid')) {
+      lidByNumber.set(num, String(jid));
+    }
+  }
+} catch (e) { /* belum ada pemetaan tersimpan */ }
+
+function rememberLid(number, jid) {
+  if (!/^\d+$/.test(String(number || '')) || !String(jid).endsWith('@lid')) return;
+  if (lidByNumber.get(number) === jid) return;
+  lidByNumber.set(number, jid);
+  try {
+    fs.mkdirSync(AUTH_DIR, { recursive: true });
+    fs.writeFileSync(LID_MAP_FILE,
+      JSON.stringify(Object.fromEntries(lidByNumber)), { mode: 0o600 });
+  } catch (e) {
+    console.error('Gagal menyimpan pemetaan LID:', e.message);
+  }
+}
+
+/** Ambil teks dari pesan, membuka pembungkus ephemeral/viewOnce/dll. */
+function extractText(message) {
+  let m = message || {};
+  for (let depth = 0; depth < 4; depth++) {
+    const inner = m.ephemeralMessage && m.ephemeralMessage.message
+      || m.viewOnceMessage && m.viewOnceMessage.message
+      || m.viewOnceMessageV2 && m.viewOnceMessageV2.message
+      || m.viewOnceMessageV2Extension && m.viewOnceMessageV2Extension.message
+      || m.documentWithCaptionMessage && m.documentWithCaptionMessage.message
+      || m.editedMessage && m.editedMessage.message;
+    if (!inner) break;
+    m = inner;
+  }
+  return m.conversation
+    || (m.extendedTextMessage && m.extendedTextMessage.text)
+    || (m.imageMessage && m.imageMessage.caption)
+    || (m.videoMessage && m.videoMessage.caption)
+    || (m.buttonsResponseMessage && m.buttonsResponseMessage.selectedDisplayText)
+    || (m.listResponseMessage && m.listResponseMessage.title)
+    || '';
+}
+
+/**
+ * Tentukan pengirim chat pribadi dari key pesan Baileys.
+ * Mengembalikan { number, replyJid } atau { ignore: alasan }.
+ */
+function resolveSender(key) {
+  const jid = (key && key.remoteJid) || '';
+  if (key && key.fromMe) return { ignore: 'pesan sendiri' };
+  if (jid.endsWith('@g.us')) return { ignore: 'grup' };
+  if (jid === 'status@broadcast' || jid.endsWith('@broadcast')) {
+    return { ignore: 'status/broadcast' };
+  }
+  if (jid.endsWith('@newsletter')) return { ignore: 'newsletter/channel' };
+  const alt = (key && (key.remoteJidAlt || key.senderPn)) || '';
+  if (jid.endsWith('@s.whatsapp.net')) {
+    const number = jid.split('@')[0].split(':')[0];
+    if (alt.endsWith('@lid')) rememberLid(number, alt);
+    return { number, replyJid: jid };
+  }
+  if (jid.endsWith('@lid')) {
+    if (alt.endsWith('@s.whatsapp.net')) {
+      const number = alt.split('@')[0].split(':')[0];
+      rememberLid(number, jid);
+      return { number, replyJid: jid };
+    }
+    return { ignore: 'jid @lid tanpa nomor asli (remoteJidAlt/senderPn kosong)' };
+  }
+  return { ignore: 'jid tidak dikenal: ' + (jid.split('@')[1] || '(kosong)') };
+}
+
 // --- Keadaan global: tepat satu socket aktif -------------------------
 let generation = 0;       // naik tiap socket baru; handler lama jadi basi
 let active = null;        // { gen, sock, state, connState, qrAt, closed }
@@ -145,6 +232,7 @@ async function clearAuthState() {
   }
   await fs.promises.rm(resolved, { recursive: true, force: true });
   await fs.promises.mkdir(resolved, { recursive: true });
+  lidByNumber.clear(); // pemetaan LID sesi lama ikut dibersihkan
 }
 
 async function connect(deps) {
@@ -207,31 +295,49 @@ async function connect(deps) {
       }
     });
 
-    // Hanya membalas chat masuk pribadi; grup/status/diri sendiri diabaikan.
+    // Hanya membalas chat masuk pribadi (@s.whatsapp.net dan @lid);
+    // grup/status/broadcast/diri sendiri diabaikan dengan log alasan.
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
-      if (!isActive(ctx) || type !== 'notify') return;
+      if (!isActive(ctx)) return;
+      if (type !== 'notify') {
+        console.log('Pesan diabaikan: tipe upsert ' + type
+          + ' (' + messages.length + ' pesan)');
+        return;
+      }
       for (const msg of messages) {
         try {
-          const jid = msg.key && msg.key.remoteJid || '';
-          if (!jid.endsWith('@s.whatsapp.net')) continue;
-          if (msg.key.fromMe) continue;
-          const number = jid.split('@')[0];
-          const text = (msg.message && (msg.message.conversation
-            || (msg.message.extendedTextMessage
-              && msg.message.extendedTextMessage.text))) || '';
-          if (!text.trim() || !rateAllow(number)) continue;
-          const data = await post('incoming', { number, text: text.slice(0, 500) });
+          const sender = resolveSender(msg.key || {});
+          if (sender.ignore) {
+            console.log('Pesan diabaikan: ' + sender.ignore);
+            continue;
+          }
+          const text = extractText(msg.message) || '';
+          if (!text.trim()) {
+            console.log('Pesan diabaikan: tanpa teks dari '
+              + maskNumber(sender.number));
+            continue;
+          }
+          console.log('Pesan masuk dari ' + maskNumber(sender.number)
+            + ' (' + text.trim().length + ' karakter'
+            + (sender.replyJid.endsWith('@lid') ? ', via @lid' : '') + ')');
+          if (!rateAllow(sender.number)) {
+            console.log('Pesan diabaikan: batas laju '
+              + maskNumber(sender.number));
+            continue;
+          }
+          const data = await post('incoming',
+            { number: sender.number, text: text.slice(0, 500) });
           const reply = data && data.reply;
           if (!reply || !reply.text || !isActive(ctx)) continue;
           await humanDelay();
           if (!isActive(ctx)) continue;
           if (reply.image_base64) {
-            await sock.sendMessage(jid, {
+            await sock.sendMessage(sender.replyJid, {
               image: Buffer.from(reply.image_base64, 'base64'),
               caption: reply.text,
             });
           } else {
-            await sock.sendMessage(jid, { text: reply.text });
+            await sock.sendMessage(sender.replyJid, { text: reply.text });
           }
         } catch (e) {
           console.error('Gagal memproses pesan masuk:', e.message);
@@ -277,8 +383,12 @@ async function pollLoop() {
           if (!isActive(ctx)) break;
           await humanDelay();
           if (!isActive(ctx)) break;
-          await ctx.sock.sendMessage(item.number + '@s.whatsapp.net',
-            { text: item.text });
+          // Pakai jid @lid tersimpan bila nomor itu pernah chat masuk
+          // lewat LID; selain itu nomor@s.whatsapp.net seperti biasa.
+          const outNumber = String(item.number || '').replace(/\D/g, '');
+          const outJid = lidByNumber.get(outNumber)
+            || outNumber + '@s.whatsapp.net';
+          await ctx.sock.sendMessage(outJid, { text: item.text });
           acked.push(item.id);
         }
         if (acked.length) await post('ack', { ids: acked });

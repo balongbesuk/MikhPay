@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.117] - 2026-12-29
+- **Bot WhatsApp kini menjawab chat masuk ber-jid `@lid`**: WhatsApp mengirim banyak chat pribadi dengan identitas samaran `@lid`, bukan `nomor@s.whatsapp.net`, dan jembatan sebelumnya mengabaikan semuanya diam-diam sehingga bot terhubung tapi tidak pernah menjawab. Jembatan kini menerima kedua bentuk jid, mengambil nomor asli pengirim dari `remoteJidAlt`/`senderPn`, membalas ke jid asal pesan, dan menyimpan pemetaan nomor→jid `@lid` agar antrean keluar (kode voucher) juga sampai. Grup, status, broadcast, newsletter, dan pesan sendiri tetap diabaikan. Pesan terbungkus ephemeral/viewOnce kini dibaca teksnya. Log jembatan mencatat pesan masuk (nomor tersamar + panjang teks) dan alasan pengabaian, tanpa isi pesan/nomor penuh. Peringatan rawan banned tidak berubah.
+
 ### [MikhPay v3.2.116] - 2026-12-29
 - **Jembatan WhatsApp: pairing nomor HP tidak lagi gagal "Connection Closed"**: sebelumnya tiap reconnect memulai loop polling baru sementara loop lama tetap hidup dengan socket yang sudah tertutup, sehingga permintaan kode pairing bisa diambil loop lama dan `requestPairingCode` dipanggil di socket mati. Kini satu socket aktif dan satu loop polling untuk seluruh proses; permintaan kode menunggu socket aktif menampilkan QR (maks 45 detik) dan diulang terbatas bila socket berganti di tengah jalan. Pengambilan permintaan pairing di server kini terkunci eksklusif (take-once). Bila sesi `loggedOut` (keluar/dibanned), jembatan membersihkan `auth-state/` dan memulai sesi pairing baru (QR/kode tampil lagi di admin) alih-alih berhenti buntu. Peringatan rawan banned tidak berubah.
 
