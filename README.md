@@ -8,7 +8,7 @@ MikhPay (Mikrotik Hotspot Monitor & Transaction System) adalah aplikasi web berb
 
 Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 oleh Laksamadi Guko](https://github.com/laksa19/mikhmonv3) dan mengikuti lisensi GPL-3.0 dari proyek aslinya.
 
-**Versi saat ini: v3.2.119** — riwayat lengkap di [changelog.md](changelog.md).
+**Versi saat ini: v3.2.120** — riwayat lengkap di [changelog.md](changelog.md).
 
 ---
 
@@ -51,7 +51,7 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
 8. **Bot WhatsApp Pemesanan Voucher (Opsional, Default Mati — ⚠️ Rawan Banned)**
    - **Pesan Voucher dari Chat WhatsApp**: Pelanggan chat ke nomor bot, memilih paket, membayar QRIS nominal unik, lalu kode voucher dikirim otomatis ke chat — alur yang sama dengan bot Telegram, memakai jalur order/settlement yang sama.
    - **⚠️ Peringatan Rawan Banned**: Fitur ini memakai jalur **tidak resmi** (program jembatan Baileys yang meniru WhatsApp Web), bukan API resmi WhatsApp/Meta. Nomor yang dipakai **bisa dibanned permanen oleh WhatsApp**. Gunakan nomor khusus bot, bukan nomor utama/pribadi; risiko banned sepenuhnya ditanggung pengguna dan bukan tanggung jawab MikhPay. Admin wajib menyetujui peringatan ini di menu **Pembayaran > Aplikasi WhatsApp** sebelum fitur bisa diaktifkan.
-   - **Anti-Banned Bawaan**: Bot hanya membalas chat masuk (tidak broadcast), jeda balasan acak, variasi kalimat, dan batas laju per nomor.
+   - **Anti-Banned Bawaan**: Bot hanya membalas chat masuk (tidak broadcast), jeda balasan acak, variasi kalimat di semua pesan bot (menu, pembayaran, voucher, status/batal/bantuan) yang tidak berulang berturut-turut ke nomor yang sama, dan batas laju per nomor.
    - **Menu Cepat & Pengingat Opt-In**: Pelanggan bisa ketik *voucher saya* (voucher nomor itu sendiri), *hubungi admin*, dan *bantuan*. Sesudah membeli, bot menawarkan pengingat voucher mau habis — hanya yang membalas *YA* yang diingatkan (sekali per voucher, berhenti dengan *STOP*), lewat cron `process/cron_retry.php`.
    - **Notifikasi Admin**: Bila jembatan terputus/sesi keluar (mungkin dibanned), admin dikabari lewat notifikasi Telegram yang sudah ada (cooldown anti-spam).
    - **Tautan di Website**: Begitu bot aktif dan jembatan terhubung, portal pelanggan otomatis menampilkan tombol **Beli via WhatsApp** (menu atas, hero, navigasi bawah HP) yang membuka chat ke nomor bot dengan pesan awal "menu"; bila bot nonaktif/belum terhubung, tombol tidak tampil.

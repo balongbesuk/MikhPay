@@ -225,5 +225,26 @@ check('notif admin: loggedOut disebut mungkin banned',
     && strpos($adminMsgs[1], 'dibanned') !== false);
 unset($GLOBALS['mikhpay_wa_admin_notify_override']);
 
+// Variasi kalimat: menu berturut-turut ke nomor sama tidak identik,
+// pilihan terakhir tersimpan per nomor (hash, bukan nomor mentah).
+$menuA = mikhpay_wa_handle_message('6285555555555', 'menu')['text'];
+$menuB = mikhpay_wa_handle_message('6285555555555', 'menu')['text'];
+check('variasi: menu berturut-turut tidak identik', $menuA !== $menuB
+    && strpos($menuB, '1-Hari') !== false && strpos($menuB, 'Rp 5.000') !== false);
+$variantRaw = (string)@file_get_contents($base . '/data/whatsapp_variants.json');
+check('variasi: tersimpan per nomor ter-hash',
+    strpos($variantRaw, hash('sha256', '6285555555555')) !== false
+    && strpos($variantRaw, '6285555555555') === false);
+$pickA = mikhpay_wa_variant('6285555555555', 'uji_slot', ['satu', 'dua', 'tiga']);
+$pickB = mikhpay_wa_variant('6285555555555', 'uji_slot', ['satu', 'dua', 'tiga']);
+check('variasi: slot sama tidak berulang berturut-turut', $pickA !== $pickB);
+$payA = mikhpay_wa_payment_reply(['whatsapp_number' => '6285555555555',
+    'profile' => '1-Hari', 'price' => 5045, 'order_id' => 'MK-UJI-1'])['text'];
+$payB = mikhpay_wa_payment_reply(['whatsapp_number' => '6285555555555',
+    'profile' => '1-Hari', 'price' => 5045, 'order_id' => 'MK-UJI-1'])['text'];
+check('variasi: caption pembayaran berubah, nominal/order tetap',
+    $payA !== $payB && strpos($payB, 'Rp 5.045') !== false
+    && strpos($payB, 'MK-UJI-1') !== false && strpos($payB, '15 menit') !== false);
+
 echo $fail === 0 ? "\nSemua uji lulus.\n" : "\n$fail uji GAGAL.\n";
 exit($fail === 0 ? 0 : 1);

@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.120] - 2026-12-29
+- **Bot WhatsApp: variasi kalimat diperkuat (anti-banned)**: sebelumnya hanya sapaan yang bervariasi (4 varian acak, bisa sama berturut-turut) sehingga menu yang terkirim dua kali bisa hampir identik persis. Kini sapaan, judul/instruksi/penutup menu, caption pembayaran, pesan voucher terkirim, tawaran pengingat, status/batal/bantuan/voucher saya/hubungi admin, dan pengingat masa habis masing-masing punya beberapa varian kalimat, dan varian yang sama tidak dikirim berturut-turut ke nomor yang sama (pilihan terakhir disimpan per nomor ter-hash di `data/whatsapp_variants.json`). Isi penting tidak berubah: paket, harga, nominal persis, kode voucher, Order ID, dan batas 15 menit tetap jelas. Bot tetap hanya membalas chat masuk; jeda acak dan batas laju tidak berubah. Peringatan rawan banned tidak berubah.
+
 ### [MikhPay v3.2.119] - 2026-12-29
 - **Bot WhatsApp: notifikasi admin bila jembatan terputus**: pada transisi terhubung → terputus (termasuk `loggedOut`/mungkin dibanned), admin dikabari lewat notifikasi Telegram yang sudah ada bahwa pelanggan sementara tidak bisa pesan via WhatsApp dan diminta cek menu **Pembayaran > Aplikasi WhatsApp**. Cooldown 30 menit agar koneksi putus-nyambung tidak men-spam admin.
 - **Bot WhatsApp: menu cepat** — ketik *voucher saya* (voucher/pesanan yang dibeli nomor itu sendiri saja, lengkap status terhubung), *hubungi admin* (nomor WhatsApp Support dari pengaturan portal), dan *bantuan* (semua perintah). Perintah tampil juga di kaki daftar paket.

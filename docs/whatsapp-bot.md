@@ -107,7 +107,12 @@ token lama; perbarui konfigurasi jembatan sesudahnya.
 - Bot **hanya membalas chat masuk** dan mengirim pengingat masa
   habis ke pelanggan yang opt-in; tidak pernah broadcast/kirim
   massal. Pesan grup, status, dan pesan dari diri sendiri diabaikan.
-- Jeda balasan acak 2–6 detik dan variasi kalimat pembuka.
+- Jeda balasan acak 2–6 detik dan variasi kalimat di semua pesan
+  bot (sapaan, menu, caption pembayaran, voucher terkirim,
+  status/batal/bantuan, pengingat): varian yang sama tidak dikirim
+  berturut-turut ke nomor yang sama, jadi dua menu berurutan tidak
+  identik persis. Isi penting (paket, harga, nominal persis, kode,
+  Order ID, batas 15 menit) tetap sama jelasnya.
 - Batas laju 20 pesan per nomor per 10 menit (di jembatan dan server).
 - HP nomor bot sebaiknya tetap online dan sesekali dibuka.
 
