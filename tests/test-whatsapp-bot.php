@@ -223,6 +223,16 @@ check('notif admin: cooldown anti-spam',
 check('notif admin: loggedOut disebut mungkin banned',
     mikhpay_wa_notify_admin_disconnected('connected', 'offline', 'logged_out') === true
     && strpos($adminMsgs[1], 'dibanned') !== false);
+check('notif admin: pulih sesudah putus terkirim',
+    mikhpay_wa_notify_admin_reconnected('offline', 'connected') === true
+    && count($adminMsgs) === 3
+    && strpos($adminMsgs[2], 'terkoneksi lagi') !== false);
+check('notif admin: pulih kedua diam (tidak ada pending)',
+    mikhpay_wa_notify_admin_reconnected('offline', 'connected') === false
+    && count($adminMsgs) === 3);
+check('notif admin: pairing pertama diam',
+    mikhpay_wa_notify_admin_reconnected('qr', 'connected') === false
+    && count($adminMsgs) === 3);
 unset($GLOBALS['mikhpay_wa_admin_notify_override']);
 
 // Variasi kalimat: menu berturut-turut ke nomor sama tidak identik,

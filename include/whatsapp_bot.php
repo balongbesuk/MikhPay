@@ -435,7 +435,8 @@ if (!function_exists('mikhpay_wa_enabled')) {
         // berubah jadi spam percobaan ulang tiap laporan status.
         ftruncate($fp, 0);
         rewind($fp);
-        fwrite($fp, json_encode(['last_notified_at' => time()]));
+        fwrite($fp, json_encode(['last_notified_at' => time(),
+            'pending_recovery' => true]));
         fflush($fp);
         flock($fp, LOCK_UN);
         fclose($fp);
@@ -458,6 +459,52 @@ if (!function_exists('mikhpay_wa_enabled')) {
             'Bot WhatsApp terputus dari keadaan connected'
             . ($loggedOut ? ' (loggedOut, mungkin dibanned)' : '')
             . '; notifikasi Telegram admin ' . ($sent ? 'terkirim.' : 'tidak terkirim/belum diatur.'));
+        return $sent;
+    }
+
+    /**
+     * Kabar pulih untuk admin: hanya bila putusnya tadi memang
+     * dinotifikasikan (pending_recovery), supaya admin tidak panik
+     * menunggu dan tidak di-spam kabar pulih untuk putus sesaat yang
+     * tidak pernah dikabarkan (cooldown) atau pairing pertama.
+     */
+    function mikhpay_wa_notify_admin_reconnected($prevState, $newState) {
+        if ($newState !== 'connected' || $prevState === 'connected') return false;
+        $file = mikhpay_wa_base_dir() . '/data/whatsapp_admin_notify.json';
+        $fp = @fopen($file, 'c+');
+        if (!$fp || !flock($fp, LOCK_EX)) {
+            if ($fp) fclose($fp);
+            return false;
+        }
+        $size = (int)(fstat($fp)['size'] ?? 0);
+        $data = ($size > 0) ? json_decode(fread($fp, $size), true) : [];
+        if (!is_array($data) || empty($data['pending_recovery'])) {
+            flock($fp, LOCK_UN);
+            fclose($fp);
+            return false;
+        }
+        unset($data['pending_recovery']);
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode($data));
+        fflush($fp);
+        flock($fp, LOCK_UN);
+        fclose($fp);
+
+        $message = "✅ <b>[MikhPay] Bot WhatsApp terkoneksi lagi</b>\n\n"
+            . "Koneksi jembatan Bot WhatsApp sudah pulih. "
+            . "Pelanggan sudah bisa pesan voucher lewat WhatsApp lagi, "
+            . "tidak perlu pairing ulang.";
+        $sent = false;
+        if (isset($GLOBALS['mikhpay_wa_admin_notify_override'])
+            && is_callable($GLOBALS['mikhpay_wa_admin_notify_override'])) {
+            $sent = (bool)call_user_func($GLOBALS['mikhpay_wa_admin_notify_override'], $message);
+        } elseif (function_exists('sendTelegramNotification')) {
+            $sent = (bool)sendTelegramNotification($message);
+        }
+        writeAppLog('WHATSAPP_BOT_RECONNECTED',
+            'Bot WhatsApp terkoneksi lagi; notifikasi Telegram admin '
+            . ($sent ? 'terkirim.' : 'tidak terkirim/belum diatur.'));
         return $sent;
     }
 

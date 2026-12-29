@@ -60,6 +60,8 @@ if ($action === 'status') {
     // dengan cooldown di dalam fungsinya agar tidak spam.
     mikhpay_wa_notify_admin_disconnected($prevState, $state,
         (string)($body['reason'] ?? ''));
+    // Kabar pulih hanya bila putusnya tadi dinotifikasikan ke admin.
+    mikhpay_wa_notify_admin_reconnected($prevState, $state);
     echo json_encode(['status' => 'ok']);
     exit;
 }

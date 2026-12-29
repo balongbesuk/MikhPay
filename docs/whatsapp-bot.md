@@ -59,7 +59,11 @@ Pada transisi terhubung → terputus (termasuk sesi `loggedOut`,
 mungkin dibanned), admin dikabari lewat notifikasi Telegram yang
 sudah ada (token + Chat ID notifikasi admin) bahwa pelanggan
 sementara tidak bisa pesan via WhatsApp. Cooldown 30 menit agar
-koneksi putus-nyambung tidak men-spam admin. Bila proses jembatan
+koneksi putus-nyambung tidak men-spam admin. Begitu jembatan
+terkoneksi lagi sesudah putus yang dinotifikasikan itu, admin
+dikabari lagi bahwa bot sudah pulih dan tidak perlu pairing ulang;
+putus sesaat yang tertahan cooldown tidak memicu kabar pulih.
+Bila proses jembatan
 mati total tanpa sempat melapor, notifikasi tidak terkirim — cek
 status di menu **Pembayaran > Aplikasi WhatsApp**.
 
