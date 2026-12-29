@@ -1,5 +1,6 @@
+'use strict';
 /**
- * Jembatan Bot WhatsApp MikhPay (Baileys v7, ESM, Node >= 20).
+ * Jembatan Bot WhatsApp MikhPay (Baileys).
  *
  * PERINGATAN RAWAN BANNED: program ini memakai jalur TIDAK RESMI
  * (meniru WhatsApp Web). Nomor WhatsApp yang dipakai bisa dibanned
@@ -22,17 +23,8 @@
  * requestPairingCode dipanggil di socket yang sudah tertutup
  * ("Connection Closed") oleh loop polling lama.
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import makeWASocket, {
-  DisconnectReason,
-  fetchLatestBaileysVersion,
-  useMultiFileAuthState,
-} from '@whiskeysockets/baileys';
-import pino from 'pino';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const fs = require('fs');
+const path = require('path');
 
 const BASE = (process.env.MIKHPAY_URL || '').replace(/\/+$/, '');
 const TOKEN = process.env.MIKHPAY_BRIDGE_TOKEN || '';
@@ -244,13 +236,12 @@ async function clearAuthState() {
   lidByNumber.clear(); // pemetaan LID sesi lama ikut dibersihkan
 }
 
-async function connect() {
+async function connect(deps) {
   if (connecting) return;
   connecting = true;
   try {
-    // useMultiFileAuthState deprecated di v7.1+ (dianjurkan SQLite),
-    // tapi tetap didukung dan format sesi 6.7 kompatibel, jadi upgrade
-    // ini in-place tanpa pairing ulang. Migrasi SQLite langkah terpisah.
+    const { makeWASocket, useMultiFileAuthState, DisconnectReason,
+      fetchLatestBaileysVersion, pino } = deps;
     const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
     const { version } = await fetchLatestBaileysVersion().catch(() => ({}));
     const sock = makeWASocket({
@@ -304,7 +295,7 @@ async function connect() {
         } else {
           console.log('Koneksi putus, menyambung ulang dalam 5 detik…');
         }
-        scheduleReconnect();
+        scheduleReconnect(deps);
       }
     });
 
@@ -383,13 +374,13 @@ async function connect() {
   }
 }
 
-function scheduleReconnect() {
+function scheduleReconnect(deps) {
   if (reconnectTimer) return; // satu jadwal saja, tidak menumpuk
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
-    connect().catch((e) => {
+    connect(deps).catch((e) => {
       console.error('Gagal menyambung ulang:', e.message);
-      scheduleReconnect();
+      scheduleReconnect(deps);
     });
   }, 5000);
 }
@@ -436,7 +427,16 @@ async function pollLoop() {
 }
 
 async function main() {
-  await connect();
+  const {
+    default: makeWASocket,
+    useMultiFileAuthState,
+    DisconnectReason,
+    fetchLatestBaileysVersion,
+  } = require('@whiskeysockets/baileys');
+  const pino = require('pino');
+  const deps = { makeWASocket, useMultiFileAuthState, DisconnectReason,
+    fetchLatestBaileysVersion, pino };
+  await connect(deps);
   await pollLoop();
 }
 
@@ -444,8 +444,4 @@ function fatal(e) {
   console.error('Jembatan WhatsApp berhenti:', e && e.message || e);
   process.exit(1);
 }
-const isMain = process.argv[1]
-  && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (isMain) main().catch(fatal);
-
-export { extractText, maskNumber, rateAllow, resolveSender };
+main().catch(fatal);
