@@ -64,6 +64,7 @@ async function reportStatus(state, extra) {
 }
 
 const lastReplyAt = new Map();
+const seenMessageIds = new Set();
 function rateAllow(number) {
   const now = Date.now();
   const hits = (lastReplyAt.get(number) || []).filter((t) => now - t < 600000);
@@ -279,8 +280,10 @@ async function connect(deps) {
         const code = lastDisconnect && lastDisconnect.error
           && lastDisconnect.error.output
           && lastDisconnect.error.output.statusCode;
-        await reportStatus('offline',
-          code === DisconnectReason.loggedOut ? { reason: 'logged_out' } : {});
+        console.log('Koneksi putus, kode alasan: ' + (code || 'tidak ada'));
+        await reportStatus('offline', Object.assign(
+          code === DisconnectReason.loggedOut ? { reason: 'logged_out' } : {},
+          code ? { reason_code: code } : {}));
         if (code === DisconnectReason.loggedOut) {
           console.error('Sesi WhatsApp keluar/dibanned (loggedOut). '
             + 'Membersihkan auth-state dan memulai sesi pairing baru; '
@@ -300,12 +303,33 @@ async function connect(deps) {
     // grup/status/broadcast/diri sendiri diabaikan dengan log alasan.
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
       if (!isActive(ctx)) return;
-      if (type !== 'notify') {
+      // 'append' = pesan tertunda/riwayat sesudah putus. Yang masih
+      // baru (<5 menit) tetap dibalas agar pelanggan yang chat saat
+      // jembatan putus tidak terabaikan; yang lama diabaikan.
+      if (type !== 'notify' && type !== 'append') {
         console.log('Pesan diabaikan: tipe upsert ' + type
           + ' (' + messages.length + ' pesan)');
         return;
       }
       for (const msg of messages) {
+        if (type === 'append') {
+          const ts = Number(msg.messageTimestamp || 0);
+          if (!ts || Date.now() / 1000 - ts > 300) continue;
+          const mid = msg.key && msg.key.id;
+          if (mid && seenMessageIds.has(mid)) continue;
+          if (mid) {
+            seenMessageIds.add(mid);
+            if (seenMessageIds.size > 500) {
+              seenMessageIds.delete(seenMessageIds.values().next().value);
+            }
+          }
+          console.log('Pesan tertunda (<5 menit) diproses sesudah putus.');
+        } else if (msg.key && msg.key.id) {
+          seenMessageIds.add(msg.key.id);
+          if (seenMessageIds.size > 500) {
+            seenMessageIds.delete(seenMessageIds.values().next().value);
+          }
+        }
         try {
           const sender = resolveSender(msg.key || {});
           if (sender.ignore) {

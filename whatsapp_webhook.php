@@ -59,7 +59,7 @@ if ($action === 'status') {
     // Kabari admin (Telegram) hanya pada transisi connected -> putus,
     // dengan cooldown di dalam fungsinya agar tidak spam.
     mikhpay_wa_notify_admin_disconnected($prevState, $state,
-        (string)($body['reason'] ?? ''));
+        (string)($body['reason'] ?? ''), (int)($body['reason_code'] ?? 0));
     // Kabar pulih hanya bila putusnya tadi dinotifikasikan ke admin.
     mikhpay_wa_notify_admin_reconnected($prevState, $state);
     echo json_encode(['status' => 'ok']);
@@ -72,6 +72,8 @@ if ($action === 'pairing_code') {
     exit;
 }
 if ($action === 'outbox') {
+    // Polling jembatan (~5 detik) jadi pemicu kabar putus tertahan.
+    mikhpay_wa_check_pending_disconnect();
     echo json_encode(['status' => 'ok', 'messages' => mikhpay_wa_outbox_list(),
         'pairing_request' => mikhpay_wa_pairing_take_pending()]);
     exit;

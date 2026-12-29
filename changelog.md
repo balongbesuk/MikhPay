@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.122] - 2026-12-29
+- **Bot WhatsApp: notif putus ditahan 30 detik + pesan tertunda dibalas**: putus koneksi biasa yang pulih sendiri sebelum 30 detik tidak lagi mengabari admin sama sekali; kabar putus baru dikirim bila lewat 30 detik masih terputus (dicek tiap polling jembatan), lalu kabar terkoneksi lagi menyusul seperti v3.2.121. Sesi `loggedOut` (mungkin dibanned) tetap dikabari seketika. Kode alasan putus Baileys kini dicatat di log jembatan dan log aplikasi untuk diagnosis. Pesan pelanggan yang masuk saat jembatan putus dan terkirim tertunda sebagai riwayat (`append`) kini tetap dibalas bila umurnya di bawah 5 menit (dengan anti-duplikat per ID pesan); pesan lama tetap diabaikan. Peringatan rawan banned tidak berubah.
+
 ### [MikhPay v3.2.121] - 2026-12-29
 - **Bot WhatsApp: notifikasi admin bila terkoneksi lagi**: sesudah admin dikabari jembatan terputus, admin kini juga dikabari lewat Telegram begitu jembatan pulih ("Bot WhatsApp terkoneksi lagi… tidak perlu pairing ulang"), supaya tidak panik menunggu. Kabar pulih hanya dikirim bila putusnya memang dinotifikasikan; putus sesaat yang tertahan cooldown dan pairing pertama tidak memicu kabar pulih, jadi tidak ada spam. Peringatan rawan banned tidak berubah.
 

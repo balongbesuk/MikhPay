@@ -212,8 +212,14 @@ $GLOBALS['mikhpay_wa_admin_notify_override'] = function ($msg) use (&$adminMsgs)
 };
 check('notif admin: qr->offline diam',
     mikhpay_wa_notify_admin_disconnected('qr', 'offline') === false && count($adminMsgs) === 0);
-check('notif admin: connected->offline terkirim',
-    mikhpay_wa_notify_admin_disconnected('connected', 'offline') === true
+mikhpay_wa_status_save(['state' => 'offline', 'number' => '', 'qr' => '']);
+check('notif admin: putus biasa ditahan 30 detik',
+    mikhpay_wa_notify_admin_disconnected('connected', 'offline', '', 428) === false
+    && count($adminMsgs) === 0
+    && mikhpay_wa_check_pending_disconnect(time() + 10) === false
+    && count($adminMsgs) === 0);
+check('notif admin: masih putus sesudah 30 detik terkirim',
+    mikhpay_wa_check_pending_disconnect(time() + 31) === true
     && count($adminMsgs) === 1
     && strpos($adminMsgs[0], 'tidak bisa pesan voucher lewat WhatsApp') !== false);
 check('notif admin: cooldown anti-spam',
@@ -232,6 +238,10 @@ check('notif admin: pulih kedua diam (tidak ada pending)',
     && count($adminMsgs) === 3);
 check('notif admin: pairing pertama diam',
     mikhpay_wa_notify_admin_reconnected('qr', 'connected') === false
+    && count($adminMsgs) === 3);
+check('notif admin: pulih sebelum 30 detik diam total',
+    mikhpay_wa_notify_admin_disconnected('connected', 'offline') === false
+    && mikhpay_wa_notify_admin_reconnected('offline', 'connected') === false
     && count($adminMsgs) === 3);
 unset($GLOBALS['mikhpay_wa_admin_notify_override']);
 

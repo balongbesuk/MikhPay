@@ -404,18 +404,42 @@ if (!function_exists('mikhpay_wa_enabled')) {
         @unlink(mikhpay_wa_pairing_file());
     }
 
+    function mikhpay_wa_admin_notify_file() {
+        return mikhpay_wa_base_dir() . '/data/whatsapp_admin_notify.json';
+    }
+    function mikhpay_wa_admin_notify_load_locked($fp) {
+        $size = (int)(fstat($fp)['size'] ?? 0);
+        $data = ($size > 0) ? json_decode(fread($fp, $size), true) : [];
+        return is_array($data) ? $data : [];
+    }
+    function mikhpay_wa_admin_notify_save_locked($fp, $data) {
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode($data));
+        fflush($fp);
+    }
+    function mikhpay_wa_admin_notify_send($message) {
+        if (isset($GLOBALS['mikhpay_wa_admin_notify_override'])
+            && is_callable($GLOBALS['mikhpay_wa_admin_notify_override'])) {
+            return (bool)call_user_func($GLOBALS['mikhpay_wa_admin_notify_override'], $message);
+        }
+        return function_exists('sendTelegramNotification')
+            ? (bool)sendTelegramNotification($message) : false;
+    }
+
     /**
-     * Notifikasi admin (Telegram, pola sendTelegramNotification yang
-     * sudah ada) hanya pada transisi connected -> offline/qr, dengan
-     * cooldown 30 menit yang tersimpan di data/ agar koneksi yang
-     * putus-nyambung tidak men-spam admin. $reason 'logged_out' berarti
-     * sesi keluar/dibanned menurut jembatan. Mengembalikan true bila
-     * notifikasi terkirim. Transport bisa diganti saat pengujian lewat
-     * $GLOBALS['mikhpay_wa_admin_notify_override'].
+     * Notifikasi admin (Telegram) pada transisi connected -> putus.
+     * Putus biasa DITAHAN 30 detik: kebanyakan putus pulih sendiri
+     * dalam hitungan detik dan admin tidak perlu dikabari sama sekali.
+     * Bila lewat 30 detik masih putus, mikhpay_wa_check_pending_
+     * disconnect() (dipanggil tiap polling outbox jembatan, ~5 detik)
+     * mengirim kabarnya. logged_out (mungkin banned) dikabari seketika.
+     * Cooldown 30 menit antar kabar putus. $reasonCode = kode putus
+     * Baileys, dicatat di log untuk diagnosis.
      */
-    function mikhpay_wa_notify_admin_disconnected($prevState, $newState, $reason = '') {
+    function mikhpay_wa_notify_admin_disconnected($prevState, $newState, $reason = '', $reasonCode = 0) {
         if ($prevState !== 'connected' || $newState === 'connected') return false;
-        $file = mikhpay_wa_base_dir() . '/data/whatsapp_admin_notify.json';
+        $file = mikhpay_wa_admin_notify_file();
         $dir = dirname($file);
         if (!is_dir($dir)) @mkdir($dir, 0755, true);
         $fp = @fopen($file, 'c+');
@@ -423,85 +447,124 @@ if (!function_exists('mikhpay_wa_enabled')) {
             if ($fp) fclose($fp);
             return false;
         }
-        $size = (int)(fstat($fp)['size'] ?? 0);
-        $data = ($size > 0) ? json_decode(fread($fp, $size), true) : [];
-        $last = is_array($data) ? (int)($data['last_notified_at'] ?? 0) : 0;
+        $data = mikhpay_wa_admin_notify_load_locked($fp);
+        $loggedOut = ($reason === 'logged_out');
+        if (!$loggedOut) {
+            if (empty($data['disconnected_at'])) {
+                $data['disconnected_at'] = time();
+                $data['disconnect_reason_code'] = (int)$reasonCode;
+                mikhpay_wa_admin_notify_save_locked($fp, $data);
+                writeAppLog('WHATSAPP_BOT_DISCONNECTED',
+                    'Bot WhatsApp terputus dari keadaan connected'
+                    . ((int)$reasonCode ? ' (kode ' . (int)$reasonCode . ')' : '')
+                    . '; notifikasi admin ditahan 30 detik menunggu pulih sendiri.');
+            }
+            flock($fp, LOCK_UN);
+            fclose($fp);
+            return false;
+        }
+        $last = (int)($data['last_notified_at'] ?? 0);
         if (time() - $last < 1800) {
             flock($fp, LOCK_UN);
             fclose($fp);
             return false;
         }
-        // Catat dulu sebelum mengirim: kegagalan kirim tidak boleh
-        // berubah jadi spam percobaan ulang tiap laporan status.
-        ftruncate($fp, 0);
-        rewind($fp);
-        fwrite($fp, json_encode(['last_notified_at' => time(),
-            'pending_recovery' => true]));
-        fflush($fp);
+        unset($data['disconnected_at'], $data['disconnect_reason_code']);
+        $data['last_notified_at'] = time();
+        $data['pending_recovery'] = true;
+        mikhpay_wa_admin_notify_save_locked($fp, $data);
         flock($fp, LOCK_UN);
         fclose($fp);
-
-        $loggedOut = ($reason === 'logged_out');
-        $message = "⚠️ <b>[MikhPay] Bot WhatsApp terputus</b>\n\n"
-            . ($loggedOut
-                ? 'Sesi WhatsApp bot keluar (loggedOut) — nomor bot mungkin dibanned atau perangkat tertaut dicabut. '
-                : 'Koneksi jembatan Bot WhatsApp terputus. ')
+        $sent = mikhpay_wa_admin_notify_send(
+            "⚠️ <b>[MikhPay] Bot WhatsApp terputus</b>\n\n"
+            . 'Sesi WhatsApp bot keluar (loggedOut) — nomor bot mungkin dibanned atau perangkat tertaut dicabut. '
             . "Pelanggan sementara tidak bisa pesan voucher lewat WhatsApp.\n\n"
-            . 'Cek menu admin <b>Pembayaran &gt; Aplikasi WhatsApp</b> untuk status dan pairing ulang bila perlu.';
-        $sent = false;
-        if (isset($GLOBALS['mikhpay_wa_admin_notify_override'])
-            && is_callable($GLOBALS['mikhpay_wa_admin_notify_override'])) {
-            $sent = (bool)call_user_func($GLOBALS['mikhpay_wa_admin_notify_override'], $message);
-        } elseif (function_exists('sendTelegramNotification')) {
-            $sent = (bool)sendTelegramNotification($message);
-        }
+            . 'Cek menu admin <b>Pembayaran &gt; Aplikasi WhatsApp</b> untuk status dan pairing ulang bila perlu.');
         writeAppLog('WHATSAPP_BOT_DISCONNECTED',
-            'Bot WhatsApp terputus dari keadaan connected'
-            . ($loggedOut ? ' (loggedOut, mungkin dibanned)' : '')
+            'Bot WhatsApp terputus dari keadaan connected (loggedOut, mungkin dibanned)'
+            . ((int)$reasonCode ? ' (kode ' . (int)$reasonCode . ')' : '')
             . '; notifikasi Telegram admin ' . ($sent ? 'terkirim.' : 'tidak terkirim/belum diatur.'));
         return $sent;
     }
 
-    /**
-     * Kabar pulih untuk admin: hanya bila putusnya tadi memang
-     * dinotifikasikan (pending_recovery), supaya admin tidak panik
-     * menunggu dan tidak di-spam kabar pulih untuk putus sesaat yang
-     * tidak pernah dikabarkan (cooldown) atau pairing pertama.
-     */
-    function mikhpay_wa_notify_admin_reconnected($prevState, $newState) {
-        if ($newState !== 'connected' || $prevState === 'connected') return false;
-        $file = mikhpay_wa_base_dir() . '/data/whatsapp_admin_notify.json';
+    /** Kirim kabar putus yang tertahan bila sudah >=30 detik masih putus. */
+    function mikhpay_wa_check_pending_disconnect($now = null) {
+        $now = $now === null ? time() : (int)$now;
+        $file = mikhpay_wa_admin_notify_file();
+        if (!is_file($file)) return false;
         $fp = @fopen($file, 'c+');
         if (!$fp || !flock($fp, LOCK_EX)) {
             if ($fp) fclose($fp);
             return false;
         }
-        $size = (int)(fstat($fp)['size'] ?? 0);
-        $data = ($size > 0) ? json_decode(fread($fp, $size), true) : [];
-        if (!is_array($data) || empty($data['pending_recovery'])) {
+        $data = mikhpay_wa_admin_notify_load_locked($fp);
+        $since = (int)($data['disconnected_at'] ?? 0);
+        if (!$since || $now - $since < 30
+            || mikhpay_wa_status()['state'] === 'connected') {
             flock($fp, LOCK_UN);
             fclose($fp);
             return false;
         }
-        unset($data['pending_recovery']);
-        ftruncate($fp, 0);
-        rewind($fp);
-        fwrite($fp, json_encode($data));
-        fflush($fp);
+        $code = (int)($data['disconnect_reason_code'] ?? 0);
+        unset($data['disconnected_at'], $data['disconnect_reason_code']);
+        $last = (int)($data['last_notified_at'] ?? 0);
+        if ($now - $last < 1800) {
+            mikhpay_wa_admin_notify_save_locked($fp, $data);
+            flock($fp, LOCK_UN);
+            fclose($fp);
+            return false;
+        }
+        $data['last_notified_at'] = $now;
+        $data['pending_recovery'] = true;
+        mikhpay_wa_admin_notify_save_locked($fp, $data);
         flock($fp, LOCK_UN);
         fclose($fp);
+        $sent = mikhpay_wa_admin_notify_send(
+            "⚠️ <b>[MikhPay] Bot WhatsApp terputus</b>\n\n"
+            . 'Koneksi jembatan Bot WhatsApp terputus lebih dari 30 detik dan belum pulih sendiri. '
+            . "Pelanggan sementara tidak bisa pesan voucher lewat WhatsApp.\n\n"
+            . 'Cek menu admin <b>Pembayaran &gt; Aplikasi WhatsApp</b> untuk status dan pairing ulang bila perlu.');
+        writeAppLog('WHATSAPP_BOT_DISCONNECTED',
+            'Bot WhatsApp masih terputus sesudah 30 detik'
+            . ($code ? ' (kode ' . $code . ')' : '')
+            . '; notifikasi Telegram admin ' . ($sent ? 'terkirim.' : 'tidak terkirim/belum diatur.'));
+        return $sent;
+    }
 
-        $message = "✅ <b>[MikhPay] Bot WhatsApp terkoneksi lagi</b>\n\n"
+    /**
+     * Kabar pulih: hanya bila putusnya tadi memang dinotifikasikan.
+     * Putus sesaat yang pulih sebelum 30 detik dibersihkan diam-diam.
+     */
+    function mikhpay_wa_notify_admin_reconnected($prevState, $newState) {
+        if ($newState !== 'connected' || $prevState === 'connected') return false;
+        $file = mikhpay_wa_admin_notify_file();
+        $fp = @fopen($file, 'c+');
+        if (!$fp || !flock($fp, LOCK_EX)) {
+            if ($fp) fclose($fp);
+            return false;
+        }
+        $data = mikhpay_wa_admin_notify_load_locked($fp);
+        $wasHeld = !empty($data['disconnected_at']);
+        unset($data['disconnected_at'], $data['disconnect_reason_code']);
+        if (empty($data['pending_recovery'])) {
+            mikhpay_wa_admin_notify_save_locked($fp, $data);
+            flock($fp, LOCK_UN);
+            fclose($fp);
+            if ($wasHeld) {
+                writeAppLog('WHATSAPP_BOT_RECONNECTED',
+                    'Bot WhatsApp terkoneksi lagi sebelum 30 detik; admin tidak dikabari.');
+            }
+            return false;
+        }
+        unset($data['pending_recovery']);
+        mikhpay_wa_admin_notify_save_locked($fp, $data);
+        flock($fp, LOCK_UN);
+        fclose($fp);
+        $sent = mikhpay_wa_admin_notify_send(
+            "✅ <b>[MikhPay] Bot WhatsApp terkoneksi lagi</b>\n\n"
             . "Koneksi jembatan Bot WhatsApp sudah pulih. "
             . "Pelanggan sudah bisa pesan voucher lewat WhatsApp lagi, "
-            . "tidak perlu pairing ulang.";
-        $sent = false;
-        if (isset($GLOBALS['mikhpay_wa_admin_notify_override'])
-            && is_callable($GLOBALS['mikhpay_wa_admin_notify_override'])) {
-            $sent = (bool)call_user_func($GLOBALS['mikhpay_wa_admin_notify_override'], $message);
-        } elseif (function_exists('sendTelegramNotification')) {
-            $sent = (bool)sendTelegramNotification($message);
-        }
+            . "tidak perlu pairing ulang.");
         writeAppLog('WHATSAPP_BOT_RECONNECTED',
             'Bot WhatsApp terkoneksi lagi; notifikasi Telegram admin '
             . ($sent ? 'terkirim.' : 'tidak terkirim/belum diatur.'));
