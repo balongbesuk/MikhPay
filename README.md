@@ -8,7 +8,7 @@ MikhPay (Mikrotik Hotspot Monitor & Transaction System) adalah aplikasi web berb
 
 Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 oleh Laksamadi Guko](https://github.com/laksa19/mikhmonv3) dan mengikuti lisensi GPL-3.0 dari proyek aslinya.
 
-**Versi saat ini: v3.2.124** — riwayat lengkap di [changelog.md](changelog.md).
+**Versi saat ini: v3.2.125** — riwayat lengkap di [changelog.md](changelog.md).
 
 ---
 
@@ -255,7 +255,7 @@ username bot, atau token yang tertanam di kode. Panduan lengkap
 1. **Aktifkan dari aplikasi**: buka menu **Pembayaran > Aplikasi
    WhatsApp**, baca peringatan, centang persetujuan, tekan
    **Aktifkan**, lalu salin token jembatan yang hanya tampil sekali.
-2. **Jalankan jembatan** di server yang sama (Node.js 18+):
+2. **Jalankan jembatan** di server yang sama (Node.js 20+):
    `cd whatsapp-bridge && npm install`, lalu jalankan dengan
    `MIKHPAY_URL` dan `MIKHPAY_BRIDGE_TOKEN` (lihat
    [docs/whatsapp-bot.md](docs/whatsapp-bot.md)). Sesi WhatsApp

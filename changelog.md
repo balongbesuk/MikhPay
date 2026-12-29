@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.125] - 2026-12-30
+- **Bot WhatsApp: Baileys 7.3.1 dengan sesi pairing baru**: sebab loop kode 500 pada v3.2.123 adalah sesi lama yang rusak (badSession): error dekripsi sesi sudah ada sejak 6.7.24, dan jalur retry v7 membuat server WhatsApp menutup koneksi berulang. Solusinya sesi lama diputus dan pairing ulang dari nol di v7, bukan membawa auth-state lama. Kode jembatan sama dengan v3.2.123 (ESM, Node.js 20+). Peringatan rawan banned tidak berubah.
+
 ### [MikhPay v3.2.124] - 2026-12-30
 - **Bot WhatsApp: rollback jembatan ke Baileys 6.7.24**: percobaan Baileys 7.3.1 (v3.2.123) di server live menimbulkan loop putus kode 500 (assertSessions/sendRetryRequest bad-request) sesudah sesi lama dimigrasi, proses restart berulang. Jembatan dikembalikan ke 6.7.24 dari backup, sesi pairing dipertahankan, loop berhenti dan status connected stabil. Upgrade v7 ditunda sampai sebab loop 500 jelas; jangan naikkan lagi tanpa uji sesi nyata.
 

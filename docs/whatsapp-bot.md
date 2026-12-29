@@ -79,7 +79,7 @@ status di menu **Pembayaran > Aplikasi WhatsApp**.
    peringatan rawan banned, centang persetujuan, lalu tekan
    **Aktifkan**. Token jembatan tampil **sekali** — salin sekarang.
    Hanya hash token yang disimpan server.
-3. Di server yang sama, jalankan program jembatan (butuh Node.js 18+):
+3. Di server yang sama, jalankan program jembatan (butuh Node.js 20+):
 
    ```bash
    cd whatsapp-bridge
