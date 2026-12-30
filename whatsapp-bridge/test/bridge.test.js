@@ -71,16 +71,20 @@ test('buildContents: list bila paket banyak', () => {
   assert.equal(c.list.sections[0].rows[0].id, 'paket:A');
 });
 
-test('buildContents: kartu salin kode voucher', () => {
+test('buildContents: voucher teks biasa + tombol Menu, tanpa kartu salin', () => {
   const [c] = buildContents({
-    text: 'Kode voucher: abcd1234',
-    copy_code: 'abcd1234',
-    copy_title: 'Kode voucher: abcd1234',
+    text: 'Kode voucher: ```abcd1234```',
+    buttons: [{ id: 'menu', text: 'Menu' }],
   });
-  const flow = c.interactive.nativeFlow;
-  assert.equal(flow.limitedTimeOffer.copyCode, 'abcd1234');
-  assert.equal(flow.buttons[0].type, 'cta_copy');
-  assert.equal(flow.buttons[0].code, 'abcd1234');
+  assert.match(c.interactive.body, /abcd1234/);
+  assert.deepEqual(c.interactive.nativeFlow.buttons, [
+    { type: 'quick_reply', id: 'menu', text: 'Menu' },
+  ]);
+  assert.equal(c.interactive.nativeFlow.limitedTimeOffer, undefined);
+  // copy_code lama diabaikan: tidak ada jalur kartu salin lagi.
+  assert.deepEqual(
+    buildContents({ text: 'Kode voucher: abcd1234', copy_code: 'abcd1234' }),
+    [{ text: 'Kode voucher: abcd1234' }]);
 });
 
 test('buildContents: QRIS header + teks + batas bayar + tombol satu pesan', () => {

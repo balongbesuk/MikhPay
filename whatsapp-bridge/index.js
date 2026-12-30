@@ -152,7 +152,7 @@ function extractText(message) {
 
 /**
  * Susun konten Baileys dari balasan/antrean PHP. Semua fitur kaya
- * (tombol, list, kartu salin) degradasi ke teks biasa di sendRich
+ * (tombol, list) degradasi ke teks biasa di sendRich
  * bila WhatsApp menolaknya; teks selalu memuat info yang sama.
  * Mengembalikan daftar konten yang dikirim berurutan.
  */
@@ -208,31 +208,6 @@ function buildContents(item) {
             description: String(r.description || ''),
           })),
         }],
-      },
-    });
-    return contents;
-  }
-  if (item && item.copy_code) {
-    // Kartu salin satu ketuk (offer button) untuk kode voucher:
-    // ketuk kartu menyalin kodenya.
-    const offer = {
-      text: String(item.copy_title || item.copy_code),
-      copyCode: String(item.copy_code),
-    };
-    if (item.copy_expires_at) {
-      offer.expirationTime = Number(item.copy_expires_at) * 1000;
-    }
-    contents.push({
-      interactive: {
-        body: text,
-        nativeFlow: {
-          buttons: [{
-            type: 'cta_copy',
-            text: 'Salin kode',
-            code: String(item.copy_code),
-          }],
-          limitedTimeOffer: offer,
-        },
       },
     });
     return contents;

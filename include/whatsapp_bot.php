@@ -101,7 +101,6 @@ if (!function_exists('mikhpay_wa_enabled')) {
     /**
      * Antrekan pesan keluar. $extra opsional untuk fitur kaya Baileys v7
      * (semua degradasi ke teks biasa di jembatan bila gagal):
-     * copy_code/copy_title/copy_expires_at (kartu salin satu ketuk),
      * react_key (kunci pesan pelanggan untuk reaksi ✅),
      * scheduled_at (unix detik; pesan terjadwal WhatsApp),
      * type='unschedule' + msg_key (batalkan pesan terjadwal),
@@ -115,7 +114,7 @@ if (!function_exists('mikhpay_wa_enabled')) {
         $id = date('YmdHis') . '-' . bin2hex(random_bytes(6));
         $payload = ['id' => $id, 'number' => $number, 'text' => (string)$text,
             'created_at' => time()];
-        foreach (['copy_code', 'copy_title', 'copy_expires_at', 'react_key',
+        foreach (['react_key',
                   'scheduled_at', 'type', 'msg_key', 'order_id', 'buttons'] as $k) {
             if (isset($extra[$k]) && $extra[$k] !== '' && $extra[$k] !== null) {
                 $payload[$k] = $extra[$k];
@@ -249,8 +248,8 @@ if (!function_exists('mikhpay_wa_enabled')) {
                 "✅ *Lunas! Ini voucher wifi kamu.*",
             ]) . "\n\n"
             . 'Paket: *' . (string)($trans['profile'] ?? '') . "*\n"
-            . 'Kode voucher: *' . (string)$trans['username'] . "*\n"
-            . 'Password: *' . (string)($trans['password'] ?? $trans['username']) . "*\n\n"
+            . 'Kode voucher: ```' . (string)$trans['username'] . "```\n"
+            . 'Password: ```' . (string)($trans['password'] ?? $trans['username']) . "```\n\n"
             . mikhpay_wa_variant($num, 'voucher_instruction', [
                 'Sambungkan ke wifi hotspot lalu masukkan kode di atas sebagai username & password. Simpan chat ini — kodemu tetap ada di sini.',
                 'Hubungkan perangkat ke wifi hotspot, lalu isi username & password dengan kode di atas. Chat ini jangan dihapus, kodemu tersimpan di sini.',
@@ -267,9 +266,11 @@ if (!function_exists('mikhpay_wa_enabled')) {
                 '🔔 Pengingat masa habis bisa diaktifkan dengan membalas *YA*. Tidak mau? Abaikan pesan ini, atau balas *STOP*.',
             ]);
         }
+        // Teks biasa + tombol Menu: kartu salin (offer/cta_copy)
+        // terbukti dibuang diam-diam oleh WhatsApp sehingga kode
+        // voucher tidak sampai ke pelanggan yang sudah membayar.
         if (!mikhpay_wa_enqueue($trans['whatsapp_number'], $text, [
-            'copy_code' => (string)$trans['username'],
-            'copy_title' => 'Kode voucher: ' . (string)$trans['username'],
+            'buttons' => [['id' => 'menu', 'text' => 'Menu']],
             'react_key' => mikhpay_wa_clean_msg_key($trans['whatsapp_msg_key'] ?? null),
         ])) {
             writeAppLog('WHATSAPP_BOT_ERROR', 'Gagal mengantrekan voucher WhatsApp, order '
@@ -1145,11 +1146,11 @@ if (!function_exists('mikhpay_wa_enabled')) {
             ]));
             if (($trans['status'] ?? '') === 'settlement' && !empty($trans['username'])) {
                 mikhpay_wa_deliver_voucher($trans, true);
-                return ['text' => mikhpay_wa_variant($number, 'status_paid', [
+                return mikhpay_wa_menu_button_reply(mikhpay_wa_variant($number, 'status_paid', [
                     'Pembayaran sudah diterima, kode voucher dikirim ulang ke chat ini.',
                     'Sudah lunas kok, kodenya kukirim ulang ke chat ini.',
                     'Pesanan terakhir sudah dibayar, kode voucher-nya dikirim lagi di sini.',
-                ])];
+                ]));
             }
             if (($trans['status'] ?? '') === 'pending'
                 && (time() - (int)($trans['created_at'] ?? 0)) < MIKHPAY_ORDER_TTL) {

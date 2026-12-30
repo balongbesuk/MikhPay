@@ -8,7 +8,7 @@ MikhPay (Mikrotik Hotspot Monitor & Transaction System) adalah aplikasi web berb
 
 Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 oleh Laksamadi Guko](https://github.com/laksa19/mikhmonv3) dan mengikuti lisensi GPL-3.0 dari proyek aslinya.
 
-**Versi saat ini: v3.2.131** — riwayat lengkap di [changelog.md](changelog.md).
+**Versi saat ini: v3.2.132** — riwayat lengkap di [changelog.md](changelog.md).
 
 ---
 
@@ -272,8 +272,9 @@ username bot, atau token yang tertanam di kode. Panduan lengkap
    balas nomor paket) → bot mengirim satu pesan berisi gambar QRIS
    dengan nominal persis, batas bayar tertulis, dan tombol
    Cek Status/Batal → bayar → kode
-   voucher dikirim otomatis ke chat pelanggan dengan kartu salin
-   kode dan reaksi ✅ pada pesan pemesanan. Balasan yang
+   voucher dikirim otomatis ke chat pelanggan sebagai teks biasa
+   bertombol cepat **Menu**, dengan reaksi ✅ pada pesan
+   pemesanan. Balasan yang
    mengarahkan ke daftar paket memuat tombol cepat **Menu**
    (mengetik `menu` tetap bisa).
 

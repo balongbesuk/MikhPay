@@ -270,7 +270,7 @@ check('variasi: caption pembayaran berubah, nominal/order tetap',
     && strpos($payB, 'MK-UJI-1') !== false && strpos($payB, '15 menit') !== false);
 
 
-// Fitur kaya Baileys v7: tombol menu, kartu salin, reaksi, terjadwal.
+// Fitur kaya Baileys v7: tombol menu, reaksi, terjadwal.
 $menuReply = mikhpay_wa_handle_message('6284444444444', 'menu');
 check('tombol: menu berisi quick-reply per paket',
     isset($menuReply['buttons']) && count($menuReply['buttons']) === 2
@@ -314,10 +314,30 @@ $richOut = null;
 foreach (mikhpay_wa_outbox_list() as $item) {
     if ($item['number'] === '6284444444444') $richOut = $item;
 }
-check('kartu salin+reaksi: antrean voucher memuat copy_code dan react_key',
-    $richOut !== null && ($richOut['copy_code'] ?? '') === 'rich1234'
+check('voucher: antrean teks biasa tanpa kartu salin, bertombol Menu, react_key tetap',
+    $richOut !== null && !isset($richOut['copy_code'])
+    && !isset($richOut['copy_title'])
+    && strpos($richOut['text'], 'rich1234') !== false
+    && ($richOut['buttons'][0]['id'] ?? '') === 'menu'
+    && ($richOut['buttons'][0]['text'] ?? '') === 'Menu'
     && ($richOut['react_key']['id'] ?? '') === 'MSGKEY1');
 if ($richOut) mikhpay_wa_outbox_ack([$richOut['id']]);
+writeTransactionFile($base . '/voucher/trans-' . $pendingRich['order_id'] . '.php', $pendingRich);
+$resendReply = mikhpay_wa_handle_message('6284444444444', 'status');
+$resendOut = null;
+foreach (mikhpay_wa_outbox_list() as $item) {
+    if ($item['number'] === '6284444444444') $resendOut = $item;
+}
+check('status: kirim ulang kode teks biasa bertombol Menu, tanpa kartu salin',
+    ($resendReply['buttons'][0]['id'] ?? '') === 'menu'
+    && $resendOut !== null && !isset($resendOut['copy_code'])
+    && strpos($resendOut['text'], 'rich1234') !== false
+    && ($resendOut['buttons'][0]['id'] ?? '') === 'menu');
+if ($resendOut) mikhpay_wa_outbox_ack([$resendOut['id']]);
+// Pulihkan pesanan uji ke pending untuk uji batal/status berikutnya.
+$pendingRich['status'] = 'pending';
+unset($pendingRich['username'], $pendingRich['password']);
+writeTransactionFile($base . '/voucher/trans-' . $pendingRich['order_id'] . '.php', $pendingRich);
 
 // Pengingat terjadwal: cron menentukan, kirim dijadwalkan ke WhatsApp.
 mikhpay_wa_reminder_optin_set('6284444444444', 'in');

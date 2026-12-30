@@ -8,7 +8,7 @@
  * cocok (hash_equals terhadap hash tersimpan).
  *
  * Aksi (POST JSON):
- *   incoming {number, text, message_key} -> balasan bot {reply:{text,image_base64,buttons,list,copy_code,...}}
+ *   incoming {number, text, message_key} -> balasan bot {reply:{text,image_base64,buttons,list,...}}
  *   outbox   {}              -> antrean pesan keluar (voucher/status)
  *                               + pairing_request pending bila ada
  *   ack      {ids:[...], scheduled:[{order_id,key}]} -> hapus antrean terkirim + simpan kunci terjadwal

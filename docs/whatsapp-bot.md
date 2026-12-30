@@ -39,12 +39,12 @@ Pelanggan bisa membeli voucher hotspot langsung dari WhatsApp:
    tidak ada jalur verifikasi baru. Pembayaran ambigu tetap ditahan
    di panel **Pembayaran Ambigu** untuk review admin.
 5. Voucher dibuat di MikroTik dan kodenya dikirim otomatis ke chat
-   WhatsApp pelanggan dengan **kartu salin kode** satu ketuk, dan
-   pesan pemesanan pelanggan diberi **reaksi ✅**. Selama bot
+   WhatsApp pelanggan sebagai teks biasa bertombol cepat **Menu**,
+   dan pesan pemesanan pelanggan diberi **reaksi ✅**. Selama bot
    menyiapkan balasan, pelanggan melihat indikator "sedang
    mengetik" dan pesannya ditandai terbaca.
 
-Semua tampilan kaya (tombol, list, kartu salin) degradasi anggun ke
+Semua tampilan kaya (tombol, list) degradasi anggun ke
 teks biasa bila ditolak WhatsApp — isi pentingnya selalu sama.
 Balasan yang mengarahkan pelanggan ke daftar paket (mis. pesanan
 dibatalkan/tidak aktif, voucher saya, bantuan, pengingat voucher mau

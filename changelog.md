@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.132] - 2026-12-30
+- **Bot WhatsApp: perbaikan voucher lunas tidak terkirim** — pesan voucher yang memuat kartu salin kode (offer button/cta_copy) terbukti dibuang diam-diam oleh WhatsApp: jembatan menganggap terkirim dan antrean kosong, tetapi pelanggan yang sudah membayar tidak menerima kodenya. Kartu salin kini dihapus sepenuhnya; kode voucher dikirim sebagai teks biasa (kode/password format monospace) dengan tombol cepat **Menu** di bawahnya, reaksi ✅ pada pesan pemesanan tetap ada. Kirim ulang kode lewat perintah *status* memakai jalur yang sama dan balasannya kini juga bertombol **Menu**. Pelanggan yang vouchernya belum terkirim cukup mengetik *status* untuk menerima ulang kodenya.
+
 ### [MikhPay v3.2.131] - 2026-12-30
 - **Bot WhatsApp: chat acak dibalas daftar perintah** — pelanggan yang mengirim pesan sembarang (bukan perintah dikenal) tidak lagi langsung diarahkan ke daftar paket voucher, melainkan dibalas sapaan + daftar perintah bot (menu, voucher saya, status, batal, hubungi admin, bantuan, YA/STOP pengingat) dengan penjelasan satu baris tiap perintah dan tombol cepat **Menu**, **Voucher Saya**, **Cek Status**, **Bantuan**; klik tombol diproses sama seperti mengetik perintahnya dan teksnya memuat daftar lengkap sebagai fallback. Daftar paket kini hanya tampil untuk perintah *menu* eksplisit (atau klik tombol Menu); perintah dikenal dan alur pemesanan tidak berubah.
 
