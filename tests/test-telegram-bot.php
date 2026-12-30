@@ -170,10 +170,14 @@ check('shortcut Paket: daftar paket tampil', count($shortcutKb) === 2);
 mikhpay_tg_handle_update(['update_id' => 47, 'message' => [
     'chat' => ['id' => 444, 'type' => 'private'], 'from' => ['id' => 444], 'text' => '❓ Bantuan',
 ]]);
-check('shortcut Bantuan: bantuan + keyboard persisten',
-    strpos(lastText($sent), 'Cara beli voucher') !== false
-    && !empty($sent[count($sent) - 1][1]['reply_markup']['is_persistent'])
-    && ($sent[count($sent) - 1][1]['reply_markup']['keyboard'][0][0]['text'] ?? '') === '📦 Paket');
+$helpKbTexts = [];
+foreach ($sent[count($sent) - 1][1]['reply_markup']['inline_keyboard'] ?? [] as $row) {
+    foreach ($row as $btn) $helpKbTexts[] = $btn['text'];
+}
+check('shortcut Bantuan: daftar perintah + tombol Paket/Voucher/Cek Status',
+    strpos(lastText($sent), 'Perintah bot voucher') !== false
+    && strpos(lastText($sent), 'kirim ulang') !== false
+    && $helpKbTexts === ['📦 Paket', '🎫 Voucher Saya', '🧾 Cek Status']);
 mikhpay_tg_handle_update(['update_id' => 48, 'message' => [
     'chat' => ['id' => 444, 'type' => 'private'], 'from' => ['id' => 444], 'text' => '🧾 Status',
 ]]);
@@ -336,8 +340,8 @@ foreach ($apiCalls as $call) {
     if ($call[0] === 'setChatMenuButton') $menuCall = $call;
 }
 $commandNames = array_column($commandsCall[1]['commands'] ?? [], 'command');
-check('shortcut: setMyCommands 9 perintah saat sambungkan',
-    $commandNames === ['start', 'paket', 'status', 'voucher', 'batal', 'admin', 'buatvoucher', 'putuskan', 'bantuan']
+check('shortcut: setMyCommands 12 perintah saat sambungkan',
+    $commandNames === ['start', 'paket', 'status', 'voucher', 'batal', 'admin', 'buatvoucher', 'putuskan', 'bantuan', 'kirim_ulang', 'ya', 'stop']
     && ($commandsCall[2] ?? '') === 'token-uji-valid');
 check('shortcut: tombol menu bot = commands',
     ($menuCall[1]['menu_button']['type'] ?? '') === 'commands');
@@ -592,7 +596,9 @@ check('voucher saya: putuskan koneksi hanya yang terhubung, label paket+kode',
     in_array('🔌 Putuskan Koneksi — PaketTerhubung • kode333aktif', $vsKbTexts, true)
     && !in_array('🔌 Putuskan Koneksi — PaketLunas • kode333', $vsKbTexts, true));
 check('voucher saya: voucher lama tidak terhubung tanpa tombol',
-    count($vsKbTexts) === 2
+    count($vsKbTexts) === 4
+    && in_array('🧾 Cek Status', $vsKbTexts, true)
+    && in_array('❌ Batal', $vsKbTexts, true)
     && strpos(implode('|', $vsKbTexts), 'PaketLama') === false);
 // Tidak ada voucher terhubung -> tombol Putuskan Koneksi tidak tampil,
 // Beli Lagi tetap satu untuk paket lunas terbaru.
@@ -607,7 +613,7 @@ foreach ($apiCalls[count($apiCalls) - 1][1]['reply_markup']['inline_keyboard'] ?
     foreach ($row as $btn) $vsKbTexts2[] = $btn['text'];
 }
 check('voucher saya: tidak ada terhubung = tanpa tombol putuskan koneksi',
-    $vsKbTexts2 === ['🔁 Beli Lagi — PaketLunas']
+    $vsKbTexts2 === ['🔁 Beli Lagi — PaketLunas', '🧾 Cek Status', '❌ Batal']
     && strpos(lastText($apiCalls), 'Putuskan Koneksi</b> pada voucher') === false);
 $GLOBALS['mikhpay_tg_active_users_override'] = function ($orders) {
     return ['kode1234' => 1];
@@ -709,6 +715,7 @@ $mkVoucher = function ($orderId, $chatId, $validity, $paidAgo) use ($base, $now)
         'username' => 'kode' . $chatId, 'password' => 'kode' . $chatId,
         'channel' => 'telegram', 'telegram_chat_id' => (string)$chatId,
         'telegram_user_id' => (string)$chatId,
+        'telegram_delivered_at' => $now - $paidAgo,
     ];
     writeTransactionFile($base . '/voucher/trans-' . $orderId . '.php', $t);
     return $t;
@@ -958,6 +965,183 @@ check('audit admin putuskan: denied + sukses kode tersamar',
     && strpos($newLog, 'mi***') !== false
     && strpos($newLog, 'milik999') === false);
 unset($GLOBALS['mikhpay_tg_settings_override'], $GLOBALS['mikhpay_tg_admin_create_override']);
+
+// --- Audit Telegram 1-10 ---
+$GLOBALS['mikhpay_tg_settings_override'] = ['portal_support_wa' => '6281234567890'];
+$kbTextsOf = function ($call) {
+    $texts = [];
+    foreach ($call[1]['reply_markup']['inline_keyboard'] ?? [] as $row) {
+        foreach ($row as $btn) $texts[] = $btn['text'];
+    }
+    return $texts;
+};
+$kbDataOf = function ($call) {
+    $data = [];
+    foreach ($call[1]['reply_markup']['inline_keyboard'] ?? [] as $row) {
+        foreach ($row as $btn) $data[] = $btn['callback_data'] ?? ($btn['url'] ?? '');
+    }
+    return $data;
+};
+$msg = function ($id, $chat, $text) {
+    mikhpay_tg_handle_update(['update_id' => $id, 'message' => [
+        'chat' => ['id' => $chat, 'type' => 'private'], 'from' => ['id' => $chat], 'text' => $text,
+    ]]);
+};
+$cb = function ($id, $chat, $data) {
+    mikhpay_tg_handle_update(['update_id' => $id, 'callback_query' => [
+        'id' => 'cb' . $id, 'from' => ['id' => $chat], 'data' => $data,
+        'message' => ['chat' => ['id' => $chat, 'type' => 'private']],
+    ]]);
+};
+
+// 1. Ambigu: pelanggan Telegram dikabari sekali, kanal lain tidak.
+$callsBefore = count($apiCalls);
+$ambCandidates = [
+    ['order_id' => 'MK-AMB-1', 'telegram_chat_id' => '7001'],
+    ['order_id' => 'MK-AMB-2', 'telegram_chat_id' => '7001'],
+    ['order_id' => 'MK-AMB-3', 'whatsapp_number' => '6281200000000'],
+    ['order_id' => 'MK-AMB-4', 'channel' => 'webchat'],
+];
+check('audit1 ambigu Telegram terkirim sekali per chat',
+    mikhpay_tg_notify_ambiguous_held($ambCandidates, 'held-uji-1') === 1
+    && count($apiCalls) === $callsBefore + 1
+    && strpos(lastText($apiCalls), 'dicek admin') !== false
+    && in_array('🆘 Hubungi Admin', $kbTextsOf($apiCalls[count($apiCalls) - 1]), true));
+check('audit1 ambigu replay tidak dobel',
+    mikhpay_tg_notify_ambiguous_held($ambCandidates, 'held-uji-1') === 0
+    && count($apiCalls) === $callsBefore + 1);
+
+// 2. QRIS: Cek Status/Batal + jam batas bayar.
+$payTrans = [
+    'order_id' => 'MK-AUDIT-QRIS', 'profile' => '1-Hari', 'price' => 5045,
+    'created_at' => time(), 'qris_string' => '', 'telegram_claim_token' => 'token-uji',
+];
+mikhpay_tg_send_payment(7002, $payTrans);
+$payCall = $apiCalls[count($apiCalls) - 1];
+check('audit2 QRIS tombol Cek Status/Batal + jam batas bayar',
+    in_array('🧾 Cek Status', $kbTextsOf($payCall), true)
+    && in_array('❌ Batal', $kbTextsOf($payCall), true)
+    && in_array('📷 Tampilkan QRIS', $kbTextsOf($payCall), true)
+    && strpos($payCall[1]['text'] ?? '', 'Batas bayar sampai pukul ' . date('H.i', $payTrans['created_at'] + MIKHPAY_ORDER_TTL)) !== false);
+
+// 3. Chat acak daftar perintah + kata polos.
+$msg(2001, 7003, 'halo bos');
+check('audit3 chat acak daftar perintah + 4 tombol',
+    strpos(lastText($apiCalls), 'Perintah bot voucher') !== false
+    && strpos(lastText($apiCalls), 'kirim ulang') !== false
+    && $kbTextsOf($apiCalls[count($apiCalls) - 1])
+        === ['📦 Paket', '🎫 Voucher Saya', '🧾 Cek Status', '❓ Bantuan']);
+$msg(2002, 7003, 'menu');
+check('audit3 kata polos menu membuka paket',
+    strpos(lastText($apiCalls), 'Beli voucher wifi') !== false);
+$msg(2003, 7003, 'bantuan');
+check('audit3 kata polos bantuan', strpos(lastText($apiCalls), 'Perintah bot voucher') !== false);
+$msg(2004, 7003, 'hubungi admin');
+check('audit3 kata polos hubungi admin',
+    in_array('💬 Chat Admin via WhatsApp', $kbTextsOf($apiCalls[count($apiCalls) - 1]), true));
+
+// 4+5. Voucher Saya mengikuti isi; dibayar-dibuat bertombol.
+$mkOrder('MK-AUDIT-PENDING', 7004, 'pending', 'PaketPending', 60);
+$msg(2010, 7004, 'voucher saya');
+check('audit4 voucher saya pending Cek Status/Batal',
+    $kbTextsOf($apiCalls[count($apiCalls) - 1]) === ['🧾 Cek Status', '❌ Batal']);
+$mkOrder('MK-AUDIT-PROC', 7005, 'processing', 'PaketProses', 60);
+$msg(2011, 7005, '/voucher');
+check('audit4 voucher saya dibayar-dibuat Cek Status',
+    $kbTextsOf($apiCalls[count($apiCalls) - 1]) === ['🧾 Cek Status']);
+$msg(2012, 7005, 'status');
+check('audit5 status dibayar-dibuat Cek Status/Hubungi Admin',
+    strpos(lastText($apiCalls), 'voucher sedang dibuat') !== false
+    && $kbTextsOf($apiCalls[count($apiCalls) - 1]) === ['🧾 Cek Status', '🆘 Hubungi Admin']);
+mikhpay_tg_notify_paid_pending(['telegram_chat_id' => '7005', 'order_id' => 'MK-AUDIT-PROC']);
+check('audit5 notif dibayar-dibuat bertombol',
+    $kbTextsOf($apiCalls[count($apiCalls) - 1]) === ['🧾 Cek Status', '🆘 Hubungi Admin']);
+
+// 6+10. Voucher terkirim opt-in + Beli Lagi/Voucher Saya; YA/STOP.
+$voucherTrans = [
+    'status' => 'settlement', 'order_id' => 'MK-AUDIT-VOUCHER', 'profile' => '1-Hari',
+    'username' => 'audit42', 'password' => 'audit42', 'validity' => '1d',
+    'created_at' => time() - 21 * 3600, 'paid_at' => time() - 21 * 3600,
+    'channel' => 'telegram', 'telegram_chat_id' => '7006', 'telegram_user_id' => '7006',
+];
+writeTransactionFile($base . '/voucher/trans-MK-AUDIT-VOUCHER.php', $voucherTrans);
+check('audit6 voucher terkirim Ingatkan Saya/Beli Lagi/Voucher Saya',
+    mikhpay_tg_deliver_voucher($voucherTrans)
+    && $kbTextsOf($apiCalls[count($apiCalls) - 1])
+        === ['🔔 Ingatkan Saya', '🔁 Beli Lagi', '🎫 Voucher Saya']
+    && !empty($voucherTrans['telegram_reminder_offered_at']));
+$GLOBALS['mikhpay_tg_voucher_expiry_override'] = function ($trans) {
+    return ($trans['order_id'] ?? '') === 'MK-AUDIT-VOUCHER' ? time() + 3600 : 0;
+};
+check('audit6 belum opt-in tidak diingatkan',
+    mikhpay_tg_send_expiry_reminders(time()) === 0);
+$msg(2020, 7006, 'YA');
+check('audit6 YA mengaktifkan + tombol STOP',
+    mikhpay_tg_reminder_optin_state(7006) === 'in'
+    && in_array('🔕 STOP', $kbTextsOf($apiCalls[count($apiCalls) - 1]), true));
+check('audit6 opt-in diingatkan + tombol STOP',
+    mikhpay_tg_send_expiry_reminders(time()) === 1
+    && in_array('🔕 STOP', $kbTextsOf($apiCalls[count($apiCalls) - 1]), true));
+$msg(2021, 7006, 'STOP');
+check('audit6 STOP mematikan + Ingatkan Lagi',
+    mikhpay_tg_reminder_optin_state(7006) === 'out'
+    && in_array('🔔 Ingatkan Lagi', $kbTextsOf($apiCalls[count($apiCalls) - 1]), true));
+$msg(2022, 7007, 'YA');
+check('audit6 YA belum membeli ditolak sopan',
+    mikhpay_tg_reminder_optin_state(7007) === ''
+    && strpos(lastText($apiCalls), 'sudah membeli') !== false);
+
+// 7. Callback tak dikenal + balasan generik.
+$cb(2030, 7008, 'tombol:lama');
+check('audit7 callback tak dikenal dibalas Paket/Hubungi Admin',
+    strpos(lastText($apiCalls), 'sudah tidak berlaku') !== false
+    && $kbTextsOf($apiCalls[count($apiCalls) - 1]) === ['📦 Paket', '🆘 Hubungi Admin']);
+mikhpay_tg_send_generic_error(7008);
+check('audit7 error generik Hubungi Admin/Paket',
+    $kbTextsOf($apiCalls[count($apiCalls) - 1]) === ['🆘 Hubungi Admin', '📦 Paket']);
+
+// 8. Batas laju sekali per jendela; jeda kirim ulang 60 detik.
+$rateState = [];
+check('audit8 batas laju dibalas sekali per jendela',
+    mikhpay_tg_rate_limit_should_notify($rateState, 7009, 1000) === true
+    && mikhpay_tg_rate_limit_should_notify($rateState, 7009, 1100) === false
+    && mikhpay_tg_rate_limit_should_notify($rateState, 7009, 1700) === true);
+$msg(2040, 7006, 'kirim ulang');
+check('audit8 kirim ulang pertama terkirim',
+    strpos(lastText($apiCalls), 'audit42') !== false);
+$msg(2041, 7006, 'kirim ulang');
+check('audit8 kirim ulang kedua kena jeda 60 detik',
+    strpos(lastText($apiCalls), 'Tunggu ±') !== false
+    && in_array('🔁 Kirim Ulang', $kbTextsOf($apiCalls[count($apiCalls) - 1]), true));
+
+// 9. Menu kosong + error buat pesanan.
+$profilesBackup = $GLOBALS['mikhpay_tg_profiles_override'];
+$GLOBALS['mikhpay_tg_profiles_override'] = [];
+$msg(2050, 7010, '/start');
+check('audit9 menu kosong Hubungi Admin/Bantuan',
+    $kbTextsOf($apiCalls[count($apiCalls) - 1]) === ['🆘 Hubungi Admin', '❓ Bantuan']);
+$GLOBALS['mikhpay_tg_profiles_override'] = $profilesBackup;
+$createBackup = $GLOBALS['mikhpay_tg_create_order_override'];
+$GLOBALS['mikhpay_tg_create_order_override'] = function () {
+    return [null, 'Router sedang offline. Coba lagi nanti.'];
+};
+$cb(2051, 7011, 'buy:' . substr(sha1('1-Hari'), 0, 16));
+check('audit9 error buat pesanan Paket/Hubungi Admin',
+    strpos(lastText($apiCalls), 'Router sedang offline') !== false
+    && $kbTextsOf($apiCalls[count($apiCalls) - 1]) === ['📦 Paket', '🆘 Hubungi Admin']);
+$GLOBALS['mikhpay_tg_create_order_override'] = $createBackup;
+
+// 10. Status kedaluwarsa bahasa Indonesia; Batal admin ke menu admin.
+$mkOrder('MK-AUDIT-EXPIRED', 7012, 'expired', 'PaketHabis', 3600);
+$msg(2060, 7012, '/status');
+check('audit10 status kedaluwarsa bahasa Indonesia',
+    strpos(lastText($apiCalls), 'Kedaluwarsa') !== false
+    && strpos(lastText($apiCalls), 'expired') === false);
+$GLOBALS['mikhpay_tg_settings_override']['telegram_admin_ids'] = '7013';
+mikhpay_tg_handle_admin_ask(7013, 7013, substr(sha1('1-Hari'), 0, 16));
+check('audit10 Batal konfirmasi admin kembali menu admin',
+    in_array('tg:admmenu', $kbDataOf($apiCalls[count($apiCalls) - 1]), true));
+unset($GLOBALS['mikhpay_tg_settings_override'], $GLOBALS['mikhpay_tg_voucher_expiry_override']);
 
 foreach (glob($base . '/voucher/*') ?: [] as $f) unlink($f);
 foreach (glob($base . '/data/*') ?: [] as $f) unlink($f);

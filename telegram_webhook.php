@@ -57,6 +57,7 @@ $stateFile = $stateDir . '/telegram_bot_state.json';
 $fp = @fopen($stateFile, 'c+');
 $duplicate = false;
 $rateLimited = false;
+$rateNotify = false;
 if ($fp && flock($fp, LOCK_EX)) {
     $size = @filesize($stateFile);
     $state = ($size > 0) ? json_decode(fread($fp, $size), true) : [];
@@ -75,6 +76,10 @@ if ($fp && flock($fp, LOCK_EX)) {
         $rateLimited = count($hits) >= 20;
         if (!$rateLimited) {
             $hits[] = $now;
+        } else {
+            // Balasan batas laju cukup sekali per jendela per chat,
+            // jangan membalas tiap pesan spam dengan spam balasan.
+            $rateNotify = mikhpay_tg_rate_limit_should_notify($state, $chatId, $now);
         }
         $state['chats'][(string)$chatId] = $hits;
         // Buang chat yang sudah tidak aktif supaya berkas tidak membengkak.
@@ -104,8 +109,11 @@ if ($duplicate) {
     exit;
 }
 if ($rateLimited) {
-    // Tetap 200 supaya Telegram tidak retry; pembeli diberi tahu sekali.
-    mikhpay_tg_send($chatId, 'Terlalu banyak pesan. Tunggu beberapa menit lalu ketik /start lagi.');
+    // Tetap 200 supaya Telegram tidak retry; pembeli diberi tahu
+    // sekali saja per jendela (pesan berikutnya diam).
+    if ($rateNotify) {
+        mikhpay_tg_send($chatId, 'Terlalu banyak pesan. Tunggu beberapa menit lalu ketik /start lagi.');
+    }
     echo json_encode(['status' => 'rate_limited']);
     exit;
 }
@@ -114,6 +122,16 @@ try {
     mikhpay_tg_handle_update($update);
 } catch (Throwable $e) {
     writeAppLog('TELEGRAM_BOT_ERROR', 'Gagal memproses update bot: ' . $e->getMessage());
+    // Jangan diam: pelanggan mengira bot mati. Balas generik
+    // bertombol Hubungi Admin/Paket (hanya chat pribadi).
+    $chatType = $update['message']['chat']['type']
+        ?? $update['callback_query']['message']['chat']['type'] ?? '';
+    if ($chatType === 'private' && $chatId !== 'unknown') {
+        try {
+            mikhpay_tg_send_generic_error($chatId);
+        } catch (Throwable $ignored) {
+        }
+    }
 }
 
 echo json_encode(['status' => 'ok']);

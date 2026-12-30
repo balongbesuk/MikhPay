@@ -326,14 +326,17 @@ function processQrisSettlement($nominal, $meta = []) {
                 . ' cocok ke ' . count($candidateIds) . ' pesanan pending (' . implode(', ', $candidateIds)
                 . '); ditahan untuk review admin, voucher belum diterbitkan.');
         }
-        // Kabari pelanggan WhatsApp yang pesanannya jadi kandidat
-        // (sekali per pembayaran tertahan per nomor, anti dobel di
-        // dalam fungsinya). Kandidat Telegram/webchat tidak
+        // Kabari pelanggan WhatsApp & Telegram yang pesanannya jadi
+        // kandidat (sekali per pembayaran tertahan per nomor/chat,
+        // anti dobel di dalam fungsinya). Kandidat webchat tidak
         // diganggu di sini; admin tetap dikabari lewat Telegram.
         include_once(__DIR__ . '/telegram_bot.php');
         include_once(__DIR__ . '/whatsapp_bot.php');
         if (function_exists('mikhpay_wa_notify_ambiguous_held')) {
             mikhpay_wa_notify_ambiguous_held($candidates, $heldId);
+        }
+        if (function_exists('mikhpay_tg_notify_ambiguous_held')) {
+            mikhpay_tg_notify_ambiguous_held($candidates, $heldId);
         }
         if (function_exists('sendTelegramNotification')) {
             sendTelegramNotification("⚠️ <b>[MikhPay] Pembayaran ambigu ditahan</b>

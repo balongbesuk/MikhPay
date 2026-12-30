@@ -8,7 +8,7 @@ MikhPay (Mikrotik Hotspot Monitor & Transaction System) adalah aplikasi web berb
 
 Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 oleh Laksamadi Guko](https://github.com/laksa19/mikhmonv3) dan mengikuti lisensi GPL-3.0 dari proyek aslinya.
 
-**Versi saat ini: v3.2.137** — riwayat lengkap di [changelog.md](changelog.md).
+**Versi saat ini: v3.2.138** — riwayat lengkap di [changelog.md](changelog.md).
 
 ---
 
@@ -45,7 +45,7 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
    - **Pesan Voucher dari Chat**: Pelanggan memilih paket lewat tombol di bot Telegram milik Anda sendiri, membayar QRIS nominal unik, lalu kode voucher dikirim otomatis ke chat dan tersimpan di riwayatnya.
    - **QRIS sebagai Gambar di Chat**: Gambar QRIS digambar lokal di server Anda (string QRIS tidak dikirim ke layanan gambar pihak ketiga), lengkap caption nominal persis dan tombol cadangan ke halaman pembayaran portal.
    - **Setting dari Aplikasi**: Cukup tempel token bot dari @BotFather di menu **Pembayaran > Aplikasi Telegram** lalu tekan **Sambungkan** — server memvalidasi token, membuat webhook secret, dan memasang webhook sendiri tanpa edit berkas atau terminal.
-   - **Pengalaman Pelanggan Lengkap**: Shortcut perintah + tombol menu bot dan keyboard persisten, notifikasi pesanan yang masih aktif bila menekan paket lain sebelum membayar, **Voucher Saya** (riwayat + status terhubung), **Beli Lagi** sekali tekan, **Putuskan Koneksi** untuk kasus MAC acak/ganti perangkat, pengingat voucher mau habis, tombol **Hubungi Admin**, dan kabar otomatis saat pembayaran QRIS aktif lagi untuk pelanggan yang sempat ditolak.
+   - **Pengalaman Pelanggan Lengkap**: Shortcut perintah + tombol menu bot dan keyboard persisten, notifikasi pesanan yang masih aktif bila menekan paket lain sebelum membayar, **Voucher Saya** (riwayat + status terhubung), **Beli Lagi** sekali tekan, **Putuskan Koneksi** untuk kasus MAC acak/ganti perangkat, pengingat voucher mau habis **opt-in** (tombol **Ingatkan Saya**/*YA* sesudah membeli, **STOP** untuk berhenti; voucher lama yang sudah terkirim sebelum opt-in tetap diingatkan sekali), chat acak dibalas daftar perintah bertombol cepat dan kata polos (*menu*, *status*, *batal*, *voucher saya*, *bantuan*, *hubungi admin*, *kirim ulang*, *YA*, *STOP*) dikenali, pesan QRIS bertombol **Cek Status**/**Batal** + jam batas bayar, pembayaran ambigu mengabari pelanggan Telegram yang jadi kandidat, tombol **Hubungi Admin**, dan kabar otomatis saat pembayaran QRIS aktif lagi untuk pelanggan yang sempat ditolak.
    - **Tautan di Website**: Begitu bot terhubung, portal pelanggan otomatis menampilkan menu **Pesan lewat Bot Telegram**; bila bot belum disambungkan atau diputuskan, tautan itu tidak tampil.
    - **Generik untuk Semua Instalasi**: Tidak ada domain, username bot, atau token yang tertanam di kode — setiap instalasi memakai bot dan servernya sendiri. Panduan lengkap: [docs/telegram-bot.md](docs/telegram-bot.md).
 8. **Bot WhatsApp Pemesanan Voucher (Opsional, Default Mati — ⚠️ Rawan Banned)**

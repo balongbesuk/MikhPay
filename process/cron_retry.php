@@ -80,9 +80,10 @@ if (is_array($files)) {
     }
 }
 
-// Pengingat voucher mau habis untuk pembeli bot Telegram (sekali per
-// voucher, tombol Beli Lagi) dan pembeli bot WhatsApp yang opt-in
-// (balas YA sesudah membeli; sekali per voucher lewat outbox).
+// Pengingat voucher mau habis untuk pembeli bot Telegram yang opt-in
+// (Ingatkan Saya/YA sesudah membeli; voucher lama pra-opt-in tetap
+// sekali, tombol Beli Lagi + STOP) dan pembeli bot WhatsApp yang
+// opt-in (balas YA sesudah membeli; sekali per voucher lewat outbox).
 // Bot mati/belum disambungkan = tidak ada yang dikirim. Jadwalkan
 // cron ini berkala (mis. tiap 5-15 menit) agar pengingatnya tepat waktu.
 include_once(dirname(__FILE__) . '/../include/telegram_bot.php');

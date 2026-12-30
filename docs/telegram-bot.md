@@ -7,7 +7,8 @@ Pelanggan bisa membeli voucher hotspot langsung dari Telegram:
 3. Pelanggan memilih paket, bot membuat pesanan dan mengirim **gambar
    QRIS langsung di chat** (digambar lokal di server Anda, string QRIS
    tidak dikirim ke layanan gambar pihak ketiga) dengan caption nominal
-   persis (harga paket + kode unik, sama seperti portal web), plus tombol
+   persis (harga paket + kode unik, sama seperti portal web), jam batas
+   bayar tertulis, plus tombol **Cek Status**, **Batal**, dan
    **Tampilkan QRIS** ke halaman pembayaran portal sebagai cadangan.
 4. Pelanggan membayar QRIS. Pembayaran terverifikasi oleh jalur yang
    sudah ada (aplikasi forwarder Android / sinkronisasi GoPay) — tidak
@@ -16,15 +17,24 @@ Pelanggan bisa membeli voucher hotspot langsung dari Telegram:
    pelanggan, tersimpan di riwayat chat sehingga tidak hilang.
 
 Perintah pelanggan: `/start` atau `/paket` (pilih paket), `/status`
-(cek pesanan / kirim ulang kode), `/voucher` (**Voucher Saya**: voucher
+(cek pesanan / kirim ulang kode), `/kirim_ulang` (kirim ulang kode
+voucher lunas terakhir, jeda minimum 60 detik per chat), `/voucher`
+(**Voucher Saya**: voucher
 lunas dan pesanan menunggu bayar yang masih aktif milik chat itu —
 paket, kode, tanggal, status terhubung; pesanan dibatalkan/kedaluwarsa
 tidak ditampilkan —
 plus satu tombol **Beli Lagi** untuk paket voucher lunas terbaru
 (tanpa kode voucher, karena pesanan baru bukan perpanjangan) dan
 **Putuskan Koneksi** hanya untuk voucher yang sedang terhubung,
-berlabel paket + kode voucher), `/batal` (batalkan
-pesanan pending), `/admin` (**Hubungi Admin**), `/bantuan`. Perintah ini terpasang otomatis sebagai shortcut chat
+berlabel paket + kode voucher; bila ada pesanan menunggu bayar tombolnya
+**Cek Status**/**Batal**, bila voucher sedang dibuat **Cek Status**),
+`/batal` (batalkan pesanan pending), `/admin` (**Hubungi Admin**),
+`/bantuan` (daftar perintah bertombol **Paket**/**Voucher Saya**/
+**Cek Status**), `/ya` dan `/stop` (pengingat, lihat di bawah).
+Chat sembarang yang bukan perintah dibalas daftar perintah bertombol
+cepat, dan kata polos *menu*, *status*, *batal*, *voucher saya*,
+*bantuan*, *hubungi admin*, *kirim ulang*, *YA*, *STOP* dikenali sama
+seperti perintah garis miring. Perintah ini terpasang otomatis sebagai shortcut chat
 (daftar perintah + tombol menu bot) saat Anda menekan **Sambungkan**,
 dan bot juga menampilkan keyboard shortcut persisten (Paket, Voucher Saya,
 Status, Batal, Bantuan, dan Hubungi Admin bila kontak admin diatur) di bawah kolom ketik pelanggan. Bila pesanan
@@ -84,10 +94,16 @@ perlu menekan **Sambungkan** sekali lagi di menu Aplikasi Telegram
 agar shortcut `/putuskan` terpasang (mengetik perintahnya langsung
 tetap bekerja tanpa Sambungkan ulang).
 
-**Pengingat voucher mau habis**: pembeli bot dikabari sekali per voucher
-sebelum masa aktifnya habis — paket jam-an 30 menit sebelumnya, paket
-1–2 hari 3 jam, paket mingguan 1 hari, paket bulanan 3 hari — lengkap
-tombol **Beli Lagi** untuk paket yang sama. Waktu habis dibaca dari
+**Pengingat voucher mau habis (opt-in)**: sesudah membeli, pesan voucher
+bertombol **Ingatkan Saya** (balas *YA* juga bisa) di samping **Beli
+Lagi** dan **Voucher Saya** — hanya yang mengaktifkannya yang
+dikabari sekali per voucher sebelum masa aktifnya habis (paket jam-an
+30 menit sebelumnya, paket 1–2 hari 3 jam, paket mingguan 1 hari,
+paket bulanan 3 hari), lengkap tombol **Beli Lagi** untuk paket yang
+sama dan **STOP** untuk berhenti (balas *STOP* juga bisa; balasan
+*STOP* bertombol **Ingatkan Lagi**). Voucher yang sudah terkirim
+sebelum pengingat opt-in ini ada tetap diingatkan sekali seperti
+sebelumnya, kecuali pelanggannya sudah membalas *STOP*. Waktu habis dibaca dari
 komentar user hotspot MikroTik (diisi saat login pertama), jadi voucher
 yang belum pernah dipakai tidak diingatkan dan pengingatnya tidak
 mendahului masa aktif sebenarnya. Pengingat berjalan lewat cron
@@ -179,8 +195,11 @@ walau `.env.php` masih terisi.
    membuka halaman pembayaran portal.
 3. Bayar nominal persisnya; setelah notifikasi pembayaran terverifikasi,
    kode voucher harus tiba di chat.
-4. Ketik `/status` — kode yang sama dikirim ulang. Buat pesanan baru
-   lalu `/batal` untuk memastikan pembatalan bekerja.
+4. Ketik `/status` — kode yang sama dikirim ulang (kirim ulang
+   berikutnya menunggu jeda 60 detik). Tekan **Ingatkan Saya** pada
+   pesan voucher untuk mengaktifkan pengingat, lalu **STOP** untuk
+   mematikannya. Buat pesanan baru lalu `/batal` untuk memastikan
+   pembatalan bekerja.
 
 ## Mematikan / mencabut
 
@@ -200,8 +219,12 @@ walau `.env.php` masih terisi.
 - Tautan pembayaran berisi token klaim sekali pakai: setelah dibuka,
   pesanan terikat ke browser pembuka dan tautan mati.
 - Kode voucher hanya dikirim ke chat pribadi pembeli yang membuat
-  pesanan, dan hanya sekali (kirim ulang hanya lewat `/status` dari
-  chat yang sama).
+  pesanan, dan hanya sekali (kirim ulang hanya lewat `/status` atau
+  *kirim ulang* dari chat yang sama, jeda minimum 60 detik).
+- Pembayaran yang nominalnya cocok ke lebih dari satu pesanan ditahan
+  untuk review admin; pelanggan Telegram yang pesanannya menjadi
+  kandidat dikabari sekali ("pembayaran sedang dicek admin", tombol
+  **Hubungi Admin**) agar tidak mengira pembayarannya hilang.
 - Fitur admin (`/buatvoucher`, `/putuskan`) hanya untuk ID
   Telegram yang terdaftar sebagai admin, dicek ulang saat konfirmasi;
   percobaan non-admin ditolak dan tercatat di log audit.

@@ -160,5 +160,37 @@ check('ambigu WA: replay tidak mengirim notif dobel',
     ($r['status'] ?? '') === 'already_processed'
     && count(glob($base . '/data/whatsapp_outbox/*.json') ?: []) === 1);
 
+// 11. Pembayaran ambigu: kandidat Telegram dikabari sekali lewat
+// qris_core, replay tidak dobel.
+$tgSent = [];
+$GLOBALS['mikhpay_tg_settings_override']['telegram_bot_token'] = 'token-uji';
+$GLOBALS['mikhpay_tg_settings_override']['telegram_webhook_secret'] = 'secret-uji';
+$GLOBALS['mikhpay_tg_transport'] = function ($method, $params) use (&$tgSent) {
+    $tgSent[] = [$method, $params];
+    return true;
+};
+writeTransactionFile($base . '/voucher/trans-MK-AMB-TG.php', [
+    'status' => 'pending', 'order_id' => 'MK-AMB-TG', 'session' => 'sesi',
+    'profile' => '1-Hari', 'price' => 12045, 'created_at' => time(),
+    'channel' => 'telegram', 'telegram_chat_id' => '7001',
+]);
+writeTransactionFile($base . '/voucher/trans-MK-AMB-WEB2.php', [
+    'status' => 'pending', 'order_id' => 'MK-AMB-WEB2', 'session' => 'sesi',
+    'profile' => '1-Hari', 'price' => 12045, 'created_at' => time(),
+    'channel' => 'webchat',
+]);
+$r = processQrisSettlement(12045, ['source' => 'webhook_android',
+    'ref_id' => 'evt-amb-tg', 'paid_time' => time()]);
+check('ambigu TG: ditahan + 1 notif ke chat Telegram bertombol Hubungi Admin',
+    ($r['status'] ?? '') === 'ambiguous_held'
+    && count($tgSent) === 1
+    && (string)($tgSent[0][1]['chat_id'] ?? '') === '7001'
+    && strpos($tgSent[0][1]['text'] ?? '', 'dicek admin') !== false
+    && ($tgSent[0][1]['reply_markup']['inline_keyboard'][0][0]['text'] ?? '') === '🆘 Hubungi Admin');
+$r = processQrisSettlement(12045, ['source' => 'webhook_android',
+    'ref_id' => 'evt-amb-tg', 'paid_time' => time()]);
+check('ambigu TG: replay tidak mengirim notif dobel',
+    ($r['status'] ?? '') === 'already_processed' && count($tgSent) === 1);
+
 echo $fail === 0 ? "\nSemua tes settlement lulus.\n" : "\n$fail tes GAGAL.\n";
 exit($fail === 0 ? 0 : 1);
