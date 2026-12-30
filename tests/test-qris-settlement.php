@@ -125,5 +125,40 @@ check('.gitignore: rahasia & runtime tertutup',
     && strpos($ignore, '!data/.htaccess') !== false && strpos($ignore, 'logs/*') !== false
     && strpos($ignore, 'voucher/trans-*') !== false);
 
+// 10. Pembayaran ambigu: kandidat WhatsApp dikabari sekali, kanal
+// lain tidak diganggu, replay tidak dobel.
+$GLOBALS['mikhpay_tg_base_dir'] = $base;
+$GLOBALS['mikhpay_tg_settings_override'] = [
+    'whatsapp_bot_enabled' => '1', 'whatsapp_bot_risk_ack' => '1',
+    'whatsapp_bridge_token_hash' => hash('sha256', 'token-uji'),
+];
+$GLOBALS['mikhpay_wa_test'] = true;
+writeTransactionFile($base . '/voucher/trans-MK-AMB-WA.php', [
+    'status' => 'pending', 'order_id' => 'MK-AMB-WA', 'session' => 'sesi',
+    'profile' => '1-Hari', 'price' => 11045, 'created_at' => time(),
+    'channel' => 'whatsapp', 'whatsapp_number' => '6281234567890',
+]);
+writeTransactionFile($base . '/voucher/trans-MK-AMB-WEB.php', [
+    'status' => 'pending', 'order_id' => 'MK-AMB-WEB', 'session' => 'sesi',
+    'profile' => '1-Hari', 'price' => 11045, 'created_at' => time(),
+    'channel' => 'webchat',
+]);
+$r = processQrisSettlement(11045, ['source' => 'webhook_android',
+    'ref_id' => 'evt-amb-wa', 'paid_time' => time()]);
+check('ambigu WA: ditahan untuk review admin',
+    ($r['status'] ?? '') === 'ambiguous_held');
+$ambOut = glob($base . '/data/whatsapp_outbox/*.json') ?: [];
+$ambPayload = count($ambOut) === 1
+    ? json_decode((string)file_get_contents($ambOut[0]), true) : null;
+check('ambigu WA: 1 notif outbox ke nomor WhatsApp bertombol Hubungi Admin',
+    $ambPayload !== null && ($ambPayload['number'] ?? '') === '6281234567890'
+    && strpos($ambPayload['text'] ?? '', 'dicek admin') !== false
+    && ($ambPayload['buttons'][0]['id'] ?? '') === 'hubungi admin');
+$r = processQrisSettlement(11045, ['source' => 'webhook_android',
+    'ref_id' => 'evt-amb-wa', 'paid_time' => time()]);
+check('ambigu WA: replay tidak mengirim notif dobel',
+    ($r['status'] ?? '') === 'already_processed'
+    && count(glob($base . '/data/whatsapp_outbox/*.json') ?: []) === 1);
+
 echo $fail === 0 ? "\nSemua tes settlement lulus.\n" : "\n$fail tes GAGAL.\n";
 exit($fail === 0 ? 0 : 1);

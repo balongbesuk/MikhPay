@@ -128,9 +128,11 @@ if ($fp && flock($fp, LOCK_EX)) {
     exit;
 }
 if ($rateLimited) {
+    // Tanpa tombol: tombol apa pun yang diketuk saat masih kena
+    // batas laju hanya akan dibalas pesan batas laju lagi.
     echo json_encode(['status' => 'rate_limited',
-        'reply' => ['text' => 'Terlalu banyak pesan. Tunggu beberapa menit lalu ketuk *Menu* atau ketik *menu* lagi.',
-            'buttons' => [['id' => 'menu', 'text' => 'Menu']]]]);
+        'reply' => ['text' => 'Terlalu banyak pesan. Tunggu beberapa menit, '
+            . 'lalu ketik *menu* lagi ya.']]);
     exit;
 }
 
@@ -138,6 +140,7 @@ try {
     $reply = mikhpay_wa_handle_message($number, $text, $body['message_key'] ?? null);
 } catch (Throwable $e) {
     writeAppLog('WHATSAPP_BOT_ERROR', 'Gagal memproses pesan bot WhatsApp: ' . $e->getMessage());
-    $reply = null;
+    // Jangan diam: pelanggan bisa mengira bot mati.
+    $reply = mikhpay_wa_error_reply($number);
 }
 echo json_encode(['status' => 'ok', 'reply' => $reply]);

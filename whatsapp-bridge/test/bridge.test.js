@@ -193,13 +193,42 @@ test('extractIncomingText: klik tombol menjadi id paket', () => {
     },
   };
   assert.equal(extractIncomingText(msg), 'paket:1-Hari');
-  for (const id of ['status', 'batal', 'menu', 'voucher saya', 'bantuan', 'kirim ulang', 'YA', 'STOP']) {
+  for (const id of ['status', 'batal', 'menu', 'voucher saya', 'bantuan', 'kirim ulang', 'hubungi admin', 'YA', 'STOP']) {
     assert.equal(extractIncomingText({ message: {
       templateButtonReplyMessage: {
         selectedId: id, selectedDisplayText: id } } }), id);
   }
   assert.equal(
     extractIncomingText({ message: { conversation: 'menu' } }), 'menu');
+});
+
+test('buildContents: tombol URL Chat Admin jadi cta_url', () => {
+  const [c] = buildContents({
+    text: 'Chat admin via WhatsApp: https://wa.me/6287777777777',
+    buttons: [{ text: 'Chat Admin', url: 'https://wa.me/6287777777777' }],
+  });
+  assert.deepEqual(c.interactive.nativeFlow.buttons, [
+    { type: 'cta_url', text: 'Chat Admin', url: 'https://wa.me/6287777777777' },
+  ]);
+  assert.match(c.interactive.body, /wa\.me/);
+});
+
+test('buildContents: cta_url tidak dicampur quick-reply', () => {
+  const [c] = buildContents({
+    text: 'Hubungi admin',
+    buttons: [
+      { id: 'menu', text: 'Menu' },
+      { text: 'Chat Admin', url: 'https://wa.me/6287777777777' },
+    ],
+  });
+  assert.deepEqual(c.interactive.nativeFlow.buttons, [
+    { type: 'cta_url', text: 'Chat Admin', url: 'https://wa.me/6287777777777' },
+  ]);
+  // URL bukan https dibuang, jatuh ke teks biasa.
+  assert.deepEqual(buildContents({
+    text: 'Hubungi admin',
+    buttons: [{ text: 'Chat Admin', url: 'javascript:alert(1)' }],
+  }), [{ text: 'Hubungi admin' }]);
 });
 
 test('cleanMsgKey: hanya id + jid pribadi', () => {

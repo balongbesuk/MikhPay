@@ -159,8 +159,17 @@ function extractText(message) {
 function buildContents(item) {
   const text = String((item && item.text) || '');
   const contents = [];
-  const buttons = Array.isArray(item && item.buttons)
-    ? item.buttons.filter((b) => b && b.id && b.text).slice(0, 10) : [];
+  let buttons = Array.isArray(item && item.buttons)
+    ? item.buttons.filter((b) => b && b.text && (b.id
+      || (typeof b.url === 'string' && /^https:\/\//.test(b.url))))
+      .slice(0, 10) : [];
+  // Tombol URL (cta_url) tidak boleh dicampur quick-reply:
+  // WhatsApp Web menolak campuran keduanya, dan CTA maks 3.
+  // Bila ada tombol URL, hanya tombol URL yang dikirim; teks
+  // pesan tetap memuat tautan/perintah ketik sebagai fallback.
+  if (buttons.some((b) => b.url)) {
+    buttons = buttons.filter((b) => b.url).slice(0, 3);
+  }
   const rows = item && item.list && Array.isArray(item.list.rows)
     ? item.list.rows.filter((r) => r && r.id && r.title).slice(0, 10) : [];
   if (buttons.length) {
@@ -174,7 +183,11 @@ function buildContents(item) {
       body: item.image_base64 && item.buttons_body
         ? text + '\n\n' + String(item.buttons_body) : text,
       nativeFlow: {
-        buttons: buttons.map((b) => ({
+        buttons: buttons.map((b) => (b.url ? {
+          type: 'cta_url',
+          text: String(b.text).slice(0, 20),
+          url: String(b.url),
+        } : {
           type: 'quick_reply',
           id: String(b.id),
           text: String(b.text).slice(0, 20),
@@ -273,14 +286,15 @@ async function sendRich(sock, jid, item) {
   return lastKey;
 }
 
-/** Teks masuk: klik tombol/list menjadi id-nya ('paket:<nama>', 'status', 'batal', 'menu', 'voucher saya', 'bantuan', 'kirim ulang', 'YA', 'STOP'). */
+/** Teks masuk: klik tombol/list menjadi id-nya ('paket:<nama>', 'status', 'batal', 'menu', 'voucher saya', 'bantuan', 'kirim ulang', 'hubungi admin', 'YA', 'STOP'). */
 function extractIncomingText(msg) {
   try {
     const resp = getInteractiveResponse(msg);
     const id = resp && resp.id ? String(resp.id) : '';
     if (id.startsWith('paket:') || id === 'status' || id === 'batal'
         || id === 'menu' || id === 'voucher saya' || id === 'bantuan'
-        || id === 'kirim ulang' || id === 'YA' || id === 'STOP') {
+        || id === 'kirim ulang' || id === 'hubungi admin'
+        || id === 'YA' || id === 'STOP') {
       return id;
     }
   } catch (e) { /* bukan respons interaktif */ }

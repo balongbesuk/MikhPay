@@ -79,7 +79,10 @@ check('pilih paket: gambar QRIS', !empty($reply['image_base64']));
 // Pesanan kedua saat pending aktif: diingatkan, tidak buat baru.
 $reply = mikhpay_wa_handle_message('6281234567890', '1');
 check('pending aktif: tidak buat pesanan baru', $ordersCreated === 1);
-check('pending aktif: diingatkan', strpos($reply['text'], 'masih aktif') !== false);
+check('pending aktif: diingatkan bertombol Cek Status/Batal',
+    strpos($reply['text'], 'masih aktif') !== false
+    && array_column($reply['buttons'] ?? [], 'id') === ['status', 'batal']
+    && array_column($reply['buttons'] ?? [], 'text') === ['Cek Status', 'Batal']);
 
 // Nomor lain tidak bisa melihat/membatalkan pesanan nomor ini.
 $reply = mikhpay_wa_handle_message('6281111111111', 'status');
@@ -166,7 +169,11 @@ $reply = mikhpay_wa_handle_message('6281234567890', 'hubungi admin');
 check('hubungi admin: belum diatur jujur', strpos($reply['text'], 'belum diatur') !== false);
 mikhpay_wa_setting_set('portal_support_wa', '6287777777777');
 $reply = mikhpay_wa_handle_message('6281234567890', 'hubungi admin');
-check('hubungi admin: tautan support', strpos($reply['text'], 'https://wa.me/6287777777777') !== false);
+check('hubungi admin: tombol URL Chat Admin + tautan fallback di teks',
+    strpos($reply['text'], 'https://wa.me/6287777777777') !== false
+    && ($reply['buttons'][0]['text'] ?? '') === 'Chat Admin'
+    && ($reply['buttons'][0]['url'] ?? '') === 'https://wa.me/6287777777777'
+    && count($reply['buttons']) === 1);
 $reply = mikhpay_wa_handle_message('6281234567890', 'bantuan');
 check('bantuan: daftar perintah', strpos($reply['text'], 'voucher saya') !== false
     && strpos($reply['text'], '*kirim ulang*') !== false
@@ -201,9 +208,9 @@ $outbox = mikhpay_wa_outbox_list();
 check('pengingat: hanya opt-in terkirim', $sent === 1 && count($outbox) === 1
     && $outbox[0]['number'] === '6281234567890'
     && strpos($outbox[0]['text'], 'mau habis') !== false);
-check('tombol Menu: pengingat habis memuat tombol cepat Menu',
-    ($outbox[0]['buttons'][0]['id'] ?? '') === 'menu'
-    && ($outbox[0]['buttons'][0]['text'] ?? '') === 'Menu');
+check('pengingat habis: tombol Menu + STOP',
+    array_column($outbox[0]['buttons'] ?? [], 'id') === ['menu', 'STOP']
+    && array_column($outbox[0]['buttons'] ?? [], 'text') === ['Menu', 'STOP']);
 check('pengingat: sekali per voucher', mikhpay_wa_send_expiry_reminders($now) === 0);
 $reply = mikhpay_wa_handle_message('6281234567890', 'STOP');
 check('opt-out: STOP berhenti, balasan bertombol Ingatkan Lagi/Menu', mikhpay_wa_reminder_optin_state('6281234567890') === 'out'
@@ -277,9 +284,11 @@ check('variasi: caption pembayaran berubah, nominal/order tetap',
 
 // Fitur kaya Baileys v7: tombol menu, reaksi, terjadwal.
 $menuReply = mikhpay_wa_handle_message('6284444444444', 'menu');
-check('tombol: menu berisi quick-reply per paket',
-    isset($menuReply['buttons']) && count($menuReply['buttons']) === 2
+check('tombol: menu berisi quick-reply per paket + slot kosong Voucher Saya/Bantuan',
+    isset($menuReply['buttons']) && count($menuReply['buttons']) === 4
     && $menuReply['buttons'][1]['id'] === 'paket:1-Hari'
+    && $menuReply['buttons'][2]['id'] === 'voucher saya'
+    && $menuReply['buttons'][3]['id'] === 'bantuan'
     && strpos($menuReply['text'], '1. *2-Jam*') !== false);
 $manyProfiles = [];
 for ($i = 1; $i <= 12; $i++) {
@@ -394,7 +403,7 @@ foreach (mikhpay_wa_outbox_list() as $item) {
 }
 check('terjadwal: pengingat diantrekan dengan scheduled_at sebelum habis',
     $sentSched >= 1 && $schedItem !== null
-    && ($schedItem['buttons'][0]['id'] ?? '') === 'menu'
+    && array_column($schedItem['buttons'] ?? [], 'id') === ['menu', 'STOP']
     && ($schedItem['scheduled_at'] ?? 0) > $now2
     && ($schedItem['scheduled_at'] ?? 0) < $now2 + 2 * 3600
     && strpos($schedItem['text'], 'mau habis') !== false);
@@ -432,9 +441,9 @@ check('bantuan: tombol Menu/Voucher Saya/Cek Status tanpa Bantuan',
     && strpos($reply['text'], '*YA*') !== false
     && strpos($reply['text'], '*STOP*') !== false);
 $reply = mikhpay_wa_handle_message('6281111111111', 'hubungi admin');
-check('hubungi admin: tombol Menu/Bantuan',
-    array_column($reply['buttons'] ?? [], 'id') === ['menu', 'bantuan']
-    && array_column($reply['buttons'] ?? [], 'text') === ['Menu', 'Bantuan']);
+check('hubungi admin: nomor admin beda dari bot = tombol URL Chat Admin saja',
+    ($reply['buttons'][0]['url'] ?? '') === 'https://wa.me/6287777777777'
+    && count($reply['buttons']) === 1);
 check('tombol Menu: YA sebelum membeli',
     $menuBtn(mikhpay_wa_handle_message('6281111111111', 'YA')));
 check('tombol Menu: STOP belum pernah membeli hanya Menu',
@@ -475,6 +484,162 @@ check('chat acak: tombol Menu/Voucher Saya/Cek Status/Bantuan',
 $reply = mikhpay_wa_handle_message('6287777777777', 'menu');
 check('chat acak: klik Menu tetap membuka daftar paket',
     strpos($reply['text'], '1-Hari') !== false);
+
+// --- Audit tombol 1-10 (v3.2.136) ---
+$btnIds = function ($reply) {
+    return array_column($reply['buttons'] ?? [], 'id');
+};
+$writeWaOrder = function ($id, $number, $status, $age = 60) use ($base) {
+    writeTransactionFile($base . '/voucher/trans-' . $id . '.php', [
+        'status' => $status, 'order_id' => $id, 'session' => 'sesi',
+        'profile' => '1-Hari', 'price' => 5045, 'validity' => '1d',
+        'created_at' => time() - $age, 'paid_at' => time() - $age,
+        'channel' => 'whatsapp', 'whatsapp_number' => $number,
+        'username' => $status === 'settlement' ? 'kode' . $id : '',
+        'password' => $status === 'settlement' ? 'kode' . $id : '',
+    ]);
+};
+// 1. Status processing/paid_pending_generate bukan "tidak aktif".
+$writeWaOrder('MK-PROC-1', '6282222222222', 'processing');
+$reply = mikhpay_wa_handle_message('6282222222222', 'status');
+check('audit1: status processing = pembayaran diterima, voucher dibuat',
+    (strpos($reply['text'], 'sudah diterima') !== false
+        || strpos($reply['text'], 'Sudah lunas') !== false
+        || strpos($reply['text'], 'terverifikasi') !== false)
+    && (strpos($reply['text'], 'sedang dibuat') !== false
+        || strpos($reply['text'], 'lagi disiapkan') !== false)
+    && strpos($reply['text'], 'tidak aktif') === false
+    && $btnIds($reply) === ['status', 'hubungi admin']);
+$writeWaOrder('MK-PROC-2', '6282222222223', 'paid_pending_generate');
+$reply = mikhpay_wa_handle_message('6282222222223', 'status');
+check('audit1: status paid_pending_generate sama benarnya',
+    (strpos($reply['text'], 'sedang dibuat') !== false
+        || strpos($reply['text'], 'lagi disiapkan') !== false)
+    && $btnIds($reply) === ['status', 'hubungi admin']);
+// 3. Notif outbox pembayaran diterima voucher belum terbit.
+mikhpay_wa_notify_paid_pending(['whatsapp_number' => '6282222222222']);
+$paidItem = null;
+foreach (mikhpay_wa_outbox_list() as $item) {
+    if ($item['number'] === '6282222222222') $paidItem = $item;
+}
+check('audit3: notif paid-pending bertombol Cek Status/Hubungi Admin',
+    $paidItem !== null && (strpos($paidItem['text'], 'sedang dibuat') !== false
+        || strpos($paidItem['text'], 'lagi disiapkan') !== false)
+    && array_column($paidItem['buttons'] ?? [], 'id') === ['status', 'hubungi admin']);
+if ($paidItem) mikhpay_wa_outbox_ack([$paidItem['id']]);
+// 5. Voucher Saya mengikuti isi.
+$writeWaOrder('MK-VS-PEND', '6283333333333', 'pending', 30);
+check('audit5: voucher saya pending = Cek Status/Batal',
+    $btnIds(mikhpay_wa_handle_message('6283333333333', 'voucher saya'))
+        === ['status', 'batal']);
+$writeWaOrder('MK-VS-LUNAS', '6283333333334', 'settlement');
+check('audit5: voucher saya hanya lunas = Kirim Ulang/Menu',
+    $btnIds(mikhpay_wa_handle_message('6283333333334', 'voucher saya'))
+        === ['kirim ulang', 'menu']);
+$writeWaOrder('MK-VS-MIX1', '6283333333335', 'settlement', 3600);
+$writeWaOrder('MK-VS-MIX2', '6283333333335', 'pending', 30);
+check('audit5: voucher saya campuran utamakan pending',
+    $btnIds(mikhpay_wa_handle_message('6283333333335', 'voucher saya'))
+        === ['status', 'batal']);
+$writeWaOrder('MK-VS-PROC', '6283333333336', 'processing');
+check('audit5: voucher saya dibayar-dibuat = Cek Status/Menu',
+    $btnIds(mikhpay_wa_handle_message('6283333333336', 'voucher saya'))
+        === ['status', 'menu']);
+// 6. Menu paket kosong + pembuatan pesanan gagal.
+$savedProfiles = $GLOBALS['mikhpay_tg_profiles_override'];
+$GLOBALS['mikhpay_tg_profiles_override'] = [];
+$reply = mikhpay_wa_handle_message('6283333333337', 'menu');
+check('audit6: menu paket kosong bertombol Hubungi Admin/Bantuan',
+    $btnIds($reply) === ['hubungi admin', 'bantuan']);
+$GLOBALS['mikhpay_tg_profiles_override'] = $savedProfiles;
+$savedCreate = $GLOBALS['mikhpay_tg_create_order_override'];
+$GLOBALS['mikhpay_tg_create_order_override'] = function () {
+    return [null, 'Router offline uji.'];
+};
+$reply = mikhpay_wa_handle_message('6283333333337', '1');
+check('audit6: pembuatan pesanan gagal bertombol Menu/Hubungi Admin',
+    strpos($reply['text'], 'Router offline uji.') !== false
+    && $btnIds($reply) === ['menu', 'hubungi admin']);
+$GLOBALS['mikhpay_tg_create_order_override'] = $savedCreate;
+// 7. Notif ambigu: hanya kandidat WhatsApp, sekali per pembayaran.
+$ambCandidates = [
+    ['order_id' => 'MK-AMB-1', 'whatsapp_number' => '6283333333338'],
+    ['order_id' => 'MK-AMB-2', 'telegram_chat_id' => '12345'],
+    ['order_id' => 'MK-AMB-3', 'whatsapp_number' => '6283333333338'],
+];
+check('audit7: ambigu mengabari 1 nomor WhatsApp saja',
+    mikhpay_wa_notify_ambiguous_held($ambCandidates, 'held-uji-1') === 1);
+$ambItem = null;
+foreach (mikhpay_wa_outbox_list() as $item) {
+    if ($item['number'] === '6283333333338') $ambItem = $item;
+}
+check('audit7: teks ambigu + tombol Hubungi Admin',
+    $ambItem !== null && strpos($ambItem['text'], 'dicek admin') !== false
+    && array_column($ambItem['buttons'] ?? [], 'id') === ['hubungi admin']);
+check('audit7: ambigu tidak dobel pada pemanggilan ulang',
+    mikhpay_wa_notify_ambiguous_held($ambCandidates, 'held-uji-1') === 0);
+if ($ambItem) mikhpay_wa_outbox_ack([$ambItem['id']]);
+// 8. Kirim ulang saat opt-out cukup Menu.
+mikhpay_wa_reminder_optin_set('6283333333339', 'out');
+$outTrans = ['status' => 'settlement', 'order_id' => 'MK-OUT-1',
+    'profile' => '1-Hari', 'whatsapp_number' => '6283333333339',
+    'username' => 'out12345', 'password' => 'out12345'];
+mikhpay_wa_deliver_voucher($outTrans, true);
+$outItem = null;
+foreach (mikhpay_wa_outbox_list() as $item) {
+    if ($item['number'] === '6283333333339') $outItem = $item;
+}
+check('audit8: voucher opt-out hanya bertombol Menu',
+    $outItem !== null
+    && array_column($outItem['buttons'] ?? [], 'id') === ['menu']);
+if ($outItem) mikhpay_wa_outbox_ack([$outItem['id']]);
+// 9. Tidak ada bug teks dobel di sumber.
+$waSrc = (string)file_get_contents(dirname(__DIR__) . '/include/whatsapp_bot.php');
+check('audit9: tidak ada teks dobel ketik Ketuk',
+    strpos($waSrc, 'ketik Ketuk') === false);
+// 10. Footer bantuan selalu menyebut tombol.
+$helpFootersOk = true;
+for ($i = 0; $i < 6; $i++) {
+    if (strpos(mikhpay_wa_help_text('6283333333340'), 'tombol') === false) {
+        $helpFootersOk = false;
+    }
+}
+check('audit10: footer bantuan menyebut tombol di semua varian', $helpFootersOk);
+// 10. Hubungi admin: nomor sama dengan bot / belum diatur = Menu/Bantuan.
+mikhpay_wa_setting_set('portal_support_wa', '6281234567890');
+$reply = mikhpay_wa_handle_message('6283333333341', 'hubungi admin');
+check('audit10: admin sama dengan bot = tombol Menu/Bantuan',
+    $btnIds($reply) === ['menu', 'bantuan']);
+mikhpay_wa_setting_set('portal_support_wa', '');
+$reply = mikhpay_wa_handle_message('6283333333341', 'hubungi admin');
+check('audit10: admin belum diatur = tombol Menu/Bantuan',
+    $btnIds($reply) === ['menu', 'bantuan']);
+mikhpay_wa_setting_set('portal_support_wa', '6287777777777');
+// 10. Error handler generik + batas laju tanpa tombol (cek sumber webhook).
+$errReply = mikhpay_wa_error_reply('6283333333341');
+check('audit10: balasan error generik bertombol Hubungi Admin/Menu',
+    strpos($errReply['text'], 'gangguan') !== false
+    && $btnIds($errReply) === ['hubungi admin', 'menu']);
+$webhookSrc = (string)file_get_contents(dirname(__DIR__) . '/whatsapp_webhook.php');
+check('audit10: webhook memakai balasan error, batas laju tanpa tombol Menu',
+    strpos($webhookSrc, 'mikhpay_wa_error_reply($number)') !== false
+    && strpos($webhookSrc, 'ketuk *Menu* atau ketik *menu* lagi') === false);
+// 10. Slot menu paket: 8 paket -> 10 tombol, 9 -> 10, 10 -> 10 paket.
+foreach ([8, 9, 10] as $n) {
+    $profs = [];
+    for ($i = 1; $i <= $n; $i++) {
+        $profs[] = ['name' => 'P' . $i, 'price' => 1000, 'validity' => '1d'];
+    }
+    $r = mikhpay_wa_packages_reply($profs, '6283333333342');
+    check("audit10: menu $n paket = 10 tombol, paket tidak bergeser",
+        count($r['buttons']) === 10
+        && $r['buttons'][0]['id'] === 'paket:P1'
+        && $r['buttons'][$n - 1]['id'] === 'paket:P' . $n);
+}
+$r8 = mikhpay_wa_packages_reply(array_slice($profs, 0, 8), '6283333333342');
+check('audit10: 8 paket + Voucher Saya + Bantuan',
+    $r8['buttons'][8]['id'] === 'voucher saya'
+    && $r8['buttons'][9]['id'] === 'bantuan');
 
 echo $fail === 0 ? "\nSemua uji lulus.\n" : "\n$fail uji GAGAL.\n";
 exit($fail === 0 ? 0 : 1);

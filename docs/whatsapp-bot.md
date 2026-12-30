@@ -37,24 +37,41 @@ Pelanggan bisa membeli voucher hotspot langsung dari WhatsApp:
 4. Pelanggan membayar QRIS. Pembayaran terverifikasi oleh jalur yang
    sudah ada (aplikasi forwarder Android / sinkronisasi GoPay) —
    tidak ada jalur verifikasi baru. Pembayaran ambigu tetap ditahan
-   di panel **Pembayaran Ambigu** untuk review admin.
+   di panel **Pembayaran Ambigu** untuk review admin; pelanggan
+   WhatsApp yang pesanannya menjadi kandidat dikabari sekali bahwa
+   pembayarannya sedang dicek admin (tombol **Hubungi Admin**),
+   kandidat kanal lain tidak dikabari lewat WhatsApp.
 5. Voucher dibuat di MikroTik dan kodenya dikirim otomatis ke chat
    WhatsApp pelanggan sebagai teks biasa bertombol kontekstual
    **Ingatkan Saya** dan **Menu** (mengaktifkan pengingat voucher
    mau habis tanpa mengetik; balas `YA`/`STOP` tetap bisa; bila
-   pengingat sudah aktif tombolnya **STOP** + **Menu**),
+   pengingat sudah aktif tombolnya **STOP** + **Menu**, dan bila
+   pelanggan sudah opt-out (`STOP`) cukup **Menu**),
    dan pesan pemesanan pelanggan diberi **reaksi ✅**. Selama bot
    menyiapkan balasan, pelanggan melihat indikator "sedang
    mengetik" dan pesannya ditandai terbaca.
 
 Semua tampilan kaya (tombol, list) degradasi anggun ke
 teks biasa bila ditolak WhatsApp — isi pentingnya selalu sama.
-Balasan yang mengarahkan pelanggan ke daftar paket (mis. pesanan
-dibatalkan/tidak aktif, voucher saya, pengingat voucher mau habis)
-memuat tombol cepat **Menu**; mengetik `menu` tetap bisa. Balasan
-`bantuan` bertombol **Menu**, **Voucher Saya**, **Cek Status**
-(tanpa tombol Bantuan karena sedang di bantuan), dan balasan
-`hubungi admin` bertombol **Menu** + **Bantuan**.
+Tombol cepat selalu mengikuti isi pesannya: pesanan QRIS dan
+peringatan pesanan lama masih aktif bertombol **Cek Status** +
+**Batal**; status/notifikasi "pembayaran diterima, voucher sedang
+dibuat" bertombol **Cek Status** + **Hubungi Admin**; pengingat
+voucher mau habis bertombol **Menu** + **STOP**; `voucher saya`
+mengikuti isinya (pending: **Cek Status**/**Batal**; dibayar-dibuat:
+**Cek Status**/**Menu**; hanya lunas: **Kirim Ulang**/**Menu**;
+kosong: **Menu**); menu paket kosong/router offline bertombol
+**Hubungi Admin** + **Bantuan**; pembuatan pesanan gagal bertombol
+**Menu** + **Hubungi Admin**; slot tombol kosong pada menu di bawah
+10 paket diisi **Voucher Saya**/**Bantuan**. Balasan yang
+mengarahkan ke daftar paket memuat tombol cepat **Menu**; mengetik
+perintahnya tetap bisa sebagai fallback. Balasan `bantuan`
+bertombol **Menu**, **Voucher Saya**, **Cek Status** (tanpa tombol
+Bantuan karena sedang di bantuan). Balasan `hubungi admin`
+bertombol URL **Chat Admin** satu ketuk bila nomor admin berbeda
+dari nomor bot (tautan wa.me tetap di teks), selain itu **Menu** +
+**Bantuan**. Pesan batas laju tidak bertombol, dan gangguan tak
+terduga dibalas pesan generik bertombol **Hubungi Admin** + **Menu**.
 
 Chat sembarang yang bukan perintah dikenal dibalas daftar perintah
 bot dengan tombol cepat **Menu**, **Voucher Saya**, **Cek Status**,
