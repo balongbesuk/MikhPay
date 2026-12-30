@@ -266,5 +266,36 @@ check('mengetik: balasan lokal ditunda sesaat, request tidak dobel',
     && strpos($chat, '650 + Math.round(Math.random() * 300)') !== false);
 
 
+// --- Scroll awal balasan + chip FAQ desktop (v3.2.142) -------------------
+check('scroll balasan: gelembung bot + tombol satu batch, jangkar elemen pertama',
+    strpos($chat, 'function queueReplyScroll(el)') !== false
+    && strpos($chat, 'if (!replyAnchor) replyAnchor = el;') !== false
+    && strpos($chat, 'if (me) scrollDown(); else queueReplyScroll(d);') !== false
+    && strpos($chat, 'box.appendChild(wrap); queueReplyScroll(wrap);') !== false
+    && strpos($chat, 'box.appendChild(wrap); scrollDown();') === false);
+check('scroll balasan: panjang/luar layar ke awal, pendek terlihat diam',
+    strpos($chat, 'var fitsFromAnchor = rect.top + batchHeight <= boxRect.bottom - 12;') !== false
+    && strpos($chat, 'if (!startVisible || !fitsFromAnchor)') !== false
+    && strpos($chat, 'var startVisible = rect.top >= boxRect.top + 8') !== false
+    && strpos($chat, 'box.scrollTop + rect.top - boxRect.top - 12') !== false
+    && strpos($chat, 'suppressReplyScroll = true; showPackages();') !== false);
+check('scroll balasan: pesan pelanggan + mengetik tetap ke bawah',
+    strpos($chat, 'function scrollDown() { box.scrollTop = box.scrollHeight; }') !== false
+    && substr_count($chat, 'scrollDown();') >= 3);
+check('chip FAQ: scrollbar tipis terlihat, wadah tidak terpotong frame',
+    strpos($chat, '.faq-chips { display: flex;') !== false
+    && strpos($chat, 'min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden;') !== false
+    && strpos($chat, 'scrollbar-width: thin;') !== false
+    && strpos($chat, '.faq-chips::-webkit-scrollbar { height: 6px; }') !== false
+    && strpos($chat, '.faq-chips::-webkit-scrollbar { display: none; }') === false);
+check('chip FAQ: roda mouse + seret di PC, swipe sentuh tetap, klik seretan ditahan',
+    strpos($chat, "faqChips.addEventListener('wheel'") !== false
+    && strpos($chat, 'faqChips.scrollLeft += delta;') !== false
+    && strpos($chat, "faqChips.addEventListener('pointerdown'") !== false
+    && strpos($chat, "if (e.pointerType === 'touch') return;") !== false
+    && strpos($chat, 'faqChips.scrollLeft = chipDrag.startScroll - dx;') !== false
+    && strpos($chat, 'chipClickSuppressed = true;') !== false
+    && strpos($chat, 'touch-action: pan-x;') !== false);
+
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n$fail GAGAL\n";
 exit($fail === 0 ? 0 : 1);

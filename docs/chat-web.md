@@ -67,3 +67,18 @@ voucher lunas tidak tertahan. Indikatornya tunggal (tidak menumpuk),
 hilang saat balasan tampil atau request error, diam dan lebih singkat
 bila perangkat memakai `prefers-reduced-motion`, dan diumumkan sopan
 ke pembaca layar.
+
+## Scroll balasan dan chip FAQ
+
+Sesudah balasan bot tampil, chat digeser ke **awal** balasan terbaru
+(gelembung beserta tombol-tombolnya adalah satu balasan), bukan ke
+akhir pesan, jadi balasan panjang terbaca dari awal dan tombol di
+bawahnya tinggal scroll. Balasan pendek yang awalnya sudah terlihat
+tidak menggeser layar; pesan pelanggan dan indikator mengetik tetap
+scroll ke bawah seperti biasa.
+
+Chip FAQ di atas kolom ketik (Harga paket, Cara login, Voucher
+hilang, Hubungi admin) bisa digeser menyamping di semua perangkat:
+swipe di HP, roda mouse atau seret dengan mouse/pena di PC — berguna
+di panel melayang yang sempit, tempat chip terakhir terpotong.
+Scrollbar tipis di bawah chip menandakan masih ada chip lain.

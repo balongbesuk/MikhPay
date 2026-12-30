@@ -500,9 +500,16 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
   .nominal { font-size: 24px; font-weight: 800; margin: 6px 0 2px; }
   .countdown { font-variant-numeric: tabular-nums; font-weight: 700; }
   .voucher-code { font-family: ui-monospace, Consolas, monospace; font-size: 26px; font-weight: 800; letter-spacing: 1px; text-align: center; padding: 12px 6px; background: #eef7f1; border: 1.5px dashed <?= $portal_accent ?>; border-radius: 12px; margin: 8px 0; overflow-wrap: anywhere; }
-  .faq-chips { display: flex; gap: 8px; padding: 8px 12px 2px; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x; background: #f7faf8; scrollbar-width: none; flex: none; }
-  .faq-chips::-webkit-scrollbar { display: none; }
-  .faq-chips button { flex: none; min-height: 40px; padding: 8px 14px; border-radius: 20px; border: 1.5px solid #c8d4cc; background: #fff; color: #0f5132; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  /* Chip FAQ: di panel sempit chip terakhir terpotong, jadi wadahnya
+     harus bisa digeser di semua perangkat — swipe di HP, roda mouse
+     dan seret (drag) di PC (JS di bawah), scrollbar tipis terlihat
+     sebagai petunjuk masih ada chip lain di kanan. */
+  .faq-chips { display: flex; gap: 8px; padding: 8px 12px 6px; min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x; background: #f7faf8; scrollbar-width: thin; scrollbar-color: #7fa38d transparent; flex: none; cursor: grab; }
+  .faq-chips.dragging { cursor: grabbing; }
+  .faq-chips::-webkit-scrollbar { height: 6px; }
+  .faq-chips::-webkit-scrollbar-track { background: transparent; }
+  .faq-chips::-webkit-scrollbar-thumb { background: #7fa38d; border-radius: 3px; }
+  .faq-chips button { flex: none; min-height: 40px; padding: 8px 14px; border-radius: 20px; border: 1.5px solid #c8d4cc; background: #fff; color: #0f5132; font-size: 13.5px; font-weight: 600; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
   form.composer { display: flex; gap: 8px; padding: 10px 12px calc(16px + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid #dde6e0; flex: none; position: sticky; bottom: 0; }
   form.composer input { flex: 1; min-width: 0; min-height: 48px; padding: 11px 14px; border: 1.5px solid #c8d4cc; border-radius: 24px; font-size: 16px; }
   form.composer button { min-height: 48px; min-width: 72px; padding: 0 18px; border: 0; border-radius: 24px; background: <?= $portal_accent ?>; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
@@ -704,11 +711,46 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
     return labels[key] || String(v || '');
   }
   function scrollDown() { box.scrollTop = box.scrollHeight; }
+  // Scroll balasan bot: yang diprioritaskan AWAL balasan terbaru,
+  // bukan akhir pesan. Gelembung + tombol-tombol sesudahnya adalah
+  // satu balasan, jadi scroll-nya digabung per batch (satu frame):
+  // jangkar = elemen pertama batch itu. Balasan yang tidak muat
+  // utuh dari posisi awalnya (atau awalnya di luar layar) digeser
+  // sampai awalnya di atas, tombol di bawahnya tinggal scroll.
+  // Balasan pendek yang sudah terlihat utuh tidak menggeser
+  // layar sama sekali. Pesan pelanggan dan indikator mengetik tetap
+  // scroll ke bawah seperti biasa.
+  var replyAnchor = null, replyScrollQueued = false;
+  var suppressReplyScroll = false; // daftar paket sambutan awal
+  function queueReplyScroll(el) {
+    if (!replyAnchor) replyAnchor = el;
+    if (replyScrollQueued) return;
+    replyScrollQueued = true;
+    requestAnimationFrame(function () {
+      replyScrollQueued = false;
+      var target = replyAnchor;
+      replyAnchor = null;
+      var suppress = suppressReplyScroll;
+      suppressReplyScroll = false;
+      if (!target || !target.isConnected || suppress) { syncScrollbar(); return; }
+      var boxRect = box.getBoundingClientRect();
+      var rect = target.getBoundingClientRect();
+      var last = box.lastElementChild;
+      var batchHeight = (last ? last.getBoundingClientRect().bottom : rect.bottom) - rect.top;
+      var startVisible = rect.top >= boxRect.top + 8 && rect.top <= boxRect.bottom - 40;
+      var fitsFromAnchor = rect.top + batchHeight <= boxRect.bottom - 12;
+      if (!startVisible || !fitsFromAnchor) {
+        box.scrollTop = Math.max(0, box.scrollTop + rect.top - boxRect.top - 12);
+      }
+      syncScrollbar();
+    });
+  }
   function bubble(html, me) {
     var d = document.createElement('div');
     d.className = 'bubble ' + (me ? 'me' : 'bot');
     d.innerHTML = html;
-    box.appendChild(d); scrollDown();
+    box.appendChild(d);
+    if (me) scrollDown(); else queueReplyScroll(d);
     return d;
   }
   // --- Indikator bot sedang mengetik -----------------------------------
@@ -776,7 +818,7 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
       el.innerHTML = b.html;
       wrap.appendChild(el);
     });
-    box.appendChild(wrap); scrollDown();
+    box.appendChild(wrap); queueReplyScroll(wrap);
     return wrap;
   }
   function adminButton() {
@@ -852,6 +894,53 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
       replyLater(function () { faqAnswer(btn.getAttribute('data-faq')); });
     });
   });
+  // Chip FAQ di PC: roda mouse vertikal menggeser chip menyamping dan
+  // chip bisa diseret dengan mouse/pena. Di HP swipe sentuh bawaan
+  // (touch-action: pan-x) tetap jalan, jadi drag hanya untuk mouse/pena.
+  // Seretan yang cukup jauh tidak boleh ikut menekan chip di bawahnya.
+  var faqChips = document.querySelector('.faq-chips');
+  if (faqChips) {
+    faqChips.addEventListener('wheel', function (e) {
+      if (faqChips.scrollWidth <= faqChips.clientWidth) return;
+      var delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!delta) return;
+      if (e.deltaMode === 1) delta *= 16;
+      else if (e.deltaMode === 2) delta *= faqChips.clientWidth;
+      var max = faqChips.scrollWidth - faqChips.clientWidth;
+      if ((delta < 0 && faqChips.scrollLeft <= 0)
+          || (delta > 0 && faqChips.scrollLeft >= max)) return;
+      e.preventDefault();
+      faqChips.scrollLeft += delta;
+    }, { passive: false });
+    var chipDrag = null, chipClickSuppressed = false;
+    faqChips.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch') return;
+      chipDrag = { id: e.pointerId, startX: e.clientX, startScroll: faqChips.scrollLeft, moved: false };
+    });
+    faqChips.addEventListener('pointermove', function (e) {
+      if (!chipDrag || e.pointerId !== chipDrag.id) return;
+      var dx = e.clientX - chipDrag.startX;
+      if (!chipDrag.moved && Math.abs(dx) <= 4) return;
+      chipDrag.moved = true;
+      faqChips.classList.add('dragging');
+      faqChips.scrollLeft = chipDrag.startScroll - dx;
+    });
+    function endChipDrag(e) {
+      if (!chipDrag || e.pointerId !== chipDrag.id) return;
+      if (chipDrag.moved) chipClickSuppressed = true;
+      chipDrag = null;
+      faqChips.classList.remove('dragging');
+    }
+    faqChips.addEventListener('pointerup', endChipDrag);
+    faqChips.addEventListener('pointercancel', endChipDrag);
+    faqChips.addEventListener('click', function (e) {
+      if (!chipClickSuppressed) return;
+      chipClickSuppressed = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+    faqChips.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  }
   function showPackages() {
     if (!PROFILES.length) {
       bubble('Maaf, daftar paket belum bisa dimuat (router mungkin sedang offline).');
@@ -1387,7 +1476,8 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
         if (preselected) buy(preselected, null); else showPackages();
       });
     } else if (preselected) buy(preselected, null);
-    else replyLater(showPackages);
+    // Daftar paket sambutan: jangan geser sapaan pembuka ke atas.
+    else replyLater(function () { suppressReplyScroll = true; showPackages(); });
   }
 })();
 </script>
