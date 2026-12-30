@@ -39,11 +39,10 @@ Pelanggan bisa membeli voucher hotspot langsung dari WhatsApp:
    tidak ada jalur verifikasi baru. Pembayaran ambigu tetap ditahan
    di panel **Pembayaran Ambigu** untuk review admin.
 5. Voucher dibuat di MikroTik dan kodenya dikirim otomatis ke chat
-   WhatsApp pelanggan sebagai teks biasa bertombol **Kirim Ulang**
-   dan **Menu** (bila pesan voucher terganggu, pelanggan mengetuk
-   **Kirim Ulang** atau mengetik `kirim ulang` untuk menerima ulang
-   kode voucher lunas terakhirnya; jeda minimum 60 detik per nomor
-   agar tidak spam),
+   WhatsApp pelanggan sebagai teks biasa bertombol kontekstual
+   **Ingatkan Saya** dan **Menu** (mengaktifkan pengingat voucher
+   mau habis tanpa mengetik; balas `YA`/`STOP` tetap bisa; bila
+   pengingat sudah aktif tombolnya **STOP** + **Menu**),
    dan pesan pemesanan pelanggan diberi **reaksi ✅**. Selama bot
    menyiapkan balasan, pelanggan melihat indikator "sedang
    mengetik" dan pesannya ditandai terbaca.
@@ -70,8 +69,12 @@ pesanan hanya dibuat untuk nomor pengirim itu sendiri.
 
 ## Pengingat voucher mau habis (opt-in)
 
-Sesudah voucher terkirim, bot menawarkan pengingat masa habis.
-Hanya pelanggan yang membalas `YA` yang diingatkan — sekali per
+Sesudah voucher terkirim, bot menawarkan pengingat masa habis
+lewat tombol **Ingatkan Saya** di bawah pesan voucher (atau balas
+`YA`). Balasan pengingat aktif bertombol **STOP** + **Menu**, dan
+balasan `STOP` bertombol **Ingatkan Lagi** + **Menu** bila
+pengingat bisa diaktifkan lagi. Hanya pelanggan yang mengaktifkan
+yang diingatkan — sekali per
 voucher, menjelang habis (waktu habis pasti dibaca dari MikroTik
 seperti pengingat bot Telegram; voucher yang belum pernah login
 tidak diingatkan). Cron `process/cron_retry.php` (jadwalkan tiap

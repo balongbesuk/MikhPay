@@ -266,16 +266,19 @@ if (!function_exists('mikhpay_wa_enabled')) {
                 '🔔 Pengingat masa habis bisa diaktifkan dengan membalas *YA*. Tidak mau? Abaikan pesan ini, atau balas *STOP*.',
             ]);
         }
-        // Teks biasa + tombol Kirim Ulang/Menu: kartu salin
-        // (offer/cta_copy) terbukti dibuang diam-diam oleh WhatsApp
-        // sehingga kode voucher tidak sampai ke pelanggan yang sudah
-        // membayar. Bila pesan ini pun terganggu, pelanggan bisa
-        // mengetuk Kirim Ulang (atau mengetik *kirim ulang*).
+        // Teks biasa (kartu salin offer/cta_copy terbukti dibuang
+        // diam-diam oleh WhatsApp) + tombol kontekstual sesuai isi
+        // pesan: pengingat belum aktif -> Ingatkan Saya; sudah
+        // aktif -> STOP. Kirim Ulang tidak di sini (voucher sudah
+        // terkirim); ia tetap ada di balasan *status* lunas.
+        $optin = mikhpay_wa_reminder_optin_state($trans['whatsapp_number']);
+        $voucherButtons = $optin === 'in'
+            ? [['id' => 'STOP', 'text' => 'STOP'],
+               ['id' => 'menu', 'text' => 'Menu']]
+            : [['id' => 'YA', 'text' => 'Ingatkan Saya'],
+               ['id' => 'menu', 'text' => 'Menu']];
         if (!mikhpay_wa_enqueue($trans['whatsapp_number'], $text, [
-            'buttons' => [
-                ['id' => 'kirim ulang', 'text' => 'Kirim Ulang'],
-                ['id' => 'menu', 'text' => 'Menu'],
-            ],
+            'buttons' => $voucherButtons,
             'react_key' => mikhpay_wa_clean_msg_key($trans['whatsapp_msg_key'] ?? null),
         ])) {
             writeAppLog('WHATSAPP_BOT_ERROR', 'Gagal mengantrekan voucher WhatsApp, order '
@@ -1018,7 +1021,7 @@ if (!function_exists('mikhpay_wa_enabled')) {
             'buttons' => [['id' => 'menu', 'text' => 'Menu']]];
     }
 
-    /** Balasan teks + tombol Kirim Ulang/Menu (pesan voucher/status lunas). */
+    /** Balasan teks + tombol Kirim Ulang/Menu (status/kirim ulang lunas). */
     function mikhpay_wa_resend_button_reply($text) {
         return ['text' => $text, 'buttons' => [
             ['id' => 'kirim ulang', 'text' => 'Kirim Ulang'],
@@ -1186,11 +1189,20 @@ if (!function_exists('mikhpay_wa_enabled')) {
                     }
                 }
             }
-            return mikhpay_wa_menu_button_reply(mikhpay_wa_variant($number, 'stop_reply', [
+            // Tombol Ingatkan Lagi hanya bila YA memang bisa
+            // diaktifkan (sudah pernah membeli sampai lunas);
+            // selain itu cukup Menu.
+            $canRemind = mikhpay_wa_latest_paid_voucher($number) !== null;
+            $stopText = mikhpay_wa_variant($number, 'stop_reply', [
                 'Pengingat voucher mau habis dimatikan untuk nomor ini. Ketuk *Menu* atau ketik *menu* bila ingin beli voucher, atau *YA* sesudah membeli bila ingin mengaktifkannya lagi.',
                 'Siap, pengingat untuk nomor ini sudah dimatikan. Ketuk *Menu* atau ketik *menu* untuk membeli, dan *YA* sesudahnya bila ingin pengingat lagi.',
                 'Pengingat dimatikan, tidak akan ada kabar masa habis ke nomor ini. Ketuk *Menu* atau ketik *menu* untuk beli voucher.',
-            ]));
+            ]);
+            if (!$canRemind) return mikhpay_wa_menu_button_reply($stopText);
+            return ['text' => $stopText, 'buttons' => [
+                ['id' => 'YA', 'text' => 'Ingatkan Lagi'],
+                ['id' => 'menu', 'text' => 'Menu'],
+            ]];
         }
         if (in_array($command, ['ya', 'iya', 'aktifkan pengingat'], true)) {
             $bought = false;
@@ -1205,10 +1217,13 @@ if (!function_exists('mikhpay_wa_enabled')) {
             }
             mikhpay_wa_reminder_optin_set($number, 'in');
             return ['text' => mikhpay_wa_variant($number, 'ya_reply', [
-                '🔔 Pengingat aktif. Kamu akan dikabari di chat ini sebelum voucher yang dibeli lewat nomor ini habis. Balas *STOP* kapan saja untuk berhenti.',
-                '🔔 Pengingat aktif untuk nomor ini, siap. Nanti ada kabar sebelum voucher habis; balas *STOP* bila ingin berhenti.',
-                '🔔 Beres, Pengingat aktif dan menyala. Balas *STOP* kapan pun untuk mematikannya.',
-            ])];
+                '🔔 Pengingat aktif. Kamu akan dikabari di chat ini sebelum voucher yang dibeli lewat nomor ini habis. Ketuk *STOP* atau balas *STOP* kapan saja untuk berhenti.',
+                '🔔 Pengingat aktif untuk nomor ini, siap. Nanti ada kabar sebelum voucher habis; ketuk *STOP* atau balas *STOP* bila ingin berhenti.',
+                '🔔 Beres, Pengingat aktif dan menyala. Ketuk *STOP* atau balas *STOP* kapan pun untuk mematikannya.',
+            ]), 'buttons' => [
+                ['id' => 'STOP', 'text' => 'STOP'],
+                ['id' => 'menu', 'text' => 'Menu'],
+            ]];
         }
         if (in_array($command, ['voucher saya', 'voucherku', 'voucher'], true)) {
             return mikhpay_wa_menu_button_reply(mikhpay_wa_my_vouchers_text($number));

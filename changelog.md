@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.134] - 2026-12-30
+- **Bot WhatsApp: tombol kontekstual pengingat** — tombol **Kirim Ulang** dicabut dari pesan voucher (vouchernya sudah terkirim, tombol itu tidak masuk akal di sana) dan diganti tombol sesuai isi pesan: **Ingatkan Saya** + **Menu** untuk mengaktifkan pengingat voucher mau habis tanpa mengetik (balas *YA*/*STOP* tetap bisa sebagai fallback teks; bila pengingat sudah aktif tombolnya **STOP** + **Menu**). Balasan sesudah pelanggan mengaktifkan pengingat (*YA*) kini bertombol **STOP** + **Menu**, dan balasan *STOP* bertombol **Ingatkan Lagi** + **Menu** hanya bila pengingat memang bisa diaktifkan lagi (sudah pernah membeli sampai lunas), selain itu cukup **Menu**. Perintah/tombol *kirim ulang* tetap ada di balasan *status* lunas dan daftar perintah untuk berjaga-jaga bila pesan voucher terganggu.
+
 ### [MikhPay v3.2.133] - 2026-12-30
 - **Bot WhatsApp: tombol Kirim Ulang pada pesan voucher** — bila pesan voucher terganggu/tidak sampai, pelanggan kini bisa mengetuk tombol **Kirim Ulang** di bawah pesan voucher (atau mengetik *kirim ulang*) untuk menerima ulang kode voucher lunas terakhir milik nomornya; tombol **Menu** tetap ada di sebelahnya. Balasan *status* untuk pesanan lunas juga bertombol **Kirim Ulang** + **Menu** dan memakai jalur kirim ulang yang sama. Perintah *kirim ulang* masuk daftar perintah chat acak dan *bantuan*; nomor yang belum pernah membeli sampai lunas dibalas sopan bertombol **Menu**. Anti-spam: kirim ulang dibatasi jeda minimum 60 detik per nomor (di luar batas laju umum bot), dan balasan terlalu cepat menyebut sisa detik tunggunya.
 

@@ -177,8 +177,10 @@ $reply = mikhpay_wa_handle_message('6281111111111', 'YA');
 check('opt-in: belum membeli ditolak', mikhpay_wa_reminder_optin_state('6289999999999') === ''
     && strpos($reply['text'], 'sudah membeli') !== false);
 $reply = mikhpay_wa_handle_message('6281234567890', 'YA');
-check('opt-in: pembeli bisa YA', mikhpay_wa_reminder_optin_state('6281234567890') === 'in'
-    && strpos($reply['text'], 'Pengingat aktif') !== false);
+check('opt-in: pembeli bisa YA, balasan bertombol STOP/Menu', mikhpay_wa_reminder_optin_state('6281234567890') === 'in'
+    && strpos($reply['text'], 'Pengingat aktif') !== false
+    && array_column($reply['buttons'] ?? [], 'id') === ['STOP', 'menu']
+    && array_column($reply['buttons'] ?? [], 'text') === ['STOP', 'Menu']);
 
 // Pengingat masa habis: hanya opt-in, sekali per voucher.
 $now = time();
@@ -204,8 +206,10 @@ check('tombol Menu: pengingat habis memuat tombol cepat Menu',
     && ($outbox[0]['buttons'][0]['text'] ?? '') === 'Menu');
 check('pengingat: sekali per voucher', mikhpay_wa_send_expiry_reminders($now) === 0);
 $reply = mikhpay_wa_handle_message('6281234567890', 'STOP');
-check('opt-out: STOP berhenti', mikhpay_wa_reminder_optin_state('6281234567890') === 'out'
-    && strpos($reply['text'], 'dimatikan') !== false);
+check('opt-out: STOP berhenti, balasan bertombol Ingatkan Lagi/Menu', mikhpay_wa_reminder_optin_state('6281234567890') === 'out'
+    && strpos($reply['text'], 'dimatikan') !== false
+    && array_column($reply['buttons'] ?? [], 'id') === ['YA', 'menu']
+    && array_column($reply['buttons'] ?? [], 'text') === ['Ingatkan Lagi', 'Menu']);
 unset($GLOBALS['mikhpay_tg_voucher_expiry_override']);
 
 // Notifikasi admin: hanya transisi connected -> putus, ada cooldown.
@@ -315,12 +319,12 @@ $richOut = null;
 foreach (mikhpay_wa_outbox_list() as $item) {
     if ($item['number'] === '6284444444444') $richOut = $item;
 }
-check('voucher: antrean teks biasa tanpa kartu salin, bertombol Kirim Ulang/Menu, react_key tetap',
+check('voucher: antrean teks biasa tanpa kartu salin, bertombol Ingatkan Saya/Menu, react_key tetap',
     $richOut !== null && !isset($richOut['copy_code'])
     && !isset($richOut['copy_title'])
     && strpos($richOut['text'], 'rich1234') !== false
-    && array_column($richOut['buttons'] ?? [], 'id') === ['kirim ulang', 'menu']
-    && array_column($richOut['buttons'] ?? [], 'text') === ['Kirim Ulang', 'Menu']
+    && array_column($richOut['buttons'] ?? [], 'id') === ['YA', 'menu']
+    && array_column($richOut['buttons'] ?? [], 'text') === ['Ingatkan Saya', 'Menu']
     && ($richOut['react_key']['id'] ?? '') === 'MSGKEY1');
 if ($richOut) mikhpay_wa_outbox_ack([$richOut['id']]);
 writeTransactionFile($base . '/voucher/trans-' . $pendingRich['order_id'] . '.php', $pendingRich);
@@ -333,7 +337,7 @@ check('status: kirim ulang kode teks biasa bertombol Kirim Ulang/Menu, tanpa kar
     array_column($resendReply['buttons'] ?? [], 'id') === ['kirim ulang', 'menu']
     && $resendOut !== null && !isset($resendOut['copy_code'])
     && strpos($resendOut['text'], 'rich1234') !== false
-    && array_column($resendOut['buttons'] ?? [], 'id') === ['kirim ulang', 'menu']);
+    && array_column($resendOut['buttons'] ?? [], 'id') === ['YA', 'menu']);
 if ($resendOut) mikhpay_wa_outbox_ack([$resendOut['id']]);
 // Kirim ulang lagi seketika: jeda minimum 60 detik per nomor,
 // tidak ada antrean baru, teks menyebut sisa tunggunya.
@@ -357,7 +361,7 @@ foreach (mikhpay_wa_outbox_list() as $item) {
 check('kirim ulang: sesudah jeda, kode voucher lunas terakhir terkirim lagi',
     array_column($againReply['buttons'] ?? [], 'id') === ['kirim ulang', 'menu']
     && $againOut !== null && strpos($againOut['text'], 'rich1234') !== false
-    && array_column($againOut['buttons'] ?? [], 'id') === ['kirim ulang', 'menu']);
+    && array_column($againOut['buttons'] ?? [], 'id') === ['YA', 'menu']);
 if ($againOut) mikhpay_wa_outbox_ack([$againOut['id']]);
 $noPaid = mikhpay_wa_handle_message('6281111111111', 'kirim ulang');
 check('kirim ulang: belum pernah lunas dibalas sopan bertombol Menu',
@@ -424,7 +428,7 @@ check('tombol Menu: bantuan',
     $menuBtn(mikhpay_wa_handle_message('6281111111111', 'bantuan')));
 check('tombol Menu: YA sebelum membeli',
     $menuBtn(mikhpay_wa_handle_message('6281111111111', 'YA')));
-check('tombol Menu: STOP',
+check('tombol Menu: STOP belum pernah membeli hanya Menu',
     $menuBtn(mikhpay_wa_handle_message('6281111111111', 'STOP')));
 $reply = mikhpay_wa_handle_message('6289999999999', 'menu');
 check('tombol Menu: klik id menu membuka daftar paket bertombol paket',

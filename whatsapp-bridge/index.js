@@ -273,14 +273,14 @@ async function sendRich(sock, jid, item) {
   return lastKey;
 }
 
-/** Teks masuk: klik tombol/list menjadi id-nya ('paket:<nama>', 'status', 'batal', 'menu', 'voucher saya', 'bantuan', 'kirim ulang'). */
+/** Teks masuk: klik tombol/list menjadi id-nya ('paket:<nama>', 'status', 'batal', 'menu', 'voucher saya', 'bantuan', 'kirim ulang', 'YA', 'STOP'). */
 function extractIncomingText(msg) {
   try {
     const resp = getInteractiveResponse(msg);
     const id = resp && resp.id ? String(resp.id) : '';
     if (id.startsWith('paket:') || id === 'status' || id === 'batal'
         || id === 'menu' || id === 'voucher saya' || id === 'bantuan'
-        || id === 'kirim ulang') {
+        || id === 'kirim ulang' || id === 'YA' || id === 'STOP') {
       return id;
     }
   } catch (e) { /* bukan respons interaktif */ }

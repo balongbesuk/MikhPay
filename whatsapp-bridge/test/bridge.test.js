@@ -168,16 +168,16 @@ test('buildContents: tombol cepat Menu jadi quick-reply', () => {
   assert.match(c.interactive.body, /Ketuk \*Menu\*/);
 });
 
-test('buildContents: tombol Kirim Ulang/Menu pada pesan voucher', () => {
+test('buildContents: tombol Ingatkan Saya/Menu pada pesan voucher', () => {
   const [c] = buildContents({
     text: 'Kode voucher: ```abcd1234```',
     buttons: [
-      { id: 'kirim ulang', text: 'Kirim Ulang' },
+      { id: 'YA', text: 'Ingatkan Saya' },
       { id: 'menu', text: 'Menu' },
     ],
   });
   assert.deepEqual(c.interactive.nativeFlow.buttons, [
-    { type: 'quick_reply', id: 'kirim ulang', text: 'Kirim Ulang' },
+    { type: 'quick_reply', id: 'YA', text: 'Ingatkan Saya' },
     { type: 'quick_reply', id: 'menu', text: 'Menu' },
   ]);
 });
@@ -193,7 +193,7 @@ test('extractIncomingText: klik tombol menjadi id paket', () => {
     },
   };
   assert.equal(extractIncomingText(msg), 'paket:1-Hari');
-  for (const id of ['status', 'batal', 'menu', 'voucher saya', 'bantuan', 'kirim ulang']) {
+  for (const id of ['status', 'batal', 'menu', 'voucher saya', 'bantuan', 'kirim ulang', 'YA', 'STOP']) {
     assert.equal(extractIncomingText({ message: {
       templateButtonReplyMessage: {
         selectedId: id, selectedDisplayText: id } } }), id);
