@@ -50,8 +50,11 @@ Pelanggan bisa membeli voucher hotspot langsung dari WhatsApp:
 Semua tampilan kaya (tombol, list) degradasi anggun ke
 teks biasa bila ditolak WhatsApp — isi pentingnya selalu sama.
 Balasan yang mengarahkan pelanggan ke daftar paket (mis. pesanan
-dibatalkan/tidak aktif, voucher saya, bantuan, pengingat voucher mau
-habis) memuat tombol cepat **Menu**; mengetik `menu` tetap bisa.
+dibatalkan/tidak aktif, voucher saya, pengingat voucher mau habis)
+memuat tombol cepat **Menu**; mengetik `menu` tetap bisa. Balasan
+`bantuan` bertombol **Menu**, **Voucher Saya**, **Cek Status**
+(tanpa tombol Bantuan karena sedang di bantuan), dan balasan
+`hubungi admin` bertombol **Menu** + **Bantuan**.
 
 Chat sembarang yang bukan perintah dikenal dibalas daftar perintah
 bot dengan tombol cepat **Menu**, **Voucher Saya**, **Cek Status**,

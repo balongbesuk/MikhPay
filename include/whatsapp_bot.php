@@ -698,7 +698,7 @@ if (!function_exists('mikhpay_wa_enabled')) {
             . "• *YA* — aktifkan pengingat voucher mau habis (sesudah membeli)\n"
             . "• *STOP* — berhenti menerima pengingat\n\n"
             . mikhpay_wa_variant($number, 'help_footer', [
-                'Ketuk tombol *Menu* di bawah, atau ketik salah satu perintah di atas.',
+                'Ketuk salah satu tombol di bawah, atau ketik perintahnya.',
                 'Tinggal ketik perintahnya di chat ini.',
                 'Semua perintah diketik biasa, tanpa tanda garis miring.',
             ]);
@@ -1115,6 +1115,17 @@ if (!function_exists('mikhpay_wa_enabled')) {
         ]));
     }
 
+    /** Tombol cepat perintah utama (chat acak & bantuan). */
+    function mikhpay_wa_command_buttons($includeHelp = true) {
+        $buttons = [
+            ['id' => 'menu', 'text' => 'Menu'],
+            ['id' => 'voucher saya', 'text' => 'Voucher Saya'],
+            ['id' => 'status', 'text' => 'Cek Status'],
+        ];
+        if ($includeHelp) $buttons[] = ['id' => 'bantuan', 'text' => 'Bantuan'];
+        return $buttons;
+    }
+
     /**
      * Balasan chat acak/bukan perintah dikenal: jangan langsung
      * menampilkan daftar paket, tapi perkenalkan perintah bot.
@@ -1142,12 +1153,7 @@ if (!function_exists('mikhpay_wa_enabled')) {
                 'Tinggal ketuk tombolnya, atau ketik perintahnya di chat ini.',
                 'Pilih tombol di bawah ini, atau ketik perintahnya biasa.',
             ]);
-        return ['text' => $text, 'buttons' => [
-            ['id' => 'menu', 'text' => 'Menu'],
-            ['id' => 'voucher saya', 'text' => 'Voucher Saya'],
-            ['id' => 'status', 'text' => 'Cek Status'],
-            ['id' => 'bantuan', 'text' => 'Bantuan'],
-        ]];
+        return ['text' => $text, 'buttons' => mikhpay_wa_command_buttons()];
     }
 
     /**
@@ -1229,10 +1235,19 @@ if (!function_exists('mikhpay_wa_enabled')) {
             return mikhpay_wa_menu_button_reply(mikhpay_wa_my_vouchers_text($number));
         }
         if (in_array($command, ['hubungi admin', 'admin', 'kontak admin'], true)) {
-            return ['text' => mikhpay_wa_admin_contact_text($number)];
+            // Isinya kontak admin; tombol Menu + Bantuan sebagai
+            // jalan lain bila kendalanya ternyata bisa selesai
+            // lewat perintah bot.
+            return ['text' => mikhpay_wa_admin_contact_text($number), 'buttons' => [
+                ['id' => 'menu', 'text' => 'Menu'],
+                ['id' => 'bantuan', 'text' => 'Bantuan'],
+            ]];
         }
         if (in_array($command, ['bantuan', 'help', 'perintah'], true)) {
-            return mikhpay_wa_menu_button_reply(mikhpay_wa_help_text($number));
+            // Sama seperti chat acak, tanpa tombol Bantuan karena
+            // pelanggan sedang membaca bantuan itu sendiri.
+            return ['text' => mikhpay_wa_help_text($number),
+                'buttons' => mikhpay_wa_command_buttons(false)];
         }
 
         if (in_array($command, ['kirim ulang', 'kirimkan ulang', 'resend'], true)) {

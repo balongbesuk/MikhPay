@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.135] - 2026-12-30
+- **Bot WhatsApp: tombol cepat pada bantuan & hubungi admin** — balasan *bantuan*/*help*/*perintah* yang isinya daftar perintah kini bertombol cepat sama seperti chat acak (**Menu**, **Voucher Saya**, **Cek Status**; tanpa tombol **Bantuan** karena pelanggan sedang membaca bantuan itu sendiri), bukan hanya tombol Menu. Teks bantuan memuat semua perintah termasuk *kirim ulang*, *YA*, dan *STOP*. Balasan *hubungi admin* kini bertombol **Menu** + **Bantuan** sebagai jalan lain bila kendala bisa selesai lewat perintah bot.
+
 ### [MikhPay v3.2.134] - 2026-12-30
 - **Bot WhatsApp: tombol kontekstual pengingat** — tombol **Kirim Ulang** dicabut dari pesan voucher (vouchernya sudah terkirim, tombol itu tidak masuk akal di sana) dan diganti tombol sesuai isi pesan: **Ingatkan Saya** + **Menu** untuk mengaktifkan pengingat voucher mau habis tanpa mengetik (balas *YA*/*STOP* tetap bisa sebagai fallback teks; bila pengingat sudah aktif tombolnya **STOP** + **Menu**). Balasan sesudah pelanggan mengaktifkan pengingat (*YA*) kini bertombol **STOP** + **Menu**, dan balasan *STOP* bertombol **Ingatkan Lagi** + **Menu** hanya bila pengingat memang bisa diaktifkan lagi (sudah pernah membeli sampai lunas), selain itu cukup **Menu**. Perintah/tombol *kirim ulang* tetap ada di balasan *status* lunas dan daftar perintah untuk berjaga-jaga bila pesan voucher terganggu.
 

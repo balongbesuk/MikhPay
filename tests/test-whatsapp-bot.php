@@ -424,8 +424,17 @@ check('tombol Menu: batal tanpa pesanan aktif',
     $menuBtn(mikhpay_wa_handle_message('6281111111111', 'batal')));
 check('tombol Menu: voucher saya kosong',
     $menuBtn(mikhpay_wa_handle_message('6281111111111', 'voucher saya')));
-check('tombol Menu: bantuan',
-    $menuBtn(mikhpay_wa_handle_message('6281111111111', 'bantuan')));
+$reply = mikhpay_wa_handle_message('6281111111111', 'bantuan');
+check('bantuan: tombol Menu/Voucher Saya/Cek Status tanpa Bantuan',
+    array_column($reply['buttons'] ?? [], 'id') === ['menu', 'voucher saya', 'status']
+    && array_column($reply['buttons'] ?? [], 'text') === ['Menu', 'Voucher Saya', 'Cek Status']
+    && strpos($reply['text'], '*kirim ulang*') !== false
+    && strpos($reply['text'], '*YA*') !== false
+    && strpos($reply['text'], '*STOP*') !== false);
+$reply = mikhpay_wa_handle_message('6281111111111', 'hubungi admin');
+check('hubungi admin: tombol Menu/Bantuan',
+    array_column($reply['buttons'] ?? [], 'id') === ['menu', 'bantuan']
+    && array_column($reply['buttons'] ?? [], 'text') === ['Menu', 'Bantuan']);
 check('tombol Menu: YA sebelum membeli',
     $menuBtn(mikhpay_wa_handle_message('6281111111111', 'YA')));
 check('tombol Menu: STOP belum pernah membeli hanya Menu',
