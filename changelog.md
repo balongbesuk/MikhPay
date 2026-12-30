@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.128] - 2026-12-30
+- **Bot WhatsApp: hitung mundur batas bayar pada pesan tombol QRIS** — pesan tombol Cek Status/Batal sesudah gambar QRIS kini memuat kartu hitung mundur (limitedTimeOffer) yang berakhir tepat pada batas bayar 15 menit pesanan, digabung dalam satu pesan interactive dengan kedua tombol. Body pesan tetap menulis jam batas bayarnya sebagai cadangan bila kartu tidak dirender HP pelanggan. Kartu salin kode voucher tidak berubah.
+
 ### [MikhPay v3.2.127] - 2026-12-30
 - **Bot WhatsApp: tombol Cek Status/Batal menggantikan kartu salin nominal** — kartu salin nominal QRIS (offer button) terbukti tidak tampil di HP pelanggan dan nominal QRIS sudah terisi otomatis saat dipindai, jadi kartu nominal dihapus. Pesan pesanan kini gambar QRIS + caption diikuti tombol quick-reply **Cek Status** dan **Batal**; kliknya diproses sama seperti mengetik *status*/*batal*. Kartu salin kode voucher tetap dipertahankan.
 

@@ -172,18 +172,29 @@ function buildContents(item) {
   if (buttons.length) {
     // Tanpa gambar: tombol menempel pada teks utama. Dengan gambar
     // (mis. QRIS): gambar+caption dulu, lalu pesan tombol terpisah
-    // ber-body pendek.
+    // ber-body pendek. Bila PHP meneruskan offer_expires_at, kartu
+    // hitung mundur (limitedTimeOffer) digabung dalam nativeFlow
+    // yang sama dengan tombol quick-reply; body tetap menulis
+    // batasnya bila kartu tidak dirender.
+    const nativeFlow = {
+      buttons: buttons.map((b) => ({
+        type: 'quick_reply',
+        id: String(b.id),
+        text: String(b.text).slice(0, 20),
+      })),
+    };
+    const expiresAt = Number(item.offer_expires_at || 0);
+    if (expiresAt * 1000 > Date.now()) {
+      nativeFlow.limitedTimeOffer = {
+        text: String(item.offer_title || 'Batas bayar'),
+        expirationTime: expiresAt * 1000,
+      };
+    }
     contents.push({
       interactive: {
         body: item.image_base64
           ? String(item.buttons_body || 'Pilih tindakan:') : text,
-        nativeFlow: {
-          buttons: buttons.map((b) => ({
-            type: 'quick_reply',
-            id: String(b.id),
-            text: String(b.text).slice(0, 20),
-          })),
-        },
+        nativeFlow,
       },
     });
     return contents;
