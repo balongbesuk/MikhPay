@@ -292,11 +292,10 @@ check('pesanan: tanpa kartu salin nominal, tombol Cek Status/Batal',
     && ($reply['buttons'][1]['id'] ?? '') === 'batal'
     && ($reply['buttons'][1]['text'] ?? '') === 'Batal'
     && !empty($reply['buttons_body']));
-check('pesanan: hitung mundur batas bayar diteruskan ke bridge',
-    ($reply['offer_expires_at'] ?? 0) > time()
-    && ($reply['offer_expires_at'] ?? 0) <= time() + MIKHPAY_ORDER_TTL
-    && strpos($reply['offer_title'] ?? '', 'Batas bayar') === 0
-    && strpos($reply['buttons_body'], 'Batas bayar sampai pukul') !== false);
+check('pesanan: tanpa kartu promotion, batas bayar tertulis di body',
+    !isset($reply['offer_expires_at']) && !isset($reply['offer_title'])
+    && strpos($reply['buttons_body'], 'Batas bayar sampai pukul') !== false
+    && strpos($reply['text'], '15 menit') !== false);
 $replyStatus = mikhpay_wa_handle_message('6284444444444', 'status');
 check('tombol: klik Cek Status (id status) menampilkan pesanan aktif',
     strpos($replyStatus['text'], 'Rp 5.045') !== false

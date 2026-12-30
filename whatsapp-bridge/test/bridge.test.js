@@ -83,10 +83,9 @@ test('buildContents: kartu salin kode voucher', () => {
   assert.equal(flow.buttons[0].code, 'abcd1234');
 });
 
-test('buildContents: QRIS lalu tombol + hitung mundur batas bayar', () => {
-  const expiresAt = Math.floor(Date.now() / 1000) + 900;
+test('buildContents: QRIS header + teks + batas bayar + tombol satu pesan', () => {
   const contents = buildContents({
-    text: 'Bayar tepat Rp 5.045',
+    text: 'Pesanan dibuat\nBayar tepat Rp 5.045',
     image_base64: Buffer.from('png').toString('base64'),
     buttons: [
       { id: 'status', text: 'Cek Status' },
@@ -94,31 +93,45 @@ test('buildContents: QRIS lalu tombol + hitung mundur batas bayar', () => {
     ],
     buttons_body: '⏳ Batas bayar sampai pukul 07.37. '
       + 'Sudah bayar atau berubah pikiran?',
-    offer_title: 'Batas bayar Rp 5.045',
-    offer_expires_at: expiresAt,
   });
-  assert.equal(contents.length, 2);
-  assert.ok(contents[0].image);
-  assert.equal(contents[0].caption, 'Bayar tepat Rp 5.045');
-  assert.match(contents[1].interactive.body, /Batas bayar sampai pukul/);
-  const flow = contents[1].interactive.nativeFlow;
-  assert.deepEqual(flow.buttons, [
+  assert.equal(contents.length, 1);
+  const c = contents[0].interactive;
+  assert.ok(Buffer.isBuffer(c.header.image));
+  assert.match(c.body, /Bayar tepat Rp 5\.045/);
+  assert.match(c.body, /Batas bayar sampai pukul 07\.37/);
+  assert.deepEqual(c.nativeFlow.buttons, [
     { type: 'quick_reply', id: 'status', text: 'Cek Status' },
     { type: 'quick_reply', id: 'batal', text: 'Batal' },
   ]);
-  assert.deepEqual(flow.limitedTimeOffer, {
-    text: 'Batas bayar Rp 5.045',
-    expirationTime: expiresAt * 1000,
-  });
+  assert.equal(c.nativeFlow.limitedTimeOffer, undefined);
 });
 
-test('buildContents: offer kedaluwarsa tidak dipasang', () => {
-  const [c] = buildContents({
-    text: 'Pilih',
-    buttons: [{ id: 'status', text: 'Cek Status' }],
-    offer_expires_at: Math.floor(Date.now() / 1000) - 60,
+test('sendRich: header gambar ditolak -> fallback dua pesan', async () => {
+  const sent = [];
+  const sock = {
+    sendMessage: async (jid, content) => {
+      if (content.interactive && content.interactive.header) {
+        throw new Error('header ditolak');
+      }
+      sent.push(content);
+      return { key: { id: 'X2', remoteJid: jid } };
+    },
+  };
+  await sendRich(sock, '6281@s.whatsapp.net', {
+    text: 'Bayar tepat Rp 5.045',
+    image_base64: Buffer.from('png').toString('base64'),
+    buttons: [
+      { id: 'status', text: 'Cek Status' },
+      { id: 'batal', text: 'Batal' },
+    ],
+    buttons_body: '⏳ Batas bayar sampai pukul 07.37.',
   });
-  assert.equal(c.interactive.nativeFlow.limitedTimeOffer, undefined);
+  assert.equal(sent.length, 2);
+  assert.ok(sent[0].image);
+  assert.equal(sent[0].caption, 'Bayar tepat Rp 5.045');
+  assert.match(sent[1].interactive.body, /Batas bayar sampai pukul/);
+  assert.equal(sent[1].interactive.nativeFlow.buttons.length, 2);
+  assert.equal(sent[1].interactive.nativeFlow.limitedTimeOffer, undefined);
 });
 
 test('buildContents: teks biasa tanpa fitur kaya', () => {

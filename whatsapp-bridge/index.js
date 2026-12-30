@@ -159,45 +159,41 @@ function extractText(message) {
 function buildContents(item) {
   const text = String((item && item.text) || '');
   const contents = [];
-  if (item && item.image_base64) {
-    contents.push({
-      image: Buffer.from(item.image_base64, 'base64'),
-      caption: text,
-    });
-  }
   const buttons = Array.isArray(item && item.buttons)
     ? item.buttons.filter((b) => b && b.id && b.text).slice(0, 10) : [];
   const rows = item && item.list && Array.isArray(item.list.rows)
     ? item.list.rows.filter((r) => r && r.id && r.title).slice(0, 10) : [];
   if (buttons.length) {
-    // Tanpa gambar: tombol menempel pada teks utama. Dengan gambar
-    // (mis. QRIS): gambar+caption dulu, lalu pesan tombol terpisah
-    // ber-body pendek. Bila PHP meneruskan offer_expires_at, kartu
-    // hitung mundur (limitedTimeOffer) digabung dalam nativeFlow
-    // yang sama dengan tombol quick-reply; body tetap menulis
-    // batasnya bila kartu tidak dirender.
-    const nativeFlow = {
-      buttons: buttons.map((b) => ({
-        type: 'quick_reply',
-        id: String(b.id),
-        text: String(b.text).slice(0, 20),
-      })),
+    // Satu pesan interaktif: gambar (mis. QRIS) menjadi header,
+    // body memuat teks pesanan lengkap plus buttons_body (batas
+    // bayar tertulis), tombol quick-reply di bawahnya. Tanpa
+    // gambar tombol menempel pada teks utama. Bila pesan ber-header
+    // ditolak WhatsApp, sendRich fallback ke dua pesan lama
+    // (gambar+caption lalu tombol).
+    const interactive = {
+      body: item.image_base64 && item.buttons_body
+        ? text + '\n\n' + String(item.buttons_body) : text,
+      nativeFlow: {
+        buttons: buttons.map((b) => ({
+          type: 'quick_reply',
+          id: String(b.id),
+          text: String(b.text).slice(0, 20),
+        })),
+      },
     };
-    const expiresAt = Number(item.offer_expires_at || 0);
-    if (expiresAt * 1000 > Date.now()) {
-      nativeFlow.limitedTimeOffer = {
-        text: String(item.offer_title || 'Batas bayar'),
-        expirationTime: expiresAt * 1000,
+    if (item.image_base64) {
+      interactive.header = {
+        image: Buffer.from(item.image_base64, 'base64'),
       };
     }
-    contents.push({
-      interactive: {
-        body: item.image_base64
-          ? String(item.buttons_body || 'Pilih tindakan:') : text,
-        nativeFlow,
-      },
-    });
+    contents.push({ interactive });
     return contents;
+  }
+  if (item && item.image_base64) {
+    contents.push({
+      image: Buffer.from(item.image_base64, 'base64'),
+      caption: text,
+    });
   }
   if (!item.image_base64 && rows.length) {
     contents.push({
@@ -217,10 +213,8 @@ function buildContents(item) {
     return contents;
   }
   if (item && item.copy_code) {
-    // Kartu salin satu ketuk (offer button): ketuk kartu menyalin
-    // kode; expirationTime menampilkan hitung mundur (mis. batas
-    // bayar QRIS). Bila ada gambar QRIS, kartu dikirim sesudahnya
-    // sebagai pesan pendek terpisah.
+    // Kartu salin satu ketuk (offer button) untuk kode voucher:
+    // ketuk kartu menyalin kodenya.
     const offer = {
       text: String(item.copy_title || item.copy_code),
       copyCode: String(item.copy_code),
@@ -271,7 +265,28 @@ async function sendRich(sock, jid, item) {
       }
     } catch (e) {
       console.error('Kirim pesan kaya gagal, fallback teks:', e.message);
-      if (isRichContent(content) && !textSent && item.text) {
+      if (content.interactive && content.interactive.header
+        && content.interactive.header.image && !textSent) {
+        // Pesan satu-gelembung ber-header gambar ditolak: fallback
+        // dua pesan lama, gambar+caption lalu tombol terpisah.
+        const img = await sock.sendMessage(jid, {
+          image: content.interactive.header.image,
+          caption: item.text,
+        });
+        if (img && img.key) lastKey = img.key;
+        textSent = true;
+        try {
+          const btn = await sock.sendMessage(jid, {
+            interactive: {
+              body: String(item.buttons_body || 'Pilih tindakan:'),
+              nativeFlow: content.interactive.nativeFlow,
+            },
+          });
+          if (btn && btn.key) lastKey = btn.key;
+        } catch (e2) {
+          console.error('Kirim tombol fallback gagal:', e2.message);
+        }
+      } else if (isRichContent(content) && !textSent && item.text) {
         const sent = await sock.sendMessage(jid, { text: item.text });
         if (sent && sent.key) lastKey = sent.key;
         textSent = true;
