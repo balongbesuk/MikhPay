@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.130] - 2026-12-30
+- **Bot WhatsApp: tombol cepat Menu** — balasan yang sebelumnya menyuruh pelanggan mengetik *menu* kini memuat tombol quick-reply **Menu** yang tinggal diketuk (kliknya diproses sama seperti mengetik *menu*): status tanpa pesanan/pesanan tidak aktif, batal tanpa pesanan aktif, pesanan dibatalkan, voucher saya, bantuan, YA sebelum membeli, STOP, pesan batas laju, dan pengingat voucher mau habis (termasuk yang dikirim sebagai pesan terjadwal WhatsApp). Teksnya disesuaikan menjadi "Ketuk *Menu* atau ketik *menu* …" sehingga fallback teks tetap jelas bila tombol tidak tampil. Balasan yang sudah bertombol paket atau Cek Status/Batal tidak diduplikasi, dan kartu salin kode voucher tidak berubah.
+
 ### [MikhPay v3.2.129] - 2026-12-30
 - **Bot WhatsApp: pesanan QRIS jadi satu pesan, kartu promotion dihapus** — kartu hitung mundur/promotion terbukti tidak berdetik di HP pelanggan (hanya menampilkan jam selesai), jadi dihapus; batas bayar tetap tertulis di teks pesan ("Batas bayar sampai pukul HH.MM", pesanan berlaku 15 menit). Gambar QRIS kini menjadi header pesan interaktif yang sama dengan teks pesanan lengkap dan tombol **Cek Status**/**Batal**, jadi pelanggan menerima satu gelembung pesan, bukan gambar lalu pesan tombol terpisah. Bila pesan ber-header gambar ditolak WhatsApp, jembatan otomatis fallback ke dua pesan lama (gambar+caption lalu tombol). Kartu salin kode voucher tidak berubah.
 

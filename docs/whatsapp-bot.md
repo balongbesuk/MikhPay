@@ -46,6 +46,9 @@ Pelanggan bisa membeli voucher hotspot langsung dari WhatsApp:
 
 Semua tampilan kaya (tombol, list, kartu salin) degradasi anggun ke
 teks biasa bila ditolak WhatsApp — isi pentingnya selalu sama.
+Balasan yang mengarahkan pelanggan ke daftar paket (mis. pesanan
+dibatalkan/tidak aktif, voucher saya, bantuan, pengingat voucher mau
+habis) memuat tombol cepat **Menu**; mengetik `menu` tetap bisa.
 
 Perintah pelanggan: `menu` (daftar paket), nomor/nama paket (pesan),
 `voucher saya` (voucher/pesanan yang dibeli nomor itu sendiri),

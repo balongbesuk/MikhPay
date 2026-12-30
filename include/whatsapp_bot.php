@@ -105,7 +105,8 @@ if (!function_exists('mikhpay_wa_enabled')) {
      * react_key (kunci pesan pelanggan untuk reaksi ✅),
      * scheduled_at (unix detik; pesan terjadwal WhatsApp),
      * type='unschedule' + msg_key (batalkan pesan terjadwal),
-     * order_id (untuk menyimpan kunci terjadwal saat ack).
+     * order_id (untuk menyimpan kunci terjadwal saat ack),
+     * buttons (tombol quick-reply, mis. tombol cepat Menu).
      */
     function mikhpay_wa_enqueue($number, $text, $extra = []) {
         $number = mikhpay_wa_normalize_number($number);
@@ -115,7 +116,7 @@ if (!function_exists('mikhpay_wa_enabled')) {
         $payload = ['id' => $id, 'number' => $number, 'text' => (string)$text,
             'created_at' => time()];
         foreach (['copy_code', 'copy_title', 'copy_expires_at', 'react_key',
-                  'scheduled_at', 'type', 'msg_key', 'order_id'] as $k) {
+                  'scheduled_at', 'type', 'msg_key', 'order_id', 'buttons'] as $k) {
             if (isset($extra[$k]) && $extra[$k] !== '' && $extra[$k] !== null) {
                 $payload[$k] = $extra[$k];
             }
@@ -687,7 +688,7 @@ if (!function_exists('mikhpay_wa_enabled')) {
             . "• *YA* — aktifkan pengingat voucher mau habis (sesudah membeli)\n"
             . "• *STOP* — berhenti menerima pengingat\n\n"
             . mikhpay_wa_variant($number, 'help_footer', [
-                'Ketik salah satu perintah di atas, bot langsung membalas.',
+                'Ketuk tombol *Menu* di bawah, atau ketik salah satu perintah di atas.',
                 'Tinggal ketik perintahnya di chat ini.',
                 'Semua perintah diketik biasa, tanpa tanda garis miring.',
             ]);
@@ -708,9 +709,9 @@ if (!function_exists('mikhpay_wa_enabled')) {
         $orders = array_slice($orders, 0, 5);
         if (empty($orders)) {
             return mikhpay_wa_variant($number, 'my_vouchers_empty', [
-                'Belum ada voucher lunas atau pesanan menunggu bayar yang dibeli lewat nomor WhatsApp ini. Ketik *menu* untuk memilih paket.',
-                'Belum ada voucher dari nomor ini lewat bot. Mau mulai? Ketik *menu* untuk lihat paketnya.',
-                'Belum ada voucher atas nomor WhatsApp ini. Ketik *menu* kalau ingin membeli.',
+                'Belum ada voucher lunas atau pesanan menunggu bayar yang dibeli lewat nomor WhatsApp ini. Ketuk *Menu* atau ketik *menu* untuk memilih paket.',
+                'Belum ada voucher dari nomor ini lewat bot. Mau mulai? Ketuk *Menu* atau ketik *menu* untuk lihat paketnya.',
+                'Belum ada voucher atas nomor WhatsApp ini. Ketuk *Menu* atau ketik *menu* kalau ingin membeli.',
             ]);
         }
         $active = function_exists('mikhpay_tg_active_users')
@@ -743,9 +744,9 @@ if (!function_exists('mikhpay_wa_enabled')) {
             }
         }
         $text .= "\n" . mikhpay_wa_variant($number, 'my_vouchers_footer', [
-            'Mau beli paket yang sama lagi? Ketik *menu* lalu pilih paketnya.',
-            'Perlu voucher baru? Ketik *menu* untuk memilih paket lagi.',
-            'Untuk pembelian berikutnya, ketik *menu* saja.',
+            'Mau beli paket yang sama lagi? Ketuk *Menu* atau ketik *menu* lalu pilih paketnya.',
+            'Perlu voucher baru? Ketuk *Menu* atau ketik *menu* untuk memilih paket lagi.',
+            'Untuk pembelian berikutnya, ketuk *Menu* atau ketik *menu* saja.',
         ]);
         return $text;
     }
@@ -855,11 +856,12 @@ if (!function_exists('mikhpay_wa_enabled')) {
                 . 'Kode: *' . (string)$trans['username'] . "*\n"
                 . 'Sisa masa aktif: *' . mikhpay_tg_human_duration($displayRemaining) . "*\n\n"
                 . mikhpay_wa_variant((string)$trans['whatsapp_number'], 'expiry_footer', [
-                    "Ketik *menu* untuk beli lagi, bayar QRIS, kode baru langsung dikirim ke chat ini.\nBalas *STOP* untuk berhenti menerima pengingat.",
-                    "Mau lanjut? Ketik *menu*, pilih paket, bayar QRIS — kode baru masuk ke chat ini.\nBalas *STOP* bila tidak ingin diingatkan lagi.",
-                    "Untuk memperpanjang, ketik *menu* dan selesaikan pembayaran QRIS-nya.\nBalas *STOP* untuk mematikan pengingat.",
+                    "Ketuk *Menu* atau ketik *menu* untuk beli lagi, bayar QRIS, kode baru langsung dikirim ke chat ini.\nBalas *STOP* untuk berhenti menerima pengingat.",
+                    "Mau lanjut? Ketuk *Menu* atau ketik *menu*, pilih paket, bayar QRIS — kode baru masuk ke chat ini.\nBalas *STOP* bila tidak ingin diingatkan lagi.",
+                    "Untuk memperpanjang, ketuk *Menu* atau ketik *menu* dan selesaikan pembayaran QRIS-nya.\nBalas *STOP* untuk mematikan pengingat.",
                 ]);
             if (mikhpay_wa_enqueue($trans['whatsapp_number'], $text, [
+                    'buttons' => [['id' => 'menu', 'text' => 'Menu']],
                     'scheduled_at' => $scheduledAt > 0 ? $scheduledAt : null,
                     'order_id' => (string)($trans['order_id'] ?? ''),
                 ])) {
@@ -1001,6 +1003,15 @@ if (!function_exists('mikhpay_wa_enabled')) {
     }
 
     /**
+     * Balasan teks + tombol cepat Menu: pelanggan tinggal mengetuk
+     * tombolnya, mengetik *menu* tetap bisa (fallback teks).
+     */
+    function mikhpay_wa_menu_button_reply($text) {
+        return ['text' => $text,
+            'buttons' => [['id' => 'menu', 'text' => 'Menu']]];
+    }
+
+    /**
      * Tangani satu pesan masuk. Mengembalikan balasan untuk jembatan
      * Node: ['text'=>..., 'image_base64'=>...] atau null (diam).
      * Pesanan hanya dibuat untuk nomor pengirim itu sendiri.
@@ -1039,11 +1050,11 @@ if (!function_exists('mikhpay_wa_enabled')) {
                     }
                 }
             }
-            return ['text' => mikhpay_wa_variant($number, 'stop_reply', [
-                'Pengingat voucher mau habis dimatikan untuk nomor ini. Ketik *menu* bila ingin beli voucher, atau *YA* sesudah membeli bila ingin mengaktifkannya lagi.',
-                'Siap, pengingat untuk nomor ini sudah dimatikan. Ketik *menu* untuk membeli, dan *YA* sesudahnya bila ingin pengingat lagi.',
-                'Pengingat dimatikan, tidak akan ada kabar masa habis ke nomor ini. *menu* untuk beli voucher.',
-            ])];
+            return mikhpay_wa_menu_button_reply(mikhpay_wa_variant($number, 'stop_reply', [
+                'Pengingat voucher mau habis dimatikan untuk nomor ini. Ketuk *Menu* atau ketik *menu* bila ingin beli voucher, atau *YA* sesudah membeli bila ingin mengaktifkannya lagi.',
+                'Siap, pengingat untuk nomor ini sudah dimatikan. Ketuk *Menu* atau ketik *menu* untuk membeli, dan *YA* sesudahnya bila ingin pengingat lagi.',
+                'Pengingat dimatikan, tidak akan ada kabar masa habis ke nomor ini. Ketuk *Menu* atau ketik *menu* untuk beli voucher.',
+            ]));
         }
         if (in_array($command, ['ya', 'iya', 'aktifkan pengingat'], true)) {
             $bought = false;
@@ -1051,10 +1062,10 @@ if (!function_exists('mikhpay_wa_enabled')) {
                 if (($order['status'] ?? '') === 'settlement') { $bought = true; break; }
             }
             if (!$bought) {
-                return ['text' => mikhpay_wa_variant($number, 'ya_not_bought', [
-                    'Pengingat hanya untuk pelanggan yang sudah membeli voucher lewat WhatsApp ini. Ketik *menu* untuk membeli, lalu balas *YA* sesudah voucher terkirim.',
-                    'Pengingat hanya untuk yang sudah membeli lewat bot ini; nomor ini belum pernah membeli. Ketik *menu*, selesaikan pembelian, lalu balas *YA*.',
-                ])];
+                return mikhpay_wa_menu_button_reply(mikhpay_wa_variant($number, 'ya_not_bought', [
+                    'Pengingat hanya untuk pelanggan yang sudah membeli voucher lewat WhatsApp ini. Ketuk *Menu* atau ketik *menu* untuk membeli, lalu balas *YA* sesudah voucher terkirim.',
+                    'Pengingat hanya untuk yang sudah membeli lewat bot ini; nomor ini belum pernah membeli. Ketuk *Menu* atau ketik *menu*, selesaikan pembelian, lalu balas *YA*.',
+                ]));
             }
             mikhpay_wa_reminder_optin_set($number, 'in');
             return ['text' => mikhpay_wa_variant($number, 'ya_reply', [
@@ -1064,40 +1075,40 @@ if (!function_exists('mikhpay_wa_enabled')) {
             ])];
         }
         if (in_array($command, ['voucher saya', 'voucherku', 'voucher'], true)) {
-            return ['text' => mikhpay_wa_my_vouchers_text($number)];
+            return mikhpay_wa_menu_button_reply(mikhpay_wa_my_vouchers_text($number));
         }
         if (in_array($command, ['hubungi admin', 'admin', 'kontak admin'], true)) {
             return ['text' => mikhpay_wa_admin_contact_text($number)];
         }
         if (in_array($command, ['bantuan', 'help', 'perintah'], true)) {
-            return ['text' => mikhpay_wa_help_text($number)];
+            return mikhpay_wa_menu_button_reply(mikhpay_wa_help_text($number));
         }
 
         $pending = mikhpay_wa_pending_order($number);
         if (in_array($lower, ['batal', '/batal', 'cancel'], true)) {
-            if (!$pending) return ['text' => mikhpay_wa_variant($number, 'cancel_none', [
-                'Tidak ada pesanan aktif. Ketik *menu* untuk memilih paket.',
-                'Belum ada pesanan yang bisa dibatalkan. Ketik *menu* untuk mulai.',
-                'Tidak ada pesanan berjalan saat ini. *menu* untuk lihat paket.',
-            ])];
+            if (!$pending) return mikhpay_wa_menu_button_reply(mikhpay_wa_variant($number, 'cancel_none', [
+                'Tidak ada pesanan aktif. Ketuk *Menu* atau ketik *menu* untuk memilih paket.',
+                'Belum ada pesanan yang bisa dibatalkan. Ketuk *Menu* atau ketik *menu* untuk mulai.',
+                'Tidak ada pesanan berjalan saat ini. Ketuk *Menu* atau ketik *menu* untuk lihat paket.',
+            ]));
             $file = mikhpay_wa_base_dir() . '/voucher/trans-' . $pending['order_id'] . '.php';
             if (!file_exists($file)) $file = mikhpay_wa_base_dir() . '/voucher/trans-' . $pending['order_id'] . '.json';
             $pending['status'] = 'cancelled';
             if (substr($file, -4) === '.php') writeTransactionFile($file, $pending);
             else @file_put_contents($file, json_encode($pending));
-            return ['text' => mikhpay_wa_variant($number, 'cancel_reply', [
-                'Pesanan dibatalkan. Ketik *menu* bila ingin pesan lagi.',
-                'Siap, pesanan dibatalkan. Ketik *menu* untuk memilih paket lain.',
-                'Pesanan dibatalkan, tidak ada tagihan untuk pesanan itu. *menu* bila ingin pesan lagi.',
-            ])];
+            return mikhpay_wa_menu_button_reply(mikhpay_wa_variant($number, 'cancel_reply', [
+                'Pesanan dibatalkan. Ketuk *Menu* atau ketik Ketuk *Menu* atau ketik *menu* bila ingin pesan lagi.',
+                'Siap, pesanan dibatalkan. Ketuk *Menu* atau ketik *menu* untuk memilih paket lain.',
+                'Pesanan dibatalkan, tidak ada tagihan untuk pesanan itu. Ketuk *Menu* atau ketik *menu* bila ingin pesan lagi.',
+            ]));
         }
         if (in_array($lower, ['status', '/status'], true)) {
             $trans = mikhpay_wa_latest_order($number);
-            if (!$trans) return ['text' => mikhpay_wa_variant($number, 'status_none', [
-                'Belum ada pesanan. Ketik *menu* untuk memilih paket.',
-                'Belum ada pesanan dari nomor ini. Ketik *menu* untuk mulai membeli.',
-                'Belum ada pesanan tercatat untuk nomor ini. *menu* untuk lihat paket.',
-            ])];
+            if (!$trans) return mikhpay_wa_menu_button_reply(mikhpay_wa_variant($number, 'status_none', [
+                'Belum ada pesanan. Ketuk *Menu* atau ketik *menu* untuk memilih paket.',
+                'Belum ada pesanan dari nomor ini. Ketuk *Menu* atau ketik *menu* untuk mulai membeli.',
+                'Belum ada pesanan tercatat untuk nomor ini. Ketuk *Menu* atau ketik *menu* untuk lihat paket.',
+            ]));
             if (($trans['status'] ?? '') === 'settlement' && !empty($trans['username'])) {
                 mikhpay_wa_deliver_voucher($trans, true);
                 return ['text' => mikhpay_wa_variant($number, 'status_paid', [
@@ -1110,11 +1121,11 @@ if (!function_exists('mikhpay_wa_enabled')) {
                 && (time() - (int)($trans['created_at'] ?? 0)) < MIKHPAY_ORDER_TTL) {
                 return mikhpay_wa_payment_reply($trans);
             }
-            return ['text' => mikhpay_wa_variant($number, 'status_inactive', [
-                'Pesanan terakhir sudah tidak aktif. Ketik *menu* untuk pesan lagi.',
-                'Pesanan terakhir sudah kedaluwarsa/dibatalkan. Ketik *menu* untuk membuat yang baru.',
-                'Tidak ada pesanan aktif dari yang terakhir. *menu* untuk pesan lagi.',
-            ])];
+            return mikhpay_wa_menu_button_reply(mikhpay_wa_variant($number, 'status_inactive', [
+                'Pesanan terakhir sudah tidak aktif. Ketuk *Menu* atau ketik Ketuk *Menu* atau ketik *menu* untuk pesan lagi.',
+                'Pesanan terakhir sudah kedaluwarsa/dibatalkan. Ketuk *Menu* atau ketik *menu* untuk membuat yang baru.',
+                'Tidak ada pesanan aktif dari yang terakhir. Ketuk *Menu* atau ketik *menu* untuk pesan lagi.',
+            ]));
         }
 
         $profiles = mikhpay_tg_profiles();

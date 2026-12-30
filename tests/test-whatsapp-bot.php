@@ -82,9 +82,9 @@ check('pending aktif: tidak buat pesanan baru', $ordersCreated === 1);
 check('pending aktif: diingatkan', strpos($reply['text'], 'masih aktif') !== false);
 
 // Nomor lain tidak bisa melihat/membatalkan pesanan nomor ini.
-$reply = mikhpay_wa_handle_message('6289999999999', 'status');
+$reply = mikhpay_wa_handle_message('6281111111111', 'status');
 check('nomor lain: status kosong', strpos($reply['text'], 'Belum ada pesanan') !== false);
-$reply = mikhpay_wa_handle_message('6289999999999', 'batal');
+$reply = mikhpay_wa_handle_message('6281111111111', 'batal');
 check('nomor lain: batal tidak menyentuh pesanan orang',
     mikhpay_wa_pending_order('6281234567890') !== null);
 
@@ -159,7 +159,7 @@ check('menu: perintah cepat tampil', strpos($reply['text'], 'voucher saya') !== 
     && strpos($reply['text'], 'hubungi admin') !== false);
 $reply = mikhpay_wa_handle_message('6281234567890', '🎫 Voucher Saya');
 check('voucher saya: voucher sendiri tampil', strpos($reply['text'], 'abcd1234') !== false);
-$reply = mikhpay_wa_handle_message('6289999999999', 'voucher saya');
+$reply = mikhpay_wa_handle_message('6281111111111', 'voucher saya');
 check('voucher saya: nomor lain kosong', strpos($reply['text'], 'abcd1234') === false
     && strpos($reply['text'], 'Belum ada voucher') !== false);
 $reply = mikhpay_wa_handle_message('6281234567890', 'hubungi admin');
@@ -172,7 +172,7 @@ check('bantuan: daftar perintah', strpos($reply['text'], 'voucher saya') !== fal
     && strpos($reply['text'], 'STOP') !== false);
 
 // Opt-in pengingat: YA hanya sesudah membeli via WA, STOP berhenti.
-$reply = mikhpay_wa_handle_message('6289999999999', 'YA');
+$reply = mikhpay_wa_handle_message('6281111111111', 'YA');
 check('opt-in: belum membeli ditolak', mikhpay_wa_reminder_optin_state('6289999999999') === ''
     && strpos($reply['text'], 'sudah membeli') !== false);
 $reply = mikhpay_wa_handle_message('6281234567890', 'YA');
@@ -198,6 +198,9 @@ $outbox = mikhpay_wa_outbox_list();
 check('pengingat: hanya opt-in terkirim', $sent === 1 && count($outbox) === 1
     && $outbox[0]['number'] === '6281234567890'
     && strpos($outbox[0]['text'], 'mau habis') !== false);
+check('tombol Menu: pengingat habis memuat tombol cepat Menu',
+    ($outbox[0]['buttons'][0]['id'] ?? '') === 'menu'
+    && ($outbox[0]['buttons'][0]['text'] ?? '') === 'Menu');
 check('pengingat: sekali per voucher', mikhpay_wa_send_expiry_reminders($now) === 0);
 $reply = mikhpay_wa_handle_message('6281234567890', 'STOP');
 check('opt-out: STOP berhenti', mikhpay_wa_reminder_optin_state('6281234567890') === 'out'
@@ -336,6 +339,7 @@ foreach (mikhpay_wa_outbox_list() as $item) {
 }
 check('terjadwal: pengingat diantrekan dengan scheduled_at sebelum habis',
     $sentSched >= 1 && $schedItem !== null
+    && ($schedItem['buttons'][0]['id'] ?? '') === 'menu'
     && ($schedItem['scheduled_at'] ?? 0) > $now2
     && ($schedItem['scheduled_at'] ?? 0) < $now2 + 2 * 3600
     && strpos($schedItem['text'], 'mau habis') !== false);
@@ -352,6 +356,39 @@ foreach (mikhpay_wa_outbox_list() as $item) {
 check('terjadwal: STOP mengantrekan unschedule dengan kunci tersimpan',
     $unsched !== null && ($unsched['msg_key']['id'] ?? '') === 'SCHEDKEY1');
 unset($GLOBALS['mikhpay_tg_voucher_expiry_override']);
+
+// Tombol cepat Menu pada balasan yang menyuruh ketik menu.
+$menuBtn = function ($reply) {
+    return ($reply['buttons'][0]['id'] ?? '') === 'menu'
+        && ($reply['buttons'][0]['text'] ?? '') === 'Menu'
+        && count($reply['buttons']) === 1;
+};
+check('tombol Menu: status tanpa pesanan',
+    $menuBtn(mikhpay_wa_handle_message('6281111111111', 'status')));
+check('tombol Menu: batal tanpa pesanan aktif',
+    $menuBtn(mikhpay_wa_handle_message('6281111111111', 'batal')));
+check('tombol Menu: voucher saya kosong',
+    $menuBtn(mikhpay_wa_handle_message('6281111111111', 'voucher saya')));
+check('tombol Menu: bantuan',
+    $menuBtn(mikhpay_wa_handle_message('6281111111111', 'bantuan')));
+check('tombol Menu: YA sebelum membeli',
+    $menuBtn(mikhpay_wa_handle_message('6281111111111', 'YA')));
+check('tombol Menu: STOP',
+    $menuBtn(mikhpay_wa_handle_message('6281111111111', 'STOP')));
+$reply = mikhpay_wa_handle_message('6289999999999', 'menu');
+check('tombol Menu: klik id menu membuka daftar paket bertombol paket',
+    strpos($reply['text'], '1-Hari') !== false
+    && ($reply['buttons'][0]['id'] ?? '') === 'paket:2-Jam');
+$reply = mikhpay_wa_handle_message('6284444444444', 'batal');
+check('tombol Menu: pesanan dibatalkan bertombol Menu, teks ketuk/ketik',
+    $menuBtn($reply) && strpos($reply['text'], 'dibatalkan') !== false
+    && strpos($reply['text'], 'Ketuk *Menu* atau ketik *menu*') !== false);
+$reply = mikhpay_wa_handle_message('6284444444444', 'status');
+check('tombol Menu: status tidak aktif bertombol Menu',
+    $menuBtn($reply)
+    && (strpos($reply['text'], 'tidak aktif') !== false
+        || strpos($reply['text'], 'kedaluwarsa') !== false
+        || strpos($reply['text'], 'Tidak ada pesanan aktif') !== false));
 
 echo $fail === 0 ? "\nSemua uji lulus.\n" : "\n$fail uji GAGAL.\n";
 exit($fail === 0 ? 0 : 1);

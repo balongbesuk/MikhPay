@@ -154,6 +154,16 @@ test('sendRich: konten kaya ditolak -> fallback teks', async () => {
   assert.deepEqual(sent, [{ text: 'Pilih paket' }]);
 });
 
+test('buildContents: tombol cepat Menu jadi quick-reply', () => {
+  const [c] = buildContents({
+    text: 'Pesanan dibatalkan. Ketuk *Menu* atau ketik *menu*.',
+    buttons: [{ id: 'menu', text: 'Menu' }],
+  });
+  assert.deepEqual(c.interactive.nativeFlow.buttons,
+    [{ type: 'quick_reply', id: 'menu', text: 'Menu' }]);
+  assert.match(c.interactive.body, /Ketuk \*Menu\*/);
+});
+
 test('extractIncomingText: klik tombol menjadi id paket', () => {
   const msg = {
     key: { remoteJid: '6281@s.whatsapp.net', id: 'M1' },
@@ -165,7 +175,7 @@ test('extractIncomingText: klik tombol menjadi id paket', () => {
     },
   };
   assert.equal(extractIncomingText(msg), 'paket:1-Hari');
-  for (const id of ['status', 'batal']) {
+  for (const id of ['status', 'batal', 'menu']) {
     assert.equal(extractIncomingText({ message: {
       templateButtonReplyMessage: {
         selectedId: id, selectedDisplayText: id } } }), id);

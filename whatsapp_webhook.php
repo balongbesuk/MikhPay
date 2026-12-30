@@ -129,7 +129,8 @@ if ($fp && flock($fp, LOCK_EX)) {
 }
 if ($rateLimited) {
     echo json_encode(['status' => 'rate_limited',
-        'reply' => ['text' => 'Terlalu banyak pesan. Tunggu beberapa menit lalu ketik *menu* lagi.']]);
+        'reply' => ['text' => 'Terlalu banyak pesan. Tunggu beberapa menit lalu ketuk *Menu* atau ketik *menu* lagi.',
+            'buttons' => [['id' => 'menu', 'text' => 'Menu']]]]);
     exit;
 }
 

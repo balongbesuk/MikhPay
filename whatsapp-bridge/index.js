@@ -298,12 +298,13 @@ async function sendRich(sock, jid, item) {
   return lastKey;
 }
 
-/** Teks masuk: klik tombol/list menjadi id-nya ('paket:<nama>', 'status', 'batal'). */
+/** Teks masuk: klik tombol/list menjadi id-nya ('paket:<nama>', 'status', 'batal', 'menu'). */
 function extractIncomingText(msg) {
   try {
     const resp = getInteractiveResponse(msg);
     const id = resp && resp.id ? String(resp.id) : '';
-    if (id.startsWith('paket:') || id === 'status' || id === 'batal') {
+    if (id.startsWith('paket:') || id === 'status' || id === 'batal'
+        || id === 'menu') {
       return id;
     }
   } catch (e) { /* bukan respons interaktif */ }
@@ -676,7 +677,7 @@ async function pollLoop() {
               // pada waktunya walau jembatan mati saat itu.
               try {
                 const sent = await ctx.sock.sendMessage(
-                  outJid, { text: item.text },
+                  outJid, buildContents(item)[0] || { text: item.text },
                   { scheduledTimestamp: scheduledAt });
                 if (sent && sent.key && item.order_id) {
                   scheduledAcks.push({
