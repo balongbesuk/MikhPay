@@ -192,5 +192,23 @@ $r = processQrisSettlement(12045, ['source' => 'webhook_android',
 check('ambigu TG: replay tidak mengirim notif dobel',
     ($r['status'] ?? '') === 'already_processed' && count($tgSent) === 1);
 
+// 12. Pembayaran ambigu: pesanan kandidat webchat ditandai agar chat
+// web menampilkan "dicek admin" saat polling/dibuka lagi; penanda
+// dibersihkan dari kandidat lain saat admin menyelesaikan.
+$ambWeb = readTransactionFile($base . '/voucher/trans-MK-AMB-WEB.php');
+check('ambigu webchat: kandidat ditandai ambiguous_held_id',
+    !empty($ambWeb['ambiguous_held_id']));
+$heldNow = mikhpay_held_settlements_read();
+$heldWeb = null;
+foreach ($heldNow as $h) {
+    if (in_array('MK-AMB-WEB', $h['candidate_order_ids'] ?? [], true)) $heldWeb = $h;
+}
+$res = $heldWeb ? mikhpay_resolve_held_settlement($heldWeb['id'], 'MK-AMB-WA') : null;
+$ambWebAfter = readTransactionFile($base . '/voucher/trans-MK-AMB-WEB.php');
+check('ambigu webchat: penanda kandidat lain dibersihkan sesudah resolve',
+    ($res['status'] ?? '') === 'success'
+    && empty($ambWebAfter['ambiguous_held_id']));
+
+
 echo $fail === 0 ? "\nSemua tes settlement lulus.\n" : "\n$fail tes GAGAL.\n";
 exit($fail === 0 ? 0 : 1);

@@ -36,6 +36,7 @@ include_once(__DIR__ . '/include/env_config.php');
 include_once(__DIR__ . '/include/autoload.php');
 include_once(__DIR__ . '/include/csrf.php');
 include_once(__DIR__ . '/include/telegram_bot.php');
+include_once(__DIR__ . '/include/whatsapp_bot.php');
 if (!isset($dbSettings) || !($dbSettings instanceof \App\Models\AppSettings)) {
     $dbSettings = new \App\Models\AppSettings();
 }
@@ -97,8 +98,43 @@ function mikhpay_chat_find_owned($orderId, $claimToken = '') {
     return $isOwner ? $trans : null;
 }
 
+/**
+ * Pesanan ini kandidat pembayaran ambigu yang masih ditahan admin?
+ * Penanda ambiguous_held_id ditulis qris_core; daftar held_settlements
+ * dicek ulang agar penanda basi (sudah diselesaikan) tidak menahan
+ * tampilan. Pesanan lama sebelum penanda ada tetap terdeteksi lewat
+ * daftar kandidat di berkas held yang sama.
+ */
+function mikhpay_chat_ambiguous_held($trans) {
+    if (($trans['status'] ?? '') !== 'pending') return false;
+    $file = __DIR__ . '/data/held_settlements.json';
+    if (!file_exists($file)) return false;
+    $held = json_decode((string)@file_get_contents($file), true);
+    if (!is_array($held)) return false;
+    foreach ($held as $h) {
+        if (($h['status'] ?? 'held') !== 'held') continue;
+        if (in_array((string)($trans['order_id'] ?? ''), $h['candidate_order_ids'] ?? [], true)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function mikhpay_chat_is_session_owner($trans) {
+    return !empty($trans['session_id']) && $trans['session_id'] === session_id();
+}
+
+/** Umur pemulihan klaim: lunas/dibuat hanya dipulihkan 30 hari. */
+function mikhpay_chat_claim_expired($trans) {
+    $age = time() - (int)($trans['paid_at'] ?? $trans['created_at'] ?? 0);
+    return $age > 30 * 86400;
+}
+
 function mikhpay_chat_cancel($trans) {
     if (($trans['status'] ?? '') !== 'pending') return false;
+    // Kandidat pembayaran ambigu tidak boleh dibatalkan pelanggan:
+    // admin masih bisa memilih pesanan ini di Pending Queue.
+    if (mikhpay_chat_ambiguous_held($trans)) return false;
     $trans['status'] = 'cancelled';
     $trans['cancelled_at'] = time();
     writeTransactionFile(__DIR__ . '/voucher/trans-' . $trans['order_id'] . '.php', $trans);
@@ -117,17 +153,130 @@ function mikhpay_chat_status_payload($trans) {
             'password' => (string)($trans['password'] ?? $trans['username']),
             'profile' => (string)($trans['profile'] ?? ''),
             'price' => (int)($trans['price'] ?? 0),
-            'validity' => (string)($trans['validity'] ?? '')];
+            'validity' => (string)($trans['validity'] ?? ''),
+            'claim_token' => (string)($trans['webchat_claim_token'] ?? '')];
     }
-    if ($status === 'paid_pending_generate' || ($status === 'settlement' && empty($trans['username']))) {
-        return ['status' => 'paid_pending_generate', 'order_id' => (string)$trans['order_id']];
+    if (in_array($status, ['paid_pending_generate', 'processing'], true)
+        || ($status === 'settlement' && empty($trans['username']))) {
+        $paidAt = (int)($trans['paid_at'] ?? $created);
+        $waiting = max(0, time() - $paidAt);
+        return ['status' => 'paid_pending_generate', 'order_id' => (string)$trans['order_id'],
+            'profile' => (string)($trans['profile'] ?? ''),
+            'waiting_seconds' => $waiting,
+            // Lewat 3 menit voucher belum terbit: tampilkan eskalasi
+            // hubungi admin, bukan hanya "tunggu sebentar" selamanya.
+            'escalate' => $waiting >= 180,
+            'claim_token' => (string)($trans['webchat_claim_token'] ?? '')];
     }
-    if ($status === 'cancelled') return ['status' => 'cancelled'];
+    if ($status === 'cancelled') return ['status' => 'cancelled', 'order_id' => (string)($trans['order_id'] ?? '')];
     if ($status === 'pending') {
-        if (mikhpay_order_is_expired($trans)) return ['status' => 'expired'];
+        // Ambigu didahulukan dari kedaluwarsa: pembayaran pelanggan
+        // sedang dicek admin, jangan suruh buat pesanan baru.
+        if (mikhpay_chat_ambiguous_held($trans)) {
+            return ['status' => 'ambiguous_held', 'order_id' => (string)$trans['order_id'],
+                'profile' => (string)($trans['profile'] ?? ''),
+                'price' => (int)($trans['price'] ?? 0),
+                'claim_token' => (string)($trans['webchat_claim_token'] ?? '')];
+        }
+        if (mikhpay_order_is_expired($trans)) return ['status' => 'expired', 'order_id' => (string)($trans['order_id'] ?? '')];
         return mikhpay_chat_order_payload($trans);
     }
     return ['status' => 'pending', 'remaining' => max(0, $created + MIKHPAY_CHAT_ORDER_TTL - time())];
+}
+
+/**
+ * Daftar pesanan milik pelanggan ini untuk Voucher Saya: pesanan sesi
+ * browser ini + pesanan yang token klaimnya disimpan browser (beberapa
+ * klaim, bukan satu slot). Kepemilikan tetap sesi/klaim per pesanan;
+ * pemulihan lunas dibatasi 30 hari konsisten di kedua jalur.
+ */
+function mikhpay_chat_my_orders($claims) {
+    $byId = [];
+    foreach (mikhpay_tg_trans_files() as $file) {
+        $trans = readTransactionFile($file);
+        if (!$trans || ($trans['channel'] ?? '') !== 'webchat') continue;
+        if (!mikhpay_chat_is_session_owner($trans)) continue;
+        $byId[(string)$trans['order_id']] = $trans;
+    }
+    foreach ((array)$claims as $claim) {
+        if (!is_array($claim)) continue;
+        $trans = mikhpay_chat_find_owned($claim['order_id'] ?? '', $claim['claim_token'] ?? '');
+        if ($trans) {
+            $trans['webchat_claim_token'] = (string)($claim['claim_token'] ?? '');
+            $byId[(string)$trans['order_id']] = $trans;
+        }
+    }
+    $orders = [];
+    foreach ($byId as $trans) {
+        $status = (string)($trans['status'] ?? '');
+        if (in_array($status, ['settlement', 'paid_pending_generate', 'processing'], true)
+            && mikhpay_chat_claim_expired($trans)) continue;
+        if ($status === 'pending' && mikhpay_order_is_expired($trans)
+            && !mikhpay_chat_ambiguous_held($trans)
+            && (time() - (int)($trans['created_at'] ?? 0)) > 86400) continue;
+        if ($status === 'cancelled'
+            && (time() - (int)($trans['cancelled_at'] ?? $trans['created_at'] ?? 0)) > 86400) continue;
+        if (mikhpay_chat_is_session_owner($trans)
+            && in_array($status, ['pending', 'settlement', 'paid_pending_generate', 'processing'], true)) {
+            mikhpay_chat_ensure_claim($trans);
+        }
+        $payload = mikhpay_chat_status_payload($trans);
+        $payload['created_at'] = (int)($trans['created_at'] ?? 0);
+        if (empty($payload['claim_token']) && !empty($trans['webchat_claim_token'])) {
+            $payload['claim_token'] = (string)$trans['webchat_claim_token'];
+        }
+        $orders[] = $payload;
+    }
+    usort($orders, function ($a, $b) { return ($b['created_at'] ?? 0) <=> ($a['created_at'] ?? 0); });
+    return array_slice($orders, 0, 10);
+}
+
+/**
+ * Penunggu kabar GoPay aktif lagi untuk chat web: web tidak bisa push,
+ * jadi sesi yang pesanannya ditolak gerbang GoPay dicatat (hash sesi,
+ * 24 jam) dan dikabari saat chat dibuka lagi sesudah GoPay aktif.
+ */
+function mikhpay_chat_gopay_waiters_file() {
+    return __DIR__ . '/data/webchat_gopay_waiters.json';
+}
+function mikhpay_chat_gopay_maintenance($dbSettings) {
+    return $dbSettings->get('gopay_sync_enabled', false)
+        && !empty($dbSettings->get('gopay_access_token', ''))
+        && $dbSettings->get('gopay_token_status', 'active') === 'expired';
+}
+function mikhpay_chat_record_gopay_waiter() {
+    $dir = __DIR__ . '/data';
+    if (!is_dir($dir)) @mkdir($dir, 0755, true);
+    $fp = @fopen(mikhpay_chat_gopay_waiters_file(), 'c+');
+    if (!$fp || !flock($fp, LOCK_EX)) { if ($fp) fclose($fp); return; }
+    $size = (int)(fstat($fp)['size'] ?? 0);
+    $waiters = ($size > 0) ? json_decode(fread($fp, $size), true) : [];
+    if (!is_array($waiters)) $waiters = [];
+    $now = time();
+    foreach ($waiters as $k => $ts) if (($now - (int)$ts) >= 86400) unset($waiters[$k]);
+    $waiters[hash('sha256', session_id())] = $now;
+    if (count($waiters) > 500) { asort($waiters); $waiters = array_slice($waiters, -500, null, true); }
+    ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($waiters)); fflush($fp);
+    flock($fp, LOCK_UN); fclose($fp);
+}
+/** true sekali saja: sesi ini pernah ditolak dan GoPay kini aktif. */
+function mikhpay_chat_gopay_recovered($dbSettings) {
+    if (mikhpay_chat_gopay_maintenance($dbSettings)) return false;
+    $file = mikhpay_chat_gopay_waiters_file();
+    if (!file_exists($file)) return false;
+    $fp = @fopen($file, 'c+');
+    if (!$fp || !flock($fp, LOCK_EX)) { if ($fp) fclose($fp); return false; }
+    $size = (int)(fstat($fp)['size'] ?? 0);
+    $waiters = ($size > 0) ? json_decode(fread($fp, $size), true) : [];
+    $key = hash('sha256', session_id());
+    $hit = is_array($waiters) && isset($waiters[$key])
+        && (time() - (int)$waiters[$key]) < 86400;
+    if (is_array($waiters)) {
+        unset($waiters[$key]);
+        ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($waiters)); fflush($fp);
+    }
+    flock($fp, LOCK_UN); fclose($fp);
+    return $hit;
 }
 
 // --- Endpoint JSON -------------------------------------------------------
@@ -135,28 +284,51 @@ $action = $_POST['action'] ?? ($_GET['action'] ?? '');
 
 if ($action === 'buy' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_is_valid()) {
-        mikhpay_chat_json(['status' => 'error', 'message' => 'Sesi halaman kedaluwarsa. Muat ulang halaman lalu coba lagi.'], 403);
+        mikhpay_chat_json(['status' => 'error', 'error_kind' => 'csrf',
+            'message' => 'Sesi halaman kedaluwarsa. Muat ulang halaman lalu coba lagi.'], 403);
     }
     $profile = trim((string)($_POST['profile'] ?? ''));
     if ($profile === '' || strlen($profile) > 100) {
-        mikhpay_chat_json(['status' => 'error', 'message' => 'Paket tidak valid.'], 422);
+        mikhpay_chat_json(['status' => 'error', 'error_kind' => 'package',
+            'message' => 'Paket tidak valid.'], 422);
     }
     $existing = mikhpay_webchat_pending_order(session_id());
-    if ($existing && (time() - (int)($existing['created_at'] ?? 0)) >= MIKHPAY_CHAT_ORDER_TTL) {
+    if ($existing && (time() - (int)($existing['created_at'] ?? 0)) >= MIKHPAY_CHAT_ORDER_TTL
+        && !mikhpay_chat_ambiguous_held($existing)) {
         // Pesanan lama sudah lewat batas bayar: tutup agar pesanan baru
-        // tidak terus mengembalikan QRIS kedaluwarsa yang sama.
+        // tidak terus mengembalikan QRIS kedaluwarsa yang sama. Kandidat
+        // ambigu tidak ditutup: admin masih bisa memilihnya.
         mikhpay_chat_cancel($existing);
         $existing = null;
     }
-    if (!$existing) {
-        if (isset($_SESSION['chat_last_checkout']) && (time() - (int)$_SESSION['chat_last_checkout'] < 10)) {
-            mikhpay_chat_json(['status' => 'error', 'message' => 'Harap tunggu 10 detik sebelum membuat pesanan baru.'], 429);
+    if ($existing) {
+        // Satu pending per pembeli: jangan diam-diam tampilkan QRIS lama
+        // seolah pesanan paket yang baru dipilih. Beri tahu keadaan
+        // sebenarnya (termasuk ambigu) + paket yang diminta.
+        mikhpay_chat_ensure_claim($existing);
+        $payload = mikhpay_chat_status_payload($existing);
+        if (($payload['status'] ?? '') === 'pending') {
+            $payload['status'] = 'pending_exists';
+            $payload['requested_profile'] = $profile;
         }
-        $_SESSION['chat_last_checkout'] = time();
+        mikhpay_chat_json($payload);
     }
+    if (isset($_SESSION['chat_last_checkout']) && (time() - (int)$_SESSION['chat_last_checkout'] < 10)) {
+        mikhpay_chat_json(['status' => 'error', 'error_kind' => 'rate_limit',
+            'message' => 'Harap tunggu 10 detik sebelum membuat pesanan baru.'], 429);
+    }
+    $_SESSION['chat_last_checkout'] = time();
     list($trans, $error) = mikhpay_tg_create_order('', '', $profile, session_id());
     if (!$trans) {
-        mikhpay_chat_json(['status' => 'error', 'message' => $error !== '' ? $error : 'Gagal membuat pesanan. Coba lagi nanti.']);
+        $error = $error !== '' ? $error : 'Gagal membuat pesanan. Coba lagi nanti.';
+        $kind = 'generic';
+        if (strpos($error, 'pemeliharaan') !== false) {
+            $kind = 'gopay_maintenance';
+            mikhpay_chat_record_gopay_waiter();
+        } elseif (strpos($error, 'offline') !== false) $kind = 'router_offline';
+        elseif (strpos($error, 'tidak ditemukan') !== false) $kind = 'package_not_found';
+        elseif (strpos($error, 'Terlalu banyak') !== false) $kind = 'rate_limit';
+        mikhpay_chat_json(['status' => 'error', 'error_kind' => $kind, 'message' => $error]);
     }
     mikhpay_chat_ensure_claim($trans);
     mikhpay_chat_json(mikhpay_chat_order_payload($trans));
@@ -164,18 +336,53 @@ if ($action === 'buy' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 if ($action === 'cancel' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_is_valid()) {
-        mikhpay_chat_json(['status' => 'error', 'message' => 'Sesi halaman kedaluwarsa. Muat ulang halaman.'], 403);
+        mikhpay_chat_json(['status' => 'error', 'error_kind' => 'csrf',
+            'message' => 'Sesi halaman kedaluwarsa. Muat ulang halaman.'], 403);
     }
     $trans = mikhpay_chat_find_owned($_POST['order_id'] ?? '', $_POST['claim_token'] ?? '');
+    if ($trans && mikhpay_chat_ambiguous_held($trans)) {
+        mikhpay_chat_json(mikhpay_chat_status_payload($trans));
+    }
+    if ($trans && ($trans['status'] ?? '') === 'settlement') {
+        mikhpay_chat_json(['status' => 'already_success',
+            'message' => 'Pesanan ini sudah lunas dan vouchernya sudah terbit, jadi tidak bisa dibatalkan.']);
+    }
     if ($trans) mikhpay_chat_cancel($trans);
     mikhpay_chat_json(['status' => 'cancelled']);
 }
 
+if ($action === 'vouchers' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_is_valid()) {
+        mikhpay_chat_json(['status' => 'error', 'error_kind' => 'csrf',
+            'message' => 'Sesi halaman kedaluwarsa. Muat ulang halaman.'], 403);
+    }
+    $claims = json_decode((string)($_POST['claims'] ?? '[]'), true);
+    mikhpay_chat_json(['status' => 'ok',
+        'orders' => mikhpay_chat_my_orders(is_array($claims) ? $claims : [])]);
+}
+
 if ($action === 'status') {
-    $trans = mikhpay_chat_find_owned($_GET['order_id'] ?? '', $_GET['claim_token'] ?? '');
+    // Token klaim hanya lewat POST (body), tidak lagi GET agar tidak
+    // bocor ke log server/riwayat URL. Klaim lama di localStorage tetap
+    // bekerja karena JS baru mengirimnya lewat POST yang sama.
+    $claimToken = $_SERVER['REQUEST_METHOD'] === 'POST'
+        ? (string)($_POST['claim_token'] ?? '') : '';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrf_is_valid()) {
+        mikhpay_chat_json(['status' => 'error', 'error_kind' => 'csrf',
+            'message' => 'Sesi halaman kedaluwarsa. Muat ulang halaman.'], 403);
+    }
+    $orderId = $_SERVER['REQUEST_METHOD'] === 'POST'
+        ? ($_POST['order_id'] ?? '') : ($_GET['order_id'] ?? '');
+    $trans = mikhpay_chat_find_owned($orderId, $claimToken);
     if (!$trans) {
         // Bukan pemilik / tidak ditemukan: jangan bocorkan status apa pun.
         mikhpay_chat_json(['status' => 'pending']);
+    }
+    if ($claimToken !== '') $trans['webchat_claim_token'] = $claimToken;
+    // Batas pemulihan 30 hari konsisten: jalur klaim sama dengan sesi.
+    if (in_array($trans['status'] ?? '', ['settlement', 'paid_pending_generate', 'processing'], true)
+        && mikhpay_chat_claim_expired($trans)) {
+        mikhpay_chat_json(['status' => 'claim_expired', 'order_id' => (string)$trans['order_id']]);
     }
     // Picu cek GoBiz langsung seperti polling portal (cooldown 5 detik).
     $created = (int)($trans['created_at'] ?? 0);
@@ -185,35 +392,19 @@ if ($action === 'status') {
                 $lastSync = (int)$dbSettings->get('gopay_last_sync', 0);
                 if ((time() - $lastSync) >= 5) {
                     (new \App\Services\GoPayMerchantService())->syncPendingOrders();
-                    $fresh = mikhpay_chat_find_owned($trans['order_id'], $_GET['claim_token'] ?? '');
-                    if ($fresh) $trans = $fresh;
+                    $fresh = mikhpay_chat_find_owned($trans['order_id'], $claimToken);
+                    if ($fresh) {
+                        $trans = $fresh;
+                        if ($claimToken !== '') $trans['webchat_claim_token'] = $claimToken;
+                    }
                 }
             }
         } catch (\Throwable $e) {
             // Polling tetap dijawab dari berkas transaksi.
         }
     }
-    $status = (string)($trans['status'] ?? 'pending');
-    if ($status === 'settlement' && !empty($trans['username'])) {
-        mikhpay_chat_json([
-            'status' => 'success',
-            'username' => (string)$trans['username'],
-            'password' => (string)($trans['password'] ?? $trans['username']),
-            'profile' => (string)($trans['profile'] ?? ''),
-            'price' => (int)($trans['price'] ?? 0),
-            'validity' => (string)($trans['validity'] ?? ''),
-        ]);
-    }
-    if ($status === 'paid_pending_generate' || ($status === 'settlement' && empty($trans['username']))) {
-        mikhpay_chat_json(['status' => 'paid_pending_generate']);
-    }
-    if ($status === 'cancelled') {
-        mikhpay_chat_json(['status' => 'cancelled']);
-    }
-    if (mikhpay_order_is_expired($trans)) {
-        mikhpay_chat_json(['status' => 'expired']);
-    }
-    mikhpay_chat_json(['status' => 'pending', 'remaining' => max(0, $created + MIKHPAY_CHAT_ORDER_TTL - time())]);
+    if (mikhpay_chat_is_session_owner($trans)) mikhpay_chat_ensure_claim($trans);
+    mikhpay_chat_json(mikhpay_chat_status_payload($trans));
 }
 
 // --- Halaman chat --------------------------------------------------------
@@ -224,16 +415,19 @@ $support_wa = preg_replace('/[^0-9]/', '', (string)$dbSettings->get('portal_supp
 if (strpos($support_wa, '08') === 0) $support_wa = '62' . substr($support_wa, 1);
 $profiles = mikhpay_tg_profiles();
 $pending = mikhpay_webchat_pending_order(session_id());
-if ($pending && (time() - (int)($pending['created_at'] ?? 0)) >= MIKHPAY_CHAT_ORDER_TTL) {
-    $pending = null; // kedaluwarsa: tampilkan paket, pesanan baru menutup yang lama
-}
 $latest = $pending ?: mikhpay_webchat_latest_order(session_id());
 $initial_status = null;
 if ($latest && !$pending) {
-    // Pesanan terakhir sesi ini sudah lunas/dibuat: pulihkan vouchernya,
-    // jangan ulangi penawaran paket (bug uji captive portal 2026-12-25).
+    // Pulihkan keadaan pesanan terakhir sesi ini apa adanya: lunas,
+    // dibayar-dibuat, dan kandidat ambigu (pending lewat TTL yang
+    // pembayarannya ditahan admin) — jangan ulangi penawaran paket
+    // seolah tidak terjadi apa-apa.
     $age = time() - (int)($latest['paid_at'] ?? $latest['created_at'] ?? 0);
-    if (in_array($latest['status'] ?? '', ['settlement', 'paid_pending_generate'], true) && $age <= 30 * 86400) {
+    $recoverable = (in_array($latest['status'] ?? '',
+            ['settlement', 'paid_pending_generate', 'processing'], true) && $age <= 30 * 86400)
+        || mikhpay_chat_ambiguous_held($latest);
+    if ($recoverable) {
+        mikhpay_chat_ensure_claim($latest);
         $initial_status = mikhpay_chat_status_payload($latest);
     }
 }
@@ -245,8 +439,19 @@ if ($router_session !== '' && isset($data[$router_session][5])) {
     $candidate = $parts[1] ?? '';
     if (preg_match('/^[a-zA-Z0-9.\-]+$/', $candidate)) $dnsname = $candidate;
 }
-$initial_order = $pending ? mikhpay_chat_order_payload($pending) : null;
+$initial_order = null;
+if ($pending) {
+    // Pending ambigu ditampilkan sebagai keadaan ambigu, bukan QRIS lagi.
+    $initial_order = mikhpay_chat_ambiguous_held($pending)
+        ? mikhpay_chat_status_payload($pending)
+        : mikhpay_chat_order_payload($pending);
+}
 $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'success') ? $initial_status : null;
+// Tawaran pengingat lewat bot (chat web tidak bisa push): hanya bila
+// botnya benar-benar aktif di instalasi ini.
+$bot_wa_url = function_exists('mikhpay_wa_portal_bot_url') ? mikhpay_wa_portal_bot_url() : '';
+$bot_tg_url = function_exists('mikhpay_tg_portal_bot_url') ? mikhpay_tg_portal_bot_url() : '';
+$gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -347,17 +552,16 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
               'rate' => (string)($p['rate_limit'] ?? '')];
   }, $profiles))) ?>;
   var INITIAL_ORDER = <?= json_encode($initial_order) ?>;
+  var INITIAL_STATUS = <?= json_encode($initial_status) ?>;
   var INITIAL_VOUCHER = <?= json_encode($initial_voucher) ?>;
   var PRESELECTED = <?= json_encode(trim((string)($_GET['paket'] ?? ''))) ?>;
   var SUPPORT_WA = <?= json_encode(strlen($support_wa) >= 9 ? $support_wa : '') ?>;
   var DNSNAME = <?= json_encode($dnsname) ?>;
+  var BOT_WA_URL = <?= json_encode($bot_wa_url) ?>;
+  var BOT_TG_URL = <?= json_encode($bot_tg_url) ?>;
+  var GOPAY_RECOVERED = <?= json_encode($gopay_recovered) ?>;
   var box = document.getElementById('messages');
   // Captive portal: cegah pull-to-refresh tanpa membatasi scroll chat.
-  // Geseran di luar area pesan (dan di luar baris FAQ yang digeser
-  // mendatar) ditahan; di dalam area pesan scroll bebas sampai pesan
-  // paling atas, hanya tarikan ke bawah saat sudah di paling atas yang
-  // ditahan supaya tidak jadi pull-to-refresh. Tombol dan input tetap
-  // menerima tap/ketik karena yang dicegah hanya touchmove.
   document.addEventListener('touchmove', function (e) {
     var t = e.target;
     if (box.contains(t)) {
@@ -373,11 +577,7 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
   box.addEventListener('touchstart', function (e) {
     if (e.touches && e.touches[0]) box._touchY = e.touches[0].clientY;
   }, { passive: true });
-  // Scrollbar custom yang bisa ditekan/digeser jari: thumb di-drag,
-  // tap di track melompat ke posisi itu, posisi thumb selalu sinkron
-  // dengan scroll biasa. Pointer Events dipakai agar sentuh dan mouse
-  // satu jalur; touch-action:none di CSS mencegah browser mengambil
-  // alih gerakan jadi scroll/pull-to-refresh.
+  // Scrollbar custom yang bisa ditekan/digeser jari.
   var scrollbar = document.getElementById('chatScrollbar');
   var thumb = document.getElementById('chatThumb');
   function syncScrollbar() {
@@ -400,7 +600,7 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
   box.addEventListener('scroll', queueSync, { passive: true });
   window.addEventListener('resize', queueSync);
   if (window.MutationObserver) new MutationObserver(queueSync).observe(box, { childList: true, subtree: true });
-  box.addEventListener('load', queueSync, true); // gambar QRIS selesai dimuat
+  box.addEventListener('load', queueSync, true);
   function scrollToTrackY(clientY, grabOffset) {
     var rect = scrollbar.getBoundingClientRect();
     var max = box.scrollHeight - box.clientHeight;
@@ -414,8 +614,7 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
     e.preventDefault();
     var rect = thumb.getBoundingClientRect();
     var grab = (e.clientY >= rect.top && e.clientY <= rect.bottom)
-      ? e.clientY - rect.top          // tekan thumb: geser dari titik pegang
-      : rect.height / 2;              // tap track: lompat, thumb berpusat di jari
+      ? e.clientY - rect.top : rect.height / 2;
     scrollbar.classList.add('dragging');
     try { scrollbar.setPointerCapture(e.pointerId); } catch (err) {}
     scrollToTrackY(e.clientY, grab);
@@ -439,18 +638,59 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
     else if (e.key === 'End') { e.preventDefault(); box.scrollTop = box.scrollHeight; }
   });
   queueSync();
-  var currentOrder = null, pollTimer = null, tickTimer = null, expiresAt = 0;
-  var CLAIM_KEY = 'mikhpay_chat_claim';
+
+  var currentOrder = null, lastVoucher = null;
+  var pollTimer = null, tickTimer = null, expiresAt = 0;
+  var panelOpen = true;
+  var shownFor = {}; // gelembung keadaan sekali per pesanan (ambigu/dibuat/kedaluwarsa)
+  var statusInFlight = false;
+
+  // --- Klaim pemulihan: beberapa pesanan, bukan satu slot ---------------
+  var CLAIMS_KEY = 'mikhpay_chat_claims';
+  var OLD_CLAIM_KEY = 'mikhpay_chat_claim';
+  function loadClaims() {
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem(CLAIMS_KEY) || '[]'); } catch (e) {}
+    if (!Array.isArray(list)) list = [];
+    try {
+      var old = JSON.parse(localStorage.getItem(OLD_CLAIM_KEY) || 'null');
+      if (old && old.order_id && old.claim_token
+          && !list.some(function (c) { return c.order_id === old.order_id; })) {
+        list.unshift({ order_id: old.order_id, claim_token: old.claim_token, saved_at: Date.now() });
+      }
+      if (old) localStorage.removeItem(OLD_CLAIM_KEY);
+    } catch (e) {}
+    var cutoff = Date.now() - 30 * 86400000;
+    return list.filter(function (c) {
+      return c && c.order_id && c.claim_token && (!c.saved_at || c.saved_at >= cutoff);
+    }).slice(0, 10);
+  }
+  function storeClaims(list) {
+    try { localStorage.setItem(CLAIMS_KEY, JSON.stringify(list.slice(0, 10))); } catch (e) {}
+  }
   function saveClaim(o) {
-    try { if (o && o.order_id && o.claim_token) localStorage.setItem(CLAIM_KEY, JSON.stringify({order_id: o.order_id, claim_token: o.claim_token})); } catch (e) {}
+    if (!o || !o.order_id || !o.claim_token) return;
+    var list = loadClaims().filter(function (c) { return c.order_id !== o.order_id; });
+    list.unshift({ order_id: o.order_id, claim_token: o.claim_token, saved_at: Date.now() });
+    storeClaims(list);
   }
-  function loadClaim() {
-    try { return JSON.parse(localStorage.getItem(CLAIM_KEY) || 'null'); } catch (e) { return null; }
+  function removeClaim(orderId) {
+    storeClaims(loadClaims().filter(function (c) { return c.order_id !== orderId; }));
   }
-  function clearClaim() { try { localStorage.removeItem(CLAIM_KEY); } catch (e) {} }
+  function claimFor(orderId) {
+    var found = loadClaims().filter(function (c) { return c.order_id === orderId; })[0];
+    return found ? found.claim_token
+      : (currentOrder && currentOrder.order_id === orderId ? (currentOrder.claim_token || '') : '');
+  }
 
   function esc(s) { var d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
   function rupiah(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+  function formatValidity(v) {
+    var labels = { '2h': '2 jam', '4h': '4 jam', '8h': '8 jam', '24h': '1 hari', '1d': '1 hari',
+      '7d': '7 hari', '1w': '7 hari', '14d': '14 hari', '2w': '14 hari', '30d': '30 hari', '1mo': '30 hari' };
+    var key = String(v || '').toLowerCase().replace(/\s/g, '');
+    return labels[key] || String(v || '');
+  }
   function scrollDown() { box.scrollTop = box.scrollHeight; }
   function bubble(html, me) {
     var d = document.createElement('div');
@@ -472,22 +712,68 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
     box.appendChild(wrap); scrollDown();
     return wrap;
   }
+  function adminButton() {
+    return SUPPORT_WA
+      ? { html: '💬 Hubungi admin (WhatsApp)', href: 'https://wa.me/' + SUPPORT_WA, blank: true }
+      : null;
+  }
+  function commandButtons() {
+    actions([
+      { html: '📦 Paket', onClick: showPackages },
+      { html: '🎟️ Voucher Saya', onClick: function () { showMyVouchers(false); } },
+      { html: '🧾 Cek Status', onClick: checkStatusManual },
+      { html: '❓ Bantuan', onClick: showHelp }
+    ]);
+  }
+  function showHelp() {
+    bubble('❓ <b>Perintah yang bisa kamu pakai:</b><br>'
+      + '• <b>paket</b> — daftar paket &amp; beli voucher<br>'
+      + '• <b>voucher saya</b> — voucher dan pesananmu<br>'
+      + '• <b>status</b> — cek pesanan terakhir<br>'
+      + '• <b>kirim ulang</b> — tampilkan lagi kode voucher terakhir<br>'
+      + '• <b>batal</b> — batalkan pesanan yang belum dibayar<br>'
+      + '• <b>harga</b> — harga paket<br>'
+      + '• <b>cara login</b> — cara memakai voucher<br>'
+      + '• <b>hubungi admin</b> — kontak admin<br>'
+      + '• <b>bantuan</b> — daftar ini<br>'
+      + '<span class="small">Atau tekan tombol di bawah.</span>');
+    commandButtons();
+  }
+  // Tombol mengikuti jenis error, bukan selalu Lihat paket + WA.
+  function errorActions(kind, retry) {
+    var btns = [];
+    if (kind === 'csrf') {
+      btns.push({ html: '🔄 Muat ulang halaman', primary: true,
+        onClick: function () { window.location.reload(); } });
+    } else {
+      btns.push({ html: '🔄 Coba lagi', primary: true,
+        onClick: retry || function () { window.location.reload(); } });
+    }
+    var admin = adminButton();
+    if (admin) btns.push(admin);
+    btns.push({ html: '❓ Bantuan', ghost: true, onClick: showHelp });
+    actions(btns);
+  }
   function faqAnswer(kind) {
     if (kind === 'harga') {
-      if (!PROFILES.length) { bubble('Daftar harga belum bisa dimuat (router mungkin sedang offline). Coba lagi nanti atau hubungi admin.'); return; }
-      bubble('💰 <b>Harga paket:</b><br>' + PROFILES.map(function (p) {
-        return '• <b>' + esc(p.name) + '</b>' + (p.validity ? ' (' + esc(p.validity) + ')' : '') + ' — ' + rupiah(p.price);
-      }).join('<br>') + '<br><span class="small">Tekan tombol paket di bawah untuk membeli.</span>');
+      if (!PROFILES.length) {
+        bubble('Daftar harga belum bisa dimuat (router mungkin sedang offline).');
+        errorActions('router_offline', null);
+        return;
+      }
+      bubble('💰 <b>Harga paket:</b><br>' + PROFILES.map(function (p, i) {
+        return (i + 1) + '. <b>' + esc(p.name) + '</b>' + (p.validity ? ' (' + esc(p.validity) + ')' : '') + ' — ' + rupiah(p.price);
+      }).join('<br>') + '<br><span class="small">Tekan tombol paket di bawah, atau ketik nomor/nama paketnya.</span>');
       showPackages();
     } else if (kind === 'login') {
       bubble('🔑 <b>Cara login voucher:</b><br>1. Sambungkan HP ke wifi hotspot ini.<br>2. Halaman login akan muncul (kalau tidak, buka browser dan kunjungi situs apa saja).<br>3. Masukkan kode voucher sebagai <b>username</b> dan <b>password</b>, lalu tekan <b>Login</b>.<br><span class="small">Satu kode hanya untuk satu perangkat.</span>');
     } else if (kind === 'hilang') {
-      bubble('🎟️ <b>Voucher hilang / lupa kode?</b><br>Buka lagi chat ini dari HP dan browser yang sama — voucher pesanan terakhirmu yang sudah lunas akan tampil kembali otomatis.<br>Kalau tetap tidak tampil, hubungi admin dan sebutkan waktu pembelian serta nominal yang kamu bayar agar bisa dicek.');
-      if (SUPPORT_WA) actions([{ html: '💬 Hubungi admin (WhatsApp)', href: 'https://wa.me/' + SUPPORT_WA, blank: true }]);
+      bubble('🎟️ Ini voucher dan pesanan yang tersimpan di browser ini:');
+      showMyVouchers(false);
     } else if (kind === 'admin') {
       if (SUPPORT_WA) {
         bubble('💬 Tekan tombol di bawah untuk chat admin lewat WhatsApp. Sebutkan kendalamu, dan waktu + nominal pembelian bila soal pembayaran.');
-        actions([{ html: '💬 Hubungi admin (WhatsApp)', href: 'https://wa.me/' + SUPPORT_WA, blank: true }]);
+        actions([adminButton()]);
       } else {
         bubble('💬 Nomor admin belum diatur di portal ini. Coba tanyakan langsung ke pengelola hotspot di lokasi.');
       }
@@ -499,17 +785,13 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
       faqAnswer(btn.getAttribute('data-faq'));
     });
   });
-  function helpButtons() {
-    var b = [{ html: '📦 Lihat paket', onClick: showPackages }];
-    if (SUPPORT_WA) b.push({ html: '💬 Hubungi admin (WhatsApp)', href: 'https://wa.me/' + SUPPORT_WA, blank: true });
-    actions(b);
-  }
   function showPackages() {
     if (!PROFILES.length) {
-      bubble('Maaf, daftar paket belum bisa dimuat (router mungkin sedang offline). Coba lagi nanti atau hubungi admin.');
-      helpButtons(); return;
+      bubble('Maaf, daftar paket belum bisa dimuat (router mungkin sedang offline).');
+      errorActions('router_offline', null);
+      return;
     }
-    bubble('Silakan pilih paketnya 👇');
+    bubble('Silakan pilih paketnya 👇 <span class="small">(atau ketik nomor/nama paket)</span>');
     actions(PROFILES.map(function (p) {
       var label = esc(p.name) + (p.validity ? ' <span class="small">(' + esc(p.validity) + ')</span>' : '');
       return { html: '<span>' + label + '</span><span class="price">' + rupiah(p.price) + '</span>',
@@ -522,17 +804,46 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
     return fetch('chat.php', { method: 'POST', body: body, credentials: 'same-origin' })
       .then(function (r) { return r.json(); });
   }
+  function warnPendingActive(requestedName) {
+    bubble('⚠️ Kamu masih punya pesanan <b>' + esc(currentOrder.profile || '') + '</b> yang belum dibayar'
+      + (requestedName && requestedName !== currentOrder.profile
+          ? ', jadi paket <b>' + esc(requestedName) + '</b> belum dibuatkan pesanan baru' : '')
+      + '. Selesaikan atau batalkan dulu pesanan itu ya.');
+    actions([
+      { html: '🧾 Cek Status', primary: true, onClick: function () { checkStatus(true); } },
+      { html: 'Batalkan pesanan', ghost: true, onClick: cancelOrder }
+    ]);
+  }
   function buy(p, btn) {
+    if (currentOrder && !currentOrder.ambiguous && !currentOrder.paidPending) {
+      warnPendingActive(p.name);
+      return;
+    }
+    if (currentOrder && currentOrder.ambiguous) { showAmbiguous(currentOrder, true); return; }
     if (btn) btn.disabled = true;
     bubble('Saya pilih paket <b>' + esc(p.name) + '</b> (' + rupiah(p.price) + ')', true);
     post({ action: 'buy', profile: p.name }).then(function (res) {
       if (btn) btn.disabled = false;
       if (res.status === 'pending') showOrder(res);
-      else { bubble('⚠️ ' + esc(res.message || 'Gagal membuat pesanan.')); helpButtons(); }
+      else if (res.status === 'pending_exists') {
+        bubble('⚠️ Kamu masih punya pesanan <b>' + esc(res.profile) + '</b> yang belum dibayar'
+          + (res.requested_profile && res.requested_profile !== res.profile
+              ? ', jadi paket <b>' + esc(res.requested_profile) + '</b> belum dibuatkan pesanan baru' : '')
+          + '. Ini QRIS pesanan sebelumnya:');
+        showOrder(res, true);
+      } else if (res.status === 'ambiguous_held') showAmbiguous(res, true);
+      else if (res.status === 'paid_pending_generate') showPaidPending(res, true);
+      else if (res.status === 'success') showVoucher(res);
+      else {
+        bubble('⚠️ ' + esc(res.message || 'Gagal membuat pesanan.')
+          + (res.error_kind === 'gopay_maintenance'
+              ? '<br><span class="small">Buka lagi chat ini nanti — kami kabari di sini begitu pembayaran sudah bisa lagi.</span>' : ''));
+        errorActions(res.error_kind || 'generic', function () { buy(p, null); });
+      }
     }).catch(function () {
       if (btn) btn.disabled = false;
       bubble('⚠️ Koneksi ke server gagal. Periksa wifi/data lalu coba lagi.');
-      helpButtons();
+      errorActions('generic', function () { buy(p, null); });
     });
   }
   function stopTimers() {
@@ -540,12 +851,31 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
     if (tickTimer) clearInterval(tickTimer);
     pollTimer = tickTimer = null;
   }
-  function showOrder(o) {
+  function pollingVisible() { return panelOpen && !document.hidden; }
+  function startPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(function () {
+      if (pollingVisible()) checkStatus(false);
+    }, 4000);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (pollingVisible() && currentOrder) checkStatus(false);
+  });
+  window.addEventListener('message', function (e) {
+    if (e.data && e.data.type === 'mikhpay-chat-panel') {
+      panelOpen = !!e.data.open;
+      if (pollingVisible() && currentOrder) checkStatus(false);
+    }
+  });
+  function showOrder(o, existing) {
     stopTimers();
     currentOrder = o;
     saveClaim(o);
     expiresAt = Date.now() + Math.max(0, o.remaining || 0) * 1000;
-    var html = '🧾 <b>Pesanan dibuat</b><br>Paket: <b>' + esc(o.profile) + '</b>'
+    var validity = formatValidity(o.validity);
+    var html = (existing ? '🧾 <b>Pesanan sebelumnya masih aktif</b>' : '🧾 <b>Pesanan dibuat</b>')
+      + '<br>Paket: <b>' + esc(o.profile) + '</b>'
+      + (validity ? ' · masa aktif <b>' + esc(validity) + '</b>' : '')
       + '<div class="qr-box">'
       + (o.qr_png ? '<img alt="Kode QRIS untuk pembayaran" src="' + o.qr_png + '">' : '')
       + '<div class="nominal">' + rupiah(o.price) + '</div>'
@@ -561,56 +891,165 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
     ]);
     tick();
     tickTimer = setInterval(tick, 1000);
-    pollTimer = setInterval(function () { checkStatus(false); }, 4000);
+    startPolling();
   }
   function tick() {
     var el = document.getElementById('cd');
-    if (!el) return;
+    if (!el || !currentOrder) return;
     var s = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
     el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-    if (s <= 0) checkStatus(false);
+    if (s <= 0 && pollingVisible()) checkStatus(false);
+  }
+  function showAmbiguous(res, force) {
+    saveClaim(res);
+    currentOrder = { order_id: res.order_id, claim_token: res.claim_token || claimFor(res.order_id),
+      profile: res.profile || '', price: res.price || 0, ambiguous: true };
+    if (force || shownFor['amb:' + res.order_id] !== true) {
+      shownFor['amb:' + res.order_id] = true;
+      bubble('🕵️ <b>Pembayaranmu sedang dicek admin.</b><br>'
+        + 'Nominal yang masuk cocok ke lebih dari satu pesanan, jadi voucher belum diterbitkan agar tidak salah kirim. '
+        + '<b>Jangan bayar lagi</b> dan jangan buat pesanan baru dulu — admin akan memilih pesanan yang benar, '
+        + 'lalu kode voucher muncul di chat ini. Hubungi admin bila ingin dibantu mempercepat.');
+      var btns = [];
+      var admin = adminButton();
+      if (admin) btns.push(admin);
+      btns.push({ html: '🔄 Cek lagi', onClick: function () { checkStatus(true); } });
+      actions(btns);
+    }
+    startPolling();
+  }
+  function showPaidPending(res, force) {
+    saveClaim(res);
+    currentOrder = { order_id: res.order_id, claim_token: res.claim_token || claimFor(res.order_id),
+      profile: res.profile || '', paidPending: true };
+    var key = 'pp:' + res.order_id + (res.escalate ? ':esc' : '');
+    if (force || shownFor[key] !== true) {
+      shownFor[key] = true;
+      bubble(res.escalate
+        ? '⏳ <b>Pembayaran diterima, voucher masih dibuat.</b><br>Sudah lebih dari 3 menit — router mungkin sedang bermasalah. '
+          + 'Kode akan muncul otomatis di chat ini begitu berhasil; hubungi admin dan sebutkan Order ID <b>' + esc(res.order_id) + '</b> bila ingin dibantu.'
+        : '✅ <b>Pembayaran diterima, voucher sedang dibuat.</b> Tunggu sebentar ya, kode muncul otomatis di chat ini…');
+      var btns = [{ html: '🔄 Cek lagi', primary: true, onClick: function () { checkStatus(true); } }];
+      var admin = adminButton();
+      if (admin) btns.push(admin);
+      actions(btns);
+    }
+    startPolling();
   }
   function checkStatus(manual) {
-    if (!currentOrder) { if (manual) bubble('Belum ada pesanan aktif. Pilih paket dulu ya.'); return; }
-    fetch('chat.php?action=status&order_id=' + encodeURIComponent(currentOrder.order_id) + '&claim_token=' + encodeURIComponent((loadClaim() || {}).claim_token || currentOrder.claim_token || ''), { credentials: 'same-origin' })
-      .then(function (r) { return r.json(); })
+    if (!currentOrder) { if (manual) checkStatusManual(); return; }
+    if (statusInFlight) return;
+    statusInFlight = true;
+    var orderId = currentOrder.order_id;
+    post({ action: 'status', order_id: orderId, claim_token: claimFor(orderId) })
       .then(function (res) {
+        statusInFlight = false;
         if (res.status === 'success') showVoucher(res);
         else if (res.status === 'paid_pending_generate') {
-          if (manual) bubble('✅ Pembayaran diterima, voucher sedang dibuat. Tunggu sebentar ya…');
-        } else if (res.status === 'cancelled') {
+          if (manual && shownFor['pp:' + orderId]) bubble('Vouchernya masih dibuat, tunggu sebentar lagi ya…');
+          else showPaidPending(res, false);
+        } else if (res.status === 'ambiguous_held') {
+          if (manual && shownFor['amb:' + orderId]) bubble('Pembayaranmu masih dicek admin. Jangan bayar lagi ya.');
+          else showAmbiguous(res, false);
+        }
+        else if (res.status === 'cancelled') {
           stopTimers(); currentOrder = null;
           bubble('Pesanan dibatalkan. Mau buat pesanan baru?');
           showPackages();
+        } else if (res.status === 'claim_expired') {
+          stopTimers(); currentOrder = null; removeClaim(orderId);
+          bubble('Pesanan itu sudah lebih dari 30 hari, jadi tidak ditampilkan lagi di chat. Hubungi admin bila masih butuh bantuannya.');
+          commandButtons();
         } else if (res.status === 'expired') {
           stopTimers();
-          bubble('⌛ Waktu pembayaran habis. Kalau kamu sudah terlanjur bayar, tekan <b>Cek lagi</b>; kalau belum, buat pesanan baru.');
-          actions([
-            { html: '🔄 Cek lagi', onClick: function () { checkStatus(true); } },
-            { html: '📦 Buat pesanan baru', primary: true, onClick: function () { currentOrder = null; showPackages(); } }
-          ]);
+          var wasAmbiguous = currentOrder && currentOrder.ambiguous;
+          currentOrder = null;
+          if (shownFor['exp:' + orderId] !== true) {
+            shownFor['exp:' + orderId] = true;
+            bubble('⌛ Waktu pembayaran habis. Kalau kamu sudah terlanjur bayar, tekan <b>Cek lagi</b>; kalau belum, buat pesanan baru.');
+            actions([
+              { html: '🔄 Cek lagi', onClick: function () {
+                  currentOrder = { order_id: orderId, claim_token: claimFor(orderId) };
+                  checkStatus(true);
+                } },
+              { html: '📦 Buat pesanan baru', primary: true, onClick: showPackages }
+            ]);
+          } else if (manual) {
+            bubble(wasAmbiguous
+              ? 'Pembayaranmu masih dicek admin. Jangan bayar lagi ya.'
+              : 'Masih belum terdeteksi pembayaran untuk pesanan itu. Kalau kamu sudah bayar, hubungi admin dan sebutkan waktu + nominalnya.');
+            var admin = adminButton();
+            if (admin) actions([admin]);
+          }
         } else if (manual) {
-          bubble('Pembayaran belum terdeteksi. Pastikan nominalnya persis ' + rupiah(currentOrder.price) + ', lalu cek lagi sebentar.');
+          if (currentOrder && currentOrder.ambiguous) {
+            bubble('Pembayaranmu masih dicek admin. Jangan bayar lagi ya.');
+          } else {
+            bubble('Pembayaran belum terdeteksi. Pastikan nominalnya persis ' + rupiah(currentOrder ? currentOrder.price : 0) + ', lalu cek lagi sebentar.');
+          }
         }
       })
-      .catch(function () { if (manual) bubble('⚠️ Gagal mengecek status. Coba lagi sebentar.'); });
+      .catch(function () { statusInFlight = false; if (manual) bubble('⚠️ Gagal mengecek status. Coba lagi sebentar.'); });
+  }
+  function checkStatusManual() {
+    if (currentOrder) { checkStatus(true); return; }
+    if (lastVoucher) {
+      bubble('Pesanan terakhirmu sudah lunas dan kodenya sudah tampil di atas. Ini daftar voucher/pesananmu:');
+    }
+    showMyVouchers(false);
   }
   function cancelOrder() {
-    if (!currentOrder) return;
+    if (!currentOrder) {
+      bubble(lastVoucher
+        ? 'Pesanan terakhirmu sudah lunas dan vouchernya sudah terbit, jadi tidak ada yang bisa dibatalkan.'
+        : 'Tidak ada pesanan aktif yang bisa dibatalkan.');
+      commandButtons();
+      return;
+    }
+    if (currentOrder.ambiguous) {
+      bubble('Pesanan ini sedang dicek admin karena pembayarannya ambigu, jadi tidak bisa dibatalkan dari sini. Jangan bayar lagi ya.');
+      var admin = adminButton();
+      if (admin) actions([admin]);
+      return;
+    }
     var id = currentOrder.order_id;
-    post({ action: 'cancel', order_id: id, claim_token: (loadClaim() || {}).claim_token || '' }).then(function () {
+    post({ action: 'cancel', order_id: id, claim_token: claimFor(id) }).then(function (res) {
+      if (res.status === 'ambiguous_held') { showAmbiguous(res, true); return; }
+      if (res.status === 'already_success') {
+        bubble('⚠️ ' + esc(res.message || 'Pesanan sudah lunas.'));
+        checkStatus(true);
+        return;
+      }
+      if (res.status === 'error') {
+        bubble('⚠️ ' + esc(res.message || 'Gagal membatalkan.'));
+        errorActions(res.error_kind || 'generic', cancelOrder);
+        return;
+      }
       stopTimers(); currentOrder = null;
       bubble('Pesanan dibatalkan. Silakan pilih paket untuk pesanan baru.');
       showPackages();
     }).catch(function () { bubble('⚠️ Gagal membatalkan. Coba lagi.'); });
   }
-  function showVoucher(v) {
-    stopTimers(); currentOrder = null;
-    var code = v.username;
-    bubble('🎉 <b>Pembayaran berhasil!</b><br>Paket <b>' + esc(v.profile) + '</b>'
-      + '<div class="voucher-code">' + esc(code) + '</div>'
-      + '<span class="small">Masukkan kode ini sebagai username &amp; password di halaman login hotspot.</span>');
-    var btns = [{
+  function writePortalHistory(v) {
+    // Samakan dengan riwayat lokal portal (Voucher Terakhir Anda).
+    try {
+      var history = JSON.parse(localStorage.getItem('mikhtrans_purchase_history') || '[]');
+      if (!Array.isArray(history)) history = [];
+      if (!history.some(function (item) { return item.order_id === v.order_id; })) {
+        history.unshift({
+          order_id: v.order_id || '', username: v.username,
+          password: v.password || v.username, profile: v.profile || '',
+          price: v.price || 0, validity: v.validity || '',
+          login_url: DNSNAME ? 'http://' + DNSNAME + '/login?username='
+            + encodeURIComponent(v.username) + '&password=' + encodeURIComponent(v.password || v.username) : '',
+          date: new Date().toLocaleString('id-ID')
+        });
+        localStorage.setItem('mikhtrans_purchase_history', JSON.stringify(history.slice(0, 5)));
+      }
+    } catch (e) {}
+  }
+  function copyButton(code) {
+    return {
       html: '📋 Salin kode voucher', primary: true,
       onClick: function (btn) {
         function done() { btn.textContent = '✅ Kode tersalin'; }
@@ -623,11 +1062,95 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
           document.body.removeChild(t); done();
         }
       }
-    }];
+    };
+  }
+  function showVoucher(v) {
+    stopTimers(); currentOrder = null; lastVoucher = v;
+    saveClaim(v);
+    writePortalHistory(v);
+    var code = v.username;
+    var validity = formatValidity(v.validity);
+    bubble('🎉 <b>Pembayaran berhasil!</b><br>Paket <b>' + esc(v.profile) + '</b>'
+      + (validity ? ' · masa aktif <b>' + esc(validity) + '</b>' : '')
+      + '<div class="voucher-code">' + esc(code) + '</div>'
+      + '<span class="small">Masukkan kode ini sebagai username &amp; password di halaman login hotspot.</span>');
+    var btns = [copyButton(code)];
     if (DNSNAME) btns.push({ html: '🔗 Hubungkan sekarang', href: 'http://' + DNSNAME + '/login?username='
       + encodeURIComponent(code) + '&password=' + encodeURIComponent(v.password || code) });
-    btns.push({ html: '📦 Beli lagi', ghost: true, onClick: function () { clearClaim(); showPackages(); } });
+    // Beli lagi TIDAK menghapus klaim: voucher ini tetap bisa dipulihkan
+    // dari Voucher Saya walau pesanan berikutnya batal/tidak jadi.
+    btns.push({ html: '📦 Beli lagi', ghost: true, onClick: showPackages });
+    btns.push({ html: '🎟️ Voucher Saya', ghost: true, onClick: function () { showMyVouchers(false); } });
     actions(btns);
+    if (BOT_WA_URL || BOT_TG_URL) {
+      bubble('🔔 Chat web tidak bisa mengirim pengingat sebelum voucher habis. '
+        + 'Kalau mau diingatkan, beli lewat bot dan aktifkan <b>Ingatkan Saya</b> di sana:');
+      var botBtns = [];
+      if (BOT_WA_URL) botBtns.push({ html: '💬 Bot WhatsApp', href: BOT_WA_URL, blank: true });
+      if (BOT_TG_URL) botBtns.push({ html: '✈️ Bot Telegram', href: BOT_TG_URL, blank: true });
+      actions(botBtns);
+    }
+  }
+  function showMyVouchers(resendOnly) {
+    post({ action: 'vouchers', claims: JSON.stringify(loadClaims()) }).then(function (res) {
+      var orders = (res && res.orders) || [];
+      orders.forEach(saveClaim);
+      if (resendOnly) {
+        var paid = orders.filter(function (o) { return o.status === 'success'; })[0];
+        if (paid) { bubble('Ini kode voucher lunas terakhirmu:'); showVoucher(paid); return; }
+        bubble('Belum ada voucher lunas yang bisa dikirim ulang dari browser ini.');
+        commandButtons();
+        return;
+      }
+      if (!orders.length) {
+        bubble('Belum ada voucher atau pesanan yang tersimpan di browser ini. '
+          + 'Kalau kamu membeli dari HP/browser lain, kodenya tidak tampil di sini — hubungi admin dan sebutkan waktu + nominal pembelian.');
+        commandButtons();
+        return;
+      }
+      bubble('🎟️ <b>Voucher &amp; pesananmu</b> (terbaru di atas):');
+      orders.forEach(function (o) {
+        if (o.status === 'success') {
+          bubble('✅ <b>' + esc(o.profile) + '</b> — lunas'
+            + '<div class="voucher-code">' + esc(o.username) + '</div>');
+          var btns = [copyButton(o.username)];
+          if (DNSNAME) btns.push({ html: '🔗 Hubungkan', href: 'http://' + DNSNAME + '/login?username='
+            + encodeURIComponent(o.username) + '&password=' + encodeURIComponent(o.password || o.username) });
+          actions(btns);
+        } else if (o.status === 'pending') {
+          bubble('⏳ <b>' + esc(o.profile) + '</b> — belum dibayar, nominal ' + rupiah(o.price) + '.');
+          actions([
+            { html: '🧾 Cek Status', primary: true, onClick: function () { showOrder(o, true); } },
+            { html: 'Batalkan pesanan', ghost: true, onClick: function () {
+                currentOrder = o; cancelOrder();
+              } }
+          ]);
+        } else if (o.status === 'ambiguous_held') {
+          bubble('🕵️ <b>' + esc(o.profile) + '</b> — pembayaran sedang dicek admin. Jangan bayar lagi.');
+          var ambBtns = [{ html: '🔄 Cek lagi', onClick: function () {
+            currentOrder = { order_id: o.order_id, claim_token: o.claim_token, ambiguous: true };
+            checkStatus(true);
+          } }];
+          var admin1 = adminButton();
+          if (admin1) ambBtns.unshift(admin1);
+          actions(ambBtns);
+        } else if (o.status === 'paid_pending_generate') {
+          bubble('✅ <b>' + esc(o.profile) + '</b> — pembayaran diterima, voucher sedang dibuat.');
+          actions([{ html: '🔄 Cek lagi', primary: true, onClick: function () {
+            currentOrder = { order_id: o.order_id, claim_token: o.claim_token, paidPending: true };
+            checkStatus(true);
+          } }]);
+        } else if (o.status === 'expired') {
+          bubble('⌛ <b>' + esc(o.profile || 'Pesanan') + '</b> — waktu pembayaran habis.');
+          actions([{ html: '📦 Buat pesanan baru', primary: true, onClick: showPackages }]);
+        } else if (o.status === 'cancelled') {
+          bubble('🚫 <b>' + esc(o.profile || 'Pesanan') + '</b> — dibatalkan.');
+        }
+      });
+    }).catch(function () {
+      bubble('⚠️ Gagal memuat voucher saya. Coba lagi sebentar.');
+      errorActions('generic', function () { showMyVouchers(resendOnly); });
+    });
   }
 
   document.getElementById('composer').addEventListener('submit', function (ev) {
@@ -637,55 +1160,136 @@ $initial_voucher = ($initial_status && ($initial_status['status'] ?? '') === 'su
     if (!text) return;
     input.value = '';
     bubble(esc(text), true);
-    var t = text.toLowerCase();
-    var match = PROFILES.filter(function (p) { return p.name.toLowerCase() === t; })[0]
-      || PROFILES.filter(function (p) { return t.length >= 3 && p.name.toLowerCase().indexOf(t) !== -1; })[0];
-    if (match && !currentOrder) buy(match, null);
-    else if (/harga|tarif|berapa/.test(t)) faqAnswer('harga');
-    else if (/cara login|login|masuk|hubungkan|sambung/.test(t) && !currentOrder) faqAnswer('login');
-    else if (/hilang|lupa|voucher saya|kode saya|tidak muncul|belum muncul/.test(t)) faqAnswer('hilang');
-    else if (/admin|cs\b|kontak|whatsapp|\bwa\b/.test(t)) faqAnswer('admin');
-    else if (/paket|beli|mulai|start/.test(t)) showPackages();
-    else if (/status|cek|sudah bayar/.test(t)) checkStatus(true);
-    else if (/batal/.test(t)) { if (currentOrder) cancelOrder(); else bubble('Tidak ada pesanan aktif yang bisa dibatalkan.'); }
-    else if (/bantuan|admin|tolong|help/.test(t)) {
-      bubble('Saya bisa bantu lewat tombol pertanyaan di atas kotak ketik, atau ketik <b>paket</b> untuk membeli, <b>harga</b>, <b>cara login</b>, <b>voucher hilang</b>, <b>status</b> untuk cek pembayaran, <b>batal</b> untuk membatalkan pesanan.');
-      helpButtons();
-    } else {
-      bubble('Maaf, saya belum paham. Tekan tombol pertanyaan di atas kotak ketik (Harga paket, Cara login, Voucher hilang, Hubungi admin), atau ketik <b>paket</b> untuk membeli.');
-      helpButtons();
+    var t = text.toLowerCase().replace(/\s+/g, ' ');
+    // Perintah persis didahulukan agar tidak tertukar nama paket.
+    if (/^(ya|stop)$/.test(t)) {
+      bubble('🔔 Chat web tidak bisa mengirim pengingat (tidak ada notifikasi push di sini), '
+        + 'jadi <b>YA</b>/<b>STOP</b> tidak berlaku di chat ini.'
+        + ((BOT_WA_URL || BOT_TG_URL)
+            ? ' Pengingat voucher mau habis tersedia di bot — beli lewat bot lalu aktifkan <b>Ingatkan Saya</b>.'
+            : ''));
+      var botBtns = [];
+      if (BOT_WA_URL) botBtns.push({ html: '💬 Bot WhatsApp', href: BOT_WA_URL, blank: true });
+      if (BOT_TG_URL) botBtns.push({ html: '✈️ Bot Telegram', href: BOT_TG_URL, blank: true });
+      if (botBtns.length) actions(botBtns); else commandButtons();
+      return;
     }
+    if (/^(kirim ulang|kirimkan ulang|resend)$/.test(t)) { showMyVouchers(true); return; }
+    if (/^(voucher saya|voucherku|kode saya)$/.test(t)) { showMyVouchers(false); return; }
+    if (/^(bantuan|help|perintah|tolong)$/.test(t)) { showHelp(); return; }
+    if (/^(status|cek status|cek|sudah bayar)$/.test(t)) { checkStatusManual(); return; }
+    if (/^(batal|cancel)$/.test(t)) { cancelOrder(); return; }
+    if (/^(paket|menu|mulai|start|beli)$/.test(t)) { showPackages(); return; }
+    if (/^(hubungi admin|admin|kontak admin)$/.test(t)) { faqAnswer('admin'); return; }
+    // Nomor pilihan ala bot: 1, 2, ... sesuai daftar paket.
+    if (/^\d{1,2}$/.test(t)) {
+      var byNumber = PROFILES[parseInt(t, 10) - 1];
+      if (byNumber) { buy(byNumber, null); return; }
+      bubble('Nomor paketnya tidak ada. Ini daftar paketnya:');
+      showPackages();
+      return;
+    }
+    // "beli <paket>" / nama paket persis: langsung pesan.
+    var wanted = t.replace(/^(beli|pesan|order)\s+/, '');
+    var exact = PROFILES.filter(function (p) { return p.name.toLowerCase() === wanted; })[0];
+    if (exact) { buy(exact, null); return; }
+    if (/harga|tarif|berapa/.test(t)) { faqAnswer('harga'); return; }
+    if (/cara login|login|masuk|hubungkan|sambung/.test(t) && !currentOrder) { faqAnswer('login'); return; }
+    if (/hilang|lupa|tidak muncul|belum muncul/.test(t)) { faqAnswer('hilang'); return; }
+    if (/admin|kontak|whatsapp|\bwa\b/.test(t)) { faqAnswer('admin'); return; }
+    if (/status|cek|sudah bayar/.test(t)) { checkStatusManual(); return; }
+    if (/batal/.test(t)) { cancelOrder(); return; }
+    // Potongan nama paket: minta konfirmasi, jangan langsung memesan
+    // (rawan salah paket). Satu kandidat pun dikonfirmasi dulu.
+    if (wanted.length >= 3) {
+      var partial = PROFILES.filter(function (p) {
+        return p.name.toLowerCase().indexOf(wanted) !== -1;
+      });
+      if (partial.length) {
+        bubble('Maksudmu paket yang mana? Tekan untuk konfirmasi pembelian:');
+        actions(partial.map(function (p) {
+          return { html: '<span>✅ Ya, beli ' + esc(p.name) + '</span><span class="price">' + rupiah(p.price) + '</span>',
+                   onClick: function (btn) { buy(p, btn); } };
+        }).concat([{ html: '📦 Lihat semua paket', ghost: true, onClick: showPackages }]));
+        return;
+      }
+    }
+    bubble('Maaf, saya belum paham. Ini perintah yang bisa kamu pakai:');
+    showHelp();
   });
+
+  function afterRecovery(preselected) {
+    if (!preselected) return;
+    if (currentOrder) {
+      bubble('Paket <b>' + esc(preselected.name) + '</b> yang kamu pilih dari portal belum dibuatkan pesanan '
+        + 'karena pesanan di atas masih berjalan. Selesaikan atau batalkan dulu ya.');
+      return;
+    }
+    bubble('Kamu tadi memilih paket <b>' + esc(preselected.name) + '</b> (' + rupiah(preselected.price) + ') dari portal.');
+    actions([
+      { html: '✅ Beli paket ' + esc(preselected.name), primary: true,
+        onClick: function (btn) { buy(preselected, btn); } },
+      { html: '📦 Lihat paket lain', ghost: true, onClick: showPackages }
+    ]);
+  }
 
   bubble('Halo! 👋 Selamat datang di <b>' + esc(<?= json_encode((string)$portal_title) ?>) + '</b>. '
     + 'Di sini kamu bisa beli voucher wifi langsung lewat chat, tanpa login. '
     + 'Pilih paket, bayar QRIS, kode voucher muncul di chat ini.');
-  if (INITIAL_ORDER) {
+  if (GOPAY_RECOVERED) {
+    bubble('✅ <b>Pembayaran QRIS sudah bisa lagi!</b> Maaf atas gangguannya — '
+      + 'pembayaran otomatis tadi sempat pemeliharaan dan sekarang sudah aktif kembali.');
+  }
+  var preselected = PROFILES.filter(function (p) { return p.name === PRESELECTED; })[0] || null;
+  if (INITIAL_ORDER && INITIAL_ORDER.status === 'ambiguous_held') {
+    showAmbiguous(INITIAL_ORDER, true);
+    afterRecovery(preselected);
+  } else if (INITIAL_ORDER) {
     bubble('Kamu punya pesanan yang belum dibayar, ini QRIS-nya:');
-    showOrder(INITIAL_ORDER);
-  } else if (INITIAL_VOUCHER) {
-    bubble('Pembayaran pesanan terakhirmu sudah berhasil, ini vouchernya:');
-    showVoucher(INITIAL_VOUCHER);
+    showOrder(INITIAL_ORDER, true);
+    afterRecovery(preselected);
+  } else if (INITIAL_STATUS) {
+    // Pemulihan sesi dulu (lunas/dibuat/ambigu), paket terpilih sesudahnya.
+    if (INITIAL_STATUS.status === 'success') {
+      bubble('Pembayaran pesanan terakhirmu sudah berhasil, ini vouchernya:');
+      showVoucher(INITIAL_STATUS);
+    } else if (INITIAL_STATUS.status === 'paid_pending_generate') {
+      showPaidPending(INITIAL_STATUS, true);
+    } else if (INITIAL_STATUS.status === 'ambiguous_held') {
+      showAmbiguous(INITIAL_STATUS, true);
+    }
+    afterRecovery(preselected);
   } else {
     // Cookie sesi captive portal gampang hilang: pulihkan lewat token
-    // klaim localStorage sebelum menawarkan paket lagi.
-    var claim = loadClaim();
-    var pre = PROFILES.filter(function (p) { return p.name === PRESELECTED; })[0];
-    if (claim && claim.order_id && claim.claim_token && !pre) {
-      fetch('chat.php?action=status&order_id=' + encodeURIComponent(claim.order_id)
-          + '&claim_token=' + encodeURIComponent(claim.claim_token), { credentials: 'same-origin' })
-        .then(function (r) { return r.json(); })
-        .then(function (res) {
-          if (res.status === 'success') { bubble('Pembayaran pesanan terakhirmu sudah berhasil, ini vouchernya:'); showVoucher(res); }
-          else if (res.status === 'pending' && res.qr_png) { bubble('Kamu punya pesanan yang belum dibayar, ini QRIS-nya:'); res.claim_token = claim.claim_token; showOrder(res); }
-          else if (res.status === 'paid_pending_generate') {
-            bubble('✅ Pembayaran diterima, voucher sedang dibuat. Tunggu sebentar ya…');
-            currentOrder = { order_id: claim.order_id, claim_token: claim.claim_token, price: 0 };
-            pollTimer = setInterval(function () { checkStatus(false); }, 4000);
-          } else { clearClaim(); showPackages(); }
-        })
-        .catch(function () { showPackages(); });
-    } else if (pre) buy(pre, null); else showPackages();
+    // klaim localStorage (beberapa pesanan) sebelum menawarkan paket,
+    // termasuk bila datang dengan ?paket= dari portal.
+    var claims = loadClaims();
+    if (claims.length) {
+      post({ action: 'vouchers', claims: JSON.stringify(claims) }).then(function (res) {
+        var orders = (res && res.orders) || [];
+        orders.forEach(saveClaim);
+        var active = orders.filter(function (o) {
+          return ['pending', 'ambiguous_held', 'paid_pending_generate'].indexOf(o.status) !== -1;
+        })[0];
+        var paid = orders.filter(function (o) { return o.status === 'success'; })[0];
+        if (active && active.status === 'pending') {
+          bubble('Kamu punya pesanan yang belum dibayar, ini QRIS-nya:');
+          showOrder(active, true);
+        } else if (active && active.status === 'ambiguous_held') {
+          showAmbiguous(active, true);
+        } else if (active && active.status === 'paid_pending_generate') {
+          showPaidPending(active, true);
+        } else if (paid) {
+          bubble('Pembayaran pesanan terakhirmu sudah berhasil, ini vouchernya:');
+          showVoucher(paid);
+        }
+        if (preselected) afterRecovery(preselected);
+        else if (!active && !paid) showPackages();
+      }).catch(function () {
+        if (preselected) buy(preselected, null); else showPackages();
+      });
+    } else if (preselected) buy(preselected, null);
+    else showPackages();
   }
 })();
 </script>

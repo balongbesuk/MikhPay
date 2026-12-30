@@ -1045,7 +1045,8 @@ if (!function_exists('mikhpay_tg_token')) {
                     mikhpay_tg_record_gopay_waiter($chatId);
                 }
                 return [null, 'Pembayaran QRIS otomatis sedang pemeliharaan. '
-                    . ($isWebChat ? 'Coba lagi nanti; ' : 'Kami kabari di chat ini begitu pembayaran sudah bisa lagi; ')
+                    . ($isWebChat ? 'Buka lagi chat ini nanti, kami kabari di sini begitu pembayaran sudah bisa lagi; '
+                        : 'Kami kabari di chat ini begitu pembayaran sudah bisa lagi; ')
                     . 'hubungi admin bila mendesak.'];
             }
         }

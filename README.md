@@ -8,7 +8,7 @@ MikhPay (Mikrotik Hotspot Monitor & Transaction System) adalah aplikasi web berb
 
 Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 oleh Laksamadi Guko](https://github.com/laksa19/mikhmonv3) dan mengikuti lisensi GPL-3.0 dari proyek aslinya.
 
-**Versi saat ini: v3.2.139** — riwayat lengkap di [changelog.md](changelog.md).
+**Versi saat ini: v3.2.140** — riwayat lengkap di [changelog.md](changelog.md).
 
 ---
 
@@ -38,7 +38,7 @@ Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 ole
 
 6. **Chatbot Beli Voucher di Web (`chat.php`)**
    - **Tanpa Login Akun**: Pengunjung captive portal menekan tombol **Chat Beli Voucher** di halaman login hotspot, memilih paket dari tombol chat, membayar QRIS (gambar digambar lokal di server, hitung mundur 15 menit), dan kode voucher muncul otomatis di chat yang sama lengkap tombol salin dan **Hubungkan sekarang**. Chat juga menjawab pertanyaan umum lewat tombol teks siap pakai **Harga paket**, **Cara login**, **Voucher hilang**, dan **Hubungi admin** (kata kunci ketikan sejenis juga dijawab).
-   - **Sesi Terpisah per Pengunjung**: Pesanan terikat sesi browser pembeli; QRIS dan voucher hanya tampil di sesi yang membayar, satu pesanan pending per sesi, batas frekuensi dan batas global kode unik yang sama dengan portal/bot Telegram.
+   - **Sesi Terpisah per Pengunjung**: Pesanan terikat sesi browser pembeli; QRIS dan voucher hanya tampil di sesi yang membayar, satu pesanan pending per sesi, batas frekuensi dan batas global kode unik yang sama dengan portal/bot Telegram. Token klaim pemulihan (beberapa pesanan, 30 hari, dikirim lewat POST bukan URL) membuat voucher tetap bisa dibuka lagi walau cookie captive portal hilang; perintah *voucher saya*/*kirim ulang* menampilkan riwayatnya di chat dan voucher lunas ikut tercatat di riwayat lokal portal. Pembayaran ambigu yang ditahan admin ditampilkan sebagai "pembayaran sedang dicek admin" (bukan kedaluwarsa/buat pesanan baru), chat acak/*bantuan* dibalas daftar perintah bertombol Paket/Voucher Saya/Cek Status/Bantuan, dan pengingat voucher mau habis ditawarkan lewat bot WhatsApp/Telegram bila botnya aktif karena chat web tidak bisa mengirim notifikasi push.
    - **Tanpa Setup Tambahan**: Paket, harga, judul, warna, dan nomor WhatsApp support mengikuti pengaturan portal yang sudah ada. Di portal pelanggan chat tampil sebagai tombol melayang **Chat Beli** di pojok kanan bawah; diklik membuka panel chat di halaman yang sama (bukan tab baru) dengan tombol kecilkan/tutup, dan tombol Chat Beli di menu/hero membuka panel yang sama. Semua tombol beli voucher di portal (hero, per paket, footer, navigasi bawah) diarahkan ke chat ini sebagai satu pintu pemesanan; tombol per paket membuka chat dengan paket tersebut langsung diproses, sedangkan daftar paket tetap menjadi informasi harga. Di HP panel menjadi lembar bawah hampir penuh layar; untuk halaman login MikroTik lihat bagian **Integrasi Halaman Login MikroTik** di bawah.
 
 7. **Bot Telegram Pemesanan Voucher (Opsional, Default Mati)**

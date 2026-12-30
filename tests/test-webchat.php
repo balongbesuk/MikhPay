@@ -167,5 +167,74 @@ check('riwayat transaksi memakai aturan expiry bersama',
     strpos($history, 'mikhpay_order_is_expired($ht)') !== false
     && strpos($history, 'time() - $txTime > 600') === false);
 
+// --- Audit webchat 1-10 (v3.2.140) ---------------------------------------
+check('audit1 chat: ambigu ditampilkan dicek admin, bukan kedaluwarsa',
+    strpos($chat, 'ambiguous_held') !== false
+    && strpos($chat, 'Pembayaranmu sedang dicek admin') !== false
+    && strpos($chat, 'Jangan bayar lagi') !== false
+    && strpos($chat, 'function mikhpay_chat_ambiguous_held') !== false);
+check('audit1 chat: kandidat ambigu tidak bisa dibatalkan/ditutup otomatis',
+    strpos($chat, 'Kandidat pembayaran ambigu tidak boleh dibatalkan') !== false
+    && strpos($chat, '!mikhpay_chat_ambiguous_held($existing)') !== false);
+check('audit2 chat: beli lagi tidak menghapus klaim',
+    strpos($chat, 'clearClaim') === false
+    && strpos($chat, 'Beli lagi TIDAK menghapus klaim') !== false
+    && strpos($chat, "mikhpay_chat_ensure_claim(\$latest)") !== false);
+check('audit3 chat: paket terpilih sesudah pemulihan',
+    strpos($chat, 'function afterRecovery') !== false
+    && strpos($chat, 'afterRecovery(preselected)') !== false
+    && strpos($chat, 'claim && claim.order_id && claim.claim_token && !pre') === false);
+check('audit4 chat: dibayar-dibuat bertombol admin + eskalasi + pulih sesi',
+    strpos($chat, "'escalate' => \$waiting >= 180") !== false
+    && strpos($chat, 'function showPaidPending') !== false
+    && strpos($chat, 'INITIAL_STATUS') !== false);
+check('audit5 chat: pilih paket saat pending diperingatkan',
+    strpos($chat, "'pending_exists'") !== false
+    && strpos($chat, 'Pesanan sebelumnya masih aktif') !== false
+    && strpos($chat, 'function warnPendingActive') !== false);
+check('audit6 chat: voucher saya beberapa klaim + riwayat portal',
+    strpos($chat, 'mikhpay_chat_claims') !== false
+    && strpos($chat, 'OLD_CLAIM_KEY') !== false
+    && strpos($chat, 'function mikhpay_chat_my_orders') !== false
+    && strpos($chat, "action: 'vouchers'") !== false
+    && strpos($chat, 'mikhtrans_purchase_history') !== false
+    && strpos($chat, 'showMyVouchers(true)') !== false);
+check('audit7 chat: potongan nama konfirmasi, nomor + beli paket',
+    strpos($chat, 'Ya, beli ') !== false
+    && strpos($chat, 'Maksudmu paket yang mana') !== false
+    && strpos($chat, "replace(/^(beli|pesan|order)") !== false
+    && strpos($chat, 'byNumber') !== false);
+check('audit8 chat: error kontekstual + penunggu GoPay + muat ulang CSRF',
+    strpos($chat, 'function errorActions') !== false
+    && strpos($chat, "'gopay_maintenance'") !== false
+    && strpos($chat, 'mikhpay_chat_record_gopay_waiter') !== false
+    && strpos($chat, 'mikhpay_chat_gopay_recovered') !== false
+    && strpos($chat, 'Muat ulang halaman') !== false);
+check('audit9 chat: bantuan daftar perintah bertombol + YA/STOP jujur',
+    strpos($chat, 'function showHelp') !== false
+    && strpos($chat, 'function commandButtons') !== false
+    && strpos($chat, 'tidak bisa mengirim pengingat') !== false);
+check('audit10 chat: masa aktif QRIS + cek lagi tidak menumpuk',
+    strpos($chat, 'masa aktif <b>') !== false
+    && strpos($chat, "shownFor['exp:' + orderId]") !== false);
+check('audit10 chat: tombol lama sesudah lunas dijelaskan',
+    strpos($chat, 'sudah lunas dan vouchernya sudah terbit, jadi tidak ada yang bisa dibatalkan') !== false
+    && strpos($chat, "'already_success'") !== false);
+check('audit10 chat: polling berhenti panel tertutup/tab tersembunyi',
+    strpos($chat, 'mikhpay-chat-panel') !== false
+    && strpos($chat, 'document.hidden') !== false
+    && strpos($front, 'notifyChatPanel') !== false);
+check('audit10 chat: token klaim POST bukan GET',
+    strpos($chat, "\$_GET['claim_token']") === false
+    && strpos($chat, "action=status&order_id=") === false
+    && strpos($chat, "post({ action: 'status'") !== false);
+check('audit10 chat: batas klaim 30 hari + tawaran bot pengingat',
+    strpos($chat, 'function mikhpay_chat_claim_expired') !== false
+    && strpos($chat, "'claim_expired'") !== false
+    && strpos($chat, 'BOT_WA_URL') !== false
+    && strpos($chat, 'BOT_TG_URL') !== false
+    && strpos($chat, 'Ingatkan Saya') !== false);
+
+
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n$fail GAGAL\n";
 exit($fail === 0 ? 0 : 1);

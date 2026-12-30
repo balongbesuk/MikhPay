@@ -137,6 +137,20 @@ function mikhpay_resolve_held_settlement($heldId, $orderId) {
     $trans['status'] = 'processing';
     $trans['paid_at'] = (int)($entry['paid_time'] ?? 0) ?: (int)($entry['received_at'] ?? time());
     $trans['verified_by'] = 'admin_review';
+    unset($trans['ambiguous_held_id'], $trans['ambiguous_held_at']);
+    // Kandidat lain bukan pemilik pembayaran ini: bersihkan penanda
+    // ambigu mereka agar statusnya kembali pending/kedaluwarsa biasa.
+    foreach ($candidates as $otherId) {
+        if ($otherId === $orderId) continue;
+        $otherFile = $base . '/voucher/trans-' . $otherId . '.php';
+        if (!file_exists($otherFile)) $otherFile = $base . '/voucher/trans-' . $otherId . '.json';
+        $other = file_exists($otherFile) ? readTransactionFile($otherFile) : null;
+        if ($other && (($other['ambiguous_held_id'] ?? '') === $heldId)) {
+            unset($other['ambiguous_held_id'], $other['ambiguous_held_at']);
+            if (substr($otherFile, -4) === '.php') writeTransactionFile($otherFile, $other);
+            else @file_put_contents($otherFile, json_encode($other));
+        }
+    }
     if (!empty($entry['ref_id'])) $trans['payment_ref'] = $entry['ref_id'];
     if (substr($file, -4) === '.php') writeTransactionFile($file, $trans);
     else file_put_contents($file, json_encode($trans));
@@ -315,6 +329,19 @@ function processQrisSettlement($nominal, $meta = []) {
         ];
         if (count($held) > 200) $held = array_slice($held, -200);
         mikhpay_held_settlements_write($held);
+        // Tandai tiap pesanan kandidat agar kanal tanpa push (chat web)
+        // bisa menampilkan "pembayaran sedang dicek admin" saat polling /
+        // dibuka lagi, bukan pending -> kedaluwarsa -> buat pesanan baru
+        // (risiko bayar dua kali). Penanda dibersihkan saat admin
+        // menyelesaikan pembayaran tertahan ini.
+        foreach ($candidates as $cand) {
+            $cand['ambiguous_held_id'] = $heldId;
+            $cand['ambiguous_held_at'] = $now;
+            $candFile = $dir . 'trans-' . $cand['order_id'] . '.php';
+            if (!file_exists($candFile)) $candFile = $dir . 'trans-' . $cand['order_id'] . '.json';
+            if (substr($candFile, -4) === '.php') writeTransactionFile($candFile, $cand);
+            else @file_put_contents($candFile, json_encode($cand));
+        }
         if ($effectiveRef !== '') {
             $processedRefs[] = $effectiveRef;
             if (count($processedRefs) > 500) $processedRefs = array_slice($processedRefs, -500);
@@ -328,8 +355,10 @@ function processQrisSettlement($nominal, $meta = []) {
         }
         // Kabari pelanggan WhatsApp & Telegram yang pesanannya jadi
         // kandidat (sekali per pembayaran tertahan per nomor/chat,
-        // anti dobel di dalam fungsinya). Kandidat webchat tidak
-        // diganggu di sini; admin tetap dikabari lewat Telegram.
+        // anti dobel di dalam fungsinya). Kandidat webchat tidak bisa
+        // di-push: penanda ambiguous_held_id di atas yang membuat chat
+        // web menampilkan keadaan ini saat polling/dibuka lagi. Admin
+        // tetap dikabari lewat Telegram.
         include_once(__DIR__ . '/telegram_bot.php');
         include_once(__DIR__ . '/whatsapp_bot.php');
         if (function_exists('mikhpay_wa_notify_ambiguous_held')) {

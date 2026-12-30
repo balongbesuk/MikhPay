@@ -2428,17 +2428,24 @@ $qris_mode = isset($qris_mode) ? filter_var($qris_mode, FILTER_VALIDATE_BOOLEAN)
             document.body.style.width = '';
             window.scrollTo(0, savedScrollY);
         }
+        function notifyChatPanel(open) {
+            // Chat di iframe berhenti polling saat panel tertutup dan
+            // langsung cek status lagi saat dibuka.
+            try { frame.contentWindow.postMessage({ type: 'mikhpay-chat-panel', open: open }, window.location.origin); } catch (e) {}
+        }
         function openChat(pkg) {
             var src = 'chat.php?embed=1' + (pkg ? '&paket=' + encodeURIComponent(pkg) : '');
             if (frame.getAttribute('src') !== src) frame.setAttribute('src', src);
             if (panel.hidden) lockScroll();
             panel.hidden = false; fab.setAttribute('aria-expanded', 'true');
             document.body.classList.add('chat-open');
+            notifyChatPanel(true);
         }
         function closeChat() {
             if (panel.hidden) return;
             panel.hidden = true; fab.setAttribute('aria-expanded', 'false');
             document.body.classList.remove('chat-open'); unlockScroll(); fab.focus();
+            notifyChatPanel(false);
         }
         fab.addEventListener('click', function () { panel.hidden ? openChat() : closeChat(); });
         document.getElementById('chatClose').addEventListener('click', closeChat);

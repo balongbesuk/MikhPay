@@ -1,0 +1,54 @@
+# Chat Beli Voucher di Web (`chat.php`)
+
+Chat beli voucher tanpa login untuk pengunjung captive portal dan portal
+pelanggan. Paket, harga, judul, warna, dan nomor WhatsApp support
+mengikuti pengaturan portal; tidak ada setup tambahan.
+
+## Alur pelanggan
+
+1. Pilih paket dari tombol, ketik nomor pilihan (1, 2, …), nama paket
+   persis, atau `beli <paket>`. Mengetik potongan nama paket meminta
+   konfirmasi tombol dulu agar tidak salah pesan.
+2. Bayar QRIS nominal unik sebelum hitung mundur 15 menit habis
+   (masa aktif paket tampil di gelembung pesanan). Satu pesanan pending
+   per pembeli: memilih paket lain saat pesanan lama aktif menampilkan
+   peringatan pesanan sebelumnya bertombol **Cek Status**/**Batal**.
+3. Kode voucher muncul otomatis di chat yang sama, lengkap tombol
+   **Salin**, **Hubungkan sekarang** (bila domain login hotspot
+   terdeteksi), **Beli lagi**, dan **Voucher Saya**.
+
+## Perintah ketik
+
+`paket`, `voucher saya`, `status`, `kirim ulang`, `batal`, `harga`,
+`cara login`, `hubungi admin`, `bantuan`. Chat acak dibalas daftar
+perintah bertombol **Paket**/**Voucher Saya**/**Cek Status**/**Bantuan**.
+
+Chat web tidak bisa mengirim notifikasi push, jadi `YA`/`STOP`
+pengingat tidak berlaku di sini; pesan voucher menawarkan pengingat
+lewat bot WhatsApp/Telegram bila botnya aktif di instalasi ini.
+
+## Pemulihan pesanan
+
+Kepemilikan pesanan hanya sesi browser pembeli atau token klaim
+128-bit (hanya hash-nya disimpan server). Browser menyimpan beberapa
+klaim di `localStorage` (maksimal 10, pemulihan lunas 30 hari) dan
+mengirim token lewat POST, tidak lewat URL. Membuka chat lagi —
+termasuk dari tombol paket portal (`?paket=`) — menampilkan pemulihan
+voucher/pesanan berjalan lebih dulu sebelum paket terpilih. Voucher
+lunas dari chat juga tercatat di riwayat lokal portal
+(**Voucher Terakhir Anda**).
+
+Keadaan khusus yang ditampilkan apa adanya:
+
+- **Pembayaran sedang dicek admin** — nominal cocok ke lebih dari satu
+  pesanan dan ditahan untuk review admin di **Pembayaran > Pending
+  Queue**. Pelanggan diminta tidak bayar lagi dan tidak membuat pesanan
+  baru; pesanan kandidat tidak bisa dibatalkan dari chat.
+- **Pembayaran diterima, voucher sedang dibuat** — bertombol
+  **Cek lagi**/**Hubungi Admin**, dengan pesan eskalasi bila lewat
+  3 menit.
+- **Pembayaran QRIS pemeliharaan** — sesi yang ditolak dicatat dan
+  dikabari "QRIS sudah bisa lagi" saat chat dibuka lagi sesudah aktif.
+
+Polling status berhenti saat panel chat portal tertutup atau tab
+tersembunyi, dan langsung mengecek lagi saat dibuka.
