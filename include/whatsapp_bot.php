@@ -1012,6 +1012,40 @@ if (!function_exists('mikhpay_wa_enabled')) {
     }
 
     /**
+     * Balasan chat acak/bukan perintah dikenal: jangan langsung
+     * menampilkan daftar paket, tapi perkenalkan perintah bot.
+     * Tombol cepat perintah utama; teksnya memuat daftar lengkap
+     * sebagai fallback bila tombol tidak tampil.
+     */
+    function mikhpay_wa_unknown_reply($number = '') {
+        $text = mikhpay_wa_greeting($number) . "\n"
+            . mikhpay_wa_variant($number, 'unknown_intro', [
+                'Bot ini bisa membantu lewat perintah berikut:',
+                'Silakan pilih perintah yang kamu butuhkan:',
+                'Ini perintah yang bisa kamu pakai di chat ini:',
+            ]) . "\n\n"
+            . "• *menu* — daftar paket & beli voucher\n"
+            . "• *voucher saya* — voucher yang dibeli nomor ini\n"
+            . "• *status* — cek pesanan terakhir / kirim ulang kode\n"
+            . "• *batal* — batalkan pesanan yang belum dibayar\n"
+            . "• *hubungi admin* — kontak admin\n"
+            . "• *bantuan* — daftar semua perintah\n"
+            . "• *YA* — aktifkan pengingat voucher mau habis (sesudah membeli)\n"
+            . "• *STOP* — berhenti menerima pengingat\n\n"
+            . mikhpay_wa_variant($number, 'unknown_footer', [
+                'Ketuk salah satu tombol di bawah, atau ketik perintahnya.',
+                'Tinggal ketuk tombolnya, atau ketik perintahnya di chat ini.',
+                'Pilih tombol di bawah ini, atau ketik perintahnya biasa.',
+            ]);
+        return ['text' => $text, 'buttons' => [
+            ['id' => 'menu', 'text' => 'Menu'],
+            ['id' => 'voucher saya', 'text' => 'Voucher Saya'],
+            ['id' => 'status', 'text' => 'Cek Status'],
+            ['id' => 'bantuan', 'text' => 'Bantuan'],
+        ]];
+    }
+
+    /**
      * Tangani satu pesan masuk. Mengembalikan balasan untuk jembatan
      * Node: ['text'=>..., 'image_base64'=>...] atau null (diam).
      * Pesanan hanya dibuat untuk nomor pengirim itu sendiri.
@@ -1185,6 +1219,11 @@ if (!function_exists('mikhpay_wa_enabled')) {
             return mikhpay_wa_payment_reply($trans);
         }
 
+        // Daftar paket hanya untuk perintah menu eksplisit; chat
+        // acak/bukan perintah dikenal dibalas daftar perintah bot.
+        if ($command !== 'menu' && $lower !== '/menu') {
+            return mikhpay_wa_unknown_reply($number);
+        }
         if (empty($profiles)) {
             return ['text' => mikhpay_wa_variant($number, 'no_profiles', [
                 'Maaf, paket belum bisa ditampilkan (router offline atau belum ada paket berbayar). Coba lagi nanti atau hubungi admin.',

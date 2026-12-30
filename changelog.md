@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.131] - 2026-12-30
+- **Bot WhatsApp: chat acak dibalas daftar perintah** — pelanggan yang mengirim pesan sembarang (bukan perintah dikenal) tidak lagi langsung diarahkan ke daftar paket voucher, melainkan dibalas sapaan + daftar perintah bot (menu, voucher saya, status, batal, hubungi admin, bantuan, YA/STOP pengingat) dengan penjelasan satu baris tiap perintah dan tombol cepat **Menu**, **Voucher Saya**, **Cek Status**, **Bantuan**; klik tombol diproses sama seperti mengetik perintahnya dan teksnya memuat daftar lengkap sebagai fallback. Daftar paket kini hanya tampil untuk perintah *menu* eksplisit (atau klik tombol Menu); perintah dikenal dan alur pemesanan tidak berubah.
+
 ### [MikhPay v3.2.130] - 2026-12-30
 - **Bot WhatsApp: tombol cepat Menu** — balasan yang sebelumnya menyuruh pelanggan mengetik *menu* kini memuat tombol quick-reply **Menu** yang tinggal diketuk (kliknya diproses sama seperti mengetik *menu*): status tanpa pesanan/pesanan tidak aktif, batal tanpa pesanan aktif, pesanan dibatalkan, voucher saya, bantuan, YA sebelum membeli, STOP, pesan batas laju, dan pengingat voucher mau habis (termasuk yang dikirim sebagai pesan terjadwal WhatsApp). Teksnya disesuaikan menjadi "Ketuk *Menu* atau ketik *menu* …" sehingga fallback teks tetap jelas bila tombol tidak tampil. Balasan yang sudah bertombol paket atau Cek Status/Batal tidak diduplikasi, dan kartu salin kode voucher tidak berubah.
 

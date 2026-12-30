@@ -50,6 +50,11 @@ Balasan yang mengarahkan pelanggan ke daftar paket (mis. pesanan
 dibatalkan/tidak aktif, voucher saya, bantuan, pengingat voucher mau
 habis) memuat tombol cepat **Menu**; mengetik `menu` tetap bisa.
 
+Chat sembarang yang bukan perintah dikenal dibalas daftar perintah
+bot dengan tombol cepat **Menu**, **Voucher Saya**, **Cek Status**,
+dan **Bantuan** — bukan langsung daftar paket; daftar paket tampil
+lewat perintah `menu`/tombol Menu.
+
 Perintah pelanggan: `menu` (daftar paket), nomor/nama paket (pesan),
 `voucher saya` (voucher/pesanan yang dibeli nomor itu sendiri),
 `status` (cek pesanan / kirim ulang kode), `batal` (batalkan pesanan

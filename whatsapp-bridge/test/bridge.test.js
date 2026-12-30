@@ -175,7 +175,7 @@ test('extractIncomingText: klik tombol menjadi id paket', () => {
     },
   };
   assert.equal(extractIncomingText(msg), 'paket:1-Hari');
-  for (const id of ['status', 'batal', 'menu']) {
+  for (const id of ['status', 'batal', 'menu', 'voucher saya', 'bantuan']) {
     assert.equal(extractIncomingText({ message: {
       templateButtonReplyMessage: {
         selectedId: id, selectedDisplayText: id } } }), id);

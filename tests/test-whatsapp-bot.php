@@ -390,5 +390,26 @@ check('tombol Menu: status tidak aktif bertombol Menu',
         || strpos($reply['text'], 'kedaluwarsa') !== false
         || strpos($reply['text'], 'Tidak ada pesanan aktif') !== false));
 
+// Chat acak: daftar perintah + tombol cepat, bukan daftar paket.
+$reply = mikhpay_wa_handle_message('6287777777777', 'halo kak mau tanya');
+check('chat acak: daftar perintah lengkap, bukan paket',
+    strpos($reply['text'], '*menu*') !== false
+    && strpos($reply['text'], '*voucher saya*') !== false
+    && strpos($reply['text'], '*status*') !== false
+    && strpos($reply['text'], '*batal*') !== false
+    && strpos($reply['text'], '*hubungi admin*') !== false
+    && strpos($reply['text'], '*bantuan*') !== false
+    && strpos($reply['text'], '*YA*') !== false
+    && strpos($reply['text'], '*STOP*') !== false
+    && strpos($reply['text'], '1-Hari') === false);
+check('chat acak: tombol Menu/Voucher Saya/Cek Status/Bantuan',
+    array_column($reply['buttons'] ?? [], 'id')
+        === ['menu', 'voucher saya', 'status', 'bantuan']
+    && array_column($reply['buttons'] ?? [], 'text')
+        === ['Menu', 'Voucher Saya', 'Cek Status', 'Bantuan']);
+$reply = mikhpay_wa_handle_message('6287777777777', 'menu');
+check('chat acak: klik Menu tetap membuka daftar paket',
+    strpos($reply['text'], '1-Hari') !== false);
+
 echo $fail === 0 ? "\nSemua uji lulus.\n" : "\n$fail uji GAGAL.\n";
 exit($fail === 0 ? 0 : 1);
