@@ -266,11 +266,16 @@ if (!function_exists('mikhpay_wa_enabled')) {
                 '🔔 Pengingat masa habis bisa diaktifkan dengan membalas *YA*. Tidak mau? Abaikan pesan ini, atau balas *STOP*.',
             ]);
         }
-        // Teks biasa + tombol Menu: kartu salin (offer/cta_copy)
-        // terbukti dibuang diam-diam oleh WhatsApp sehingga kode
-        // voucher tidak sampai ke pelanggan yang sudah membayar.
+        // Teks biasa + tombol Kirim Ulang/Menu: kartu salin
+        // (offer/cta_copy) terbukti dibuang diam-diam oleh WhatsApp
+        // sehingga kode voucher tidak sampai ke pelanggan yang sudah
+        // membayar. Bila pesan ini pun terganggu, pelanggan bisa
+        // mengetuk Kirim Ulang (atau mengetik *kirim ulang*).
         if (!mikhpay_wa_enqueue($trans['whatsapp_number'], $text, [
-            'buttons' => [['id' => 'menu', 'text' => 'Menu']],
+            'buttons' => [
+                ['id' => 'kirim ulang', 'text' => 'Kirim Ulang'],
+                ['id' => 'menu', 'text' => 'Menu'],
+            ],
             'react_key' => mikhpay_wa_clean_msg_key($trans['whatsapp_msg_key'] ?? null),
         ])) {
             writeAppLog('WHATSAPP_BOT_ERROR', 'Gagal mengantrekan voucher WhatsApp, order '
@@ -684,6 +689,7 @@ if (!function_exists('mikhpay_wa_enabled')) {
             . "• *menu* — daftar paket & beli voucher\n"
             . "• *voucher saya* — voucher yang dibeli nomor ini\n"
             . "• *status* — cek pesanan terakhir / kirim ulang kode\n"
+            . "• *kirim ulang* — kirim ulang kode voucher lunas terakhir\n"
             . "• *batal* — batalkan pesanan yang belum dibayar\n"
             . "• *hubungi admin* — kontak admin\n"
             . "• *YA* — aktifkan pengingat voucher mau habis (sesudah membeli)\n"
@@ -1012,6 +1018,100 @@ if (!function_exists('mikhpay_wa_enabled')) {
             'buttons' => [['id' => 'menu', 'text' => 'Menu']]];
     }
 
+    /** Balasan teks + tombol Kirim Ulang/Menu (pesan voucher/status lunas). */
+    function mikhpay_wa_resend_button_reply($text) {
+        return ['text' => $text, 'buttons' => [
+            ['id' => 'kirim ulang', 'text' => 'Kirim Ulang'],
+            ['id' => 'menu', 'text' => 'Menu'],
+        ]];
+    }
+
+    /** Voucher lunas terakhir milik nomor ini (untuk *kirim ulang*). */
+    function mikhpay_wa_latest_paid_voucher($number) {
+        foreach (mikhpay_wa_orders($number) as $order) {
+            if (($order['status'] ?? '') === 'settlement'
+                && !empty($order['username'])) {
+                return $order;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Jeda minimum kirim ulang kode per nomor (anti-spam, di luar
+     * batas laju umum webhook): 60 detik sejak kirim ulang terakhir
+     * yang berhasil diantrekan. Mengembalikan sisa detik tunggu, atau
+     * 0 bila boleh sekarang (dan mencatat waktunya). Kunci berkas
+     * sama seperti keadaan bot lain; nomor disimpan ter-hash.
+     */
+    function mikhpay_wa_resend_wait($number, $now = null) {
+        $now = $now === null ? time() : (int)$now;
+        $number = mikhpay_wa_normalize_number($number);
+        if ($number === '') return 0;
+        $file = mikhpay_wa_base_dir() . '/data/whatsapp_resend.json';
+        $dir = dirname($file);
+        if (!is_dir($dir)) @mkdir($dir, 0755, true);
+        $fp = @fopen($file, 'c+');
+        if (!$fp || !flock($fp, LOCK_EX)) {
+            if ($fp) fclose($fp);
+            return 0; // gagal mengunci: jangan halangi pelanggan
+        }
+        $size = (int)(fstat($fp)['size'] ?? 0);
+        $data = ($size > 0) ? json_decode(fread($fp, $size), true) : [];
+        if (!is_array($data)) $data = [];
+        $key = hash('sha256', $number);
+        $last = (int)($data[$key] ?? 0);
+        $wait = $last > 0 ? 60 - ($now - $last) : 0;
+        if ($wait <= 0) {
+            $data[$key] = $now;
+            foreach ($data as $k => $t) {
+                if ($now - (int)$t > 86400) unset($data[$k]);
+            }
+            if (count($data) > 1000) {
+                arsort($data);
+                $data = array_slice($data, 0, 1000, true);
+            }
+            ftruncate($fp, 0);
+            rewind($fp);
+            fwrite($fp, json_encode($data));
+            fflush($fp);
+            $wait = 0;
+        }
+        flock($fp, LOCK_UN);
+        fclose($fp);
+        return $wait;
+    }
+
+    /**
+     * Kirim ulang kode voucher lunas terakhir (perintah *kirim ulang*
+     * dan *status* lunas memakai jalur yang sama), dengan jeda
+     * minimum per nomor agar tombolnya tidak jadi spam.
+     */
+    function mikhpay_wa_resend_latest_voucher($number) {
+        $trans = mikhpay_wa_latest_paid_voucher($number);
+        if (!$trans) {
+            return mikhpay_wa_menu_button_reply(mikhpay_wa_variant($number, 'resend_none', [
+                'Belum ada voucher lunas yang dibeli lewat nomor WhatsApp ini, jadi belum ada kode yang bisa dikirim ulang. Ketuk *Menu* atau ketik *menu* untuk memilih paket.',
+                'Belum ada pembelian lunas dari nomor ini, belum ada kode untuk dikirim ulang. Ketuk *Menu* atau ketik *menu* untuk membeli.',
+                'Kode yang bisa dikirim ulang belum ada karena nomor ini belum pernah membeli sampai lunas. Ketuk *Menu* atau ketik *menu* untuk mulai.',
+            ]));
+        }
+        $wait = mikhpay_wa_resend_wait($number);
+        if ($wait > 0) {
+            return mikhpay_wa_resend_button_reply(mikhpay_wa_variant($number, 'resend_too_fast', [
+                'Kode voucher baru saja dikirim ulang. Tunggu ±' . $wait . ' detik lagi sebelum mengetuk *Kirim Ulang* lagi ya, supaya tidak spam.',
+                'Sabar sebentar, kirim ulang dibatasi jeda 1 menit. Coba lagi ±' . $wait . ' detik lagi bila kodenya belum juga masuk.',
+                'Permintaan kirim ulang terlalu cepat. Tunggu ±' . $wait . ' detik, lalu ketuk *Kirim Ulang* lagi bila perlu.',
+            ]));
+        }
+        mikhpay_wa_deliver_voucher($trans, true);
+        return mikhpay_wa_resend_button_reply(mikhpay_wa_variant($number, 'status_paid', [
+            'Pembayaran sudah diterima, kode voucher dikirim ulang ke chat ini.',
+            'Sudah lunas kok, kodenya kukirim ulang ke chat ini.',
+            'Pesanan terakhir sudah dibayar, kode voucher-nya dikirim lagi di sini.',
+        ]));
+    }
+
     /**
      * Balasan chat acak/bukan perintah dikenal: jangan langsung
      * menampilkan daftar paket, tapi perkenalkan perintah bot.
@@ -1028,6 +1128,7 @@ if (!function_exists('mikhpay_wa_enabled')) {
             . "• *menu* — daftar paket & beli voucher\n"
             . "• *voucher saya* — voucher yang dibeli nomor ini\n"
             . "• *status* — cek pesanan terakhir / kirim ulang kode\n"
+            . "• *kirim ulang* — kirim ulang kode voucher lunas terakhir\n"
             . "• *batal* — batalkan pesanan yang belum dibayar\n"
             . "• *hubungi admin* — kontak admin\n"
             . "• *bantuan* — daftar semua perintah\n"
@@ -1119,6 +1220,10 @@ if (!function_exists('mikhpay_wa_enabled')) {
             return mikhpay_wa_menu_button_reply(mikhpay_wa_help_text($number));
         }
 
+        if (in_array($command, ['kirim ulang', 'kirimkan ulang', 'resend'], true)) {
+            return mikhpay_wa_resend_latest_voucher($number);
+        }
+
         $pending = mikhpay_wa_pending_order($number);
         if (in_array($lower, ['batal', '/batal', 'cancel'], true)) {
             if (!$pending) return mikhpay_wa_menu_button_reply(mikhpay_wa_variant($number, 'cancel_none', [
@@ -1145,12 +1250,9 @@ if (!function_exists('mikhpay_wa_enabled')) {
                 'Belum ada pesanan tercatat untuk nomor ini. Ketuk *Menu* atau ketik *menu* untuk lihat paket.',
             ]));
             if (($trans['status'] ?? '') === 'settlement' && !empty($trans['username'])) {
-                mikhpay_wa_deliver_voucher($trans, true);
-                return mikhpay_wa_menu_button_reply(mikhpay_wa_variant($number, 'status_paid', [
-                    'Pembayaran sudah diterima, kode voucher dikirim ulang ke chat ini.',
-                    'Sudah lunas kok, kodenya kukirim ulang ke chat ini.',
-                    'Pesanan terakhir sudah dibayar, kode voucher-nya dikirim lagi di sini.',
-                ]));
+                // Jalur yang sama dengan perintah *kirim ulang*
+                // (termasuk jeda minimum anti-spam dan tombolnya).
+                return mikhpay_wa_resend_latest_voucher($number);
             }
             if (($trans['status'] ?? '') === 'pending'
                 && (time() - (int)($trans['created_at'] ?? 0)) < MIKHPAY_ORDER_TTL) {

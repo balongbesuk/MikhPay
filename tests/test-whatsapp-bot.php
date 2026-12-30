@@ -169,6 +169,7 @@ $reply = mikhpay_wa_handle_message('6281234567890', 'hubungi admin');
 check('hubungi admin: tautan support', strpos($reply['text'], 'https://wa.me/6287777777777') !== false);
 $reply = mikhpay_wa_handle_message('6281234567890', 'bantuan');
 check('bantuan: daftar perintah', strpos($reply['text'], 'voucher saya') !== false
+    && strpos($reply['text'], '*kirim ulang*') !== false
     && strpos($reply['text'], 'STOP') !== false);
 
 // Opt-in pengingat: YA hanya sesudah membeli via WA, STOP berhenti.
@@ -314,12 +315,12 @@ $richOut = null;
 foreach (mikhpay_wa_outbox_list() as $item) {
     if ($item['number'] === '6284444444444') $richOut = $item;
 }
-check('voucher: antrean teks biasa tanpa kartu salin, bertombol Menu, react_key tetap',
+check('voucher: antrean teks biasa tanpa kartu salin, bertombol Kirim Ulang/Menu, react_key tetap',
     $richOut !== null && !isset($richOut['copy_code'])
     && !isset($richOut['copy_title'])
     && strpos($richOut['text'], 'rich1234') !== false
-    && ($richOut['buttons'][0]['id'] ?? '') === 'menu'
-    && ($richOut['buttons'][0]['text'] ?? '') === 'Menu'
+    && array_column($richOut['buttons'] ?? [], 'id') === ['kirim ulang', 'menu']
+    && array_column($richOut['buttons'] ?? [], 'text') === ['Kirim Ulang', 'Menu']
     && ($richOut['react_key']['id'] ?? '') === 'MSGKEY1');
 if ($richOut) mikhpay_wa_outbox_ack([$richOut['id']]);
 writeTransactionFile($base . '/voucher/trans-' . $pendingRich['order_id'] . '.php', $pendingRich);
@@ -328,12 +329,42 @@ $resendOut = null;
 foreach (mikhpay_wa_outbox_list() as $item) {
     if ($item['number'] === '6284444444444') $resendOut = $item;
 }
-check('status: kirim ulang kode teks biasa bertombol Menu, tanpa kartu salin',
-    ($resendReply['buttons'][0]['id'] ?? '') === 'menu'
+check('status: kirim ulang kode teks biasa bertombol Kirim Ulang/Menu, tanpa kartu salin',
+    array_column($resendReply['buttons'] ?? [], 'id') === ['kirim ulang', 'menu']
     && $resendOut !== null && !isset($resendOut['copy_code'])
     && strpos($resendOut['text'], 'rich1234') !== false
-    && ($resendOut['buttons'][0]['id'] ?? '') === 'menu');
+    && array_column($resendOut['buttons'] ?? [], 'id') === ['kirim ulang', 'menu']);
 if ($resendOut) mikhpay_wa_outbox_ack([$resendOut['id']]);
+// Kirim ulang lagi seketika: jeda minimum 60 detik per nomor,
+// tidak ada antrean baru, teks menyebut sisa tunggunya.
+$tooFast = mikhpay_wa_handle_message('6284444444444', 'kirim ulang');
+$tooFastOut = array_filter(mikhpay_wa_outbox_list(),
+    function ($item) { return $item['number'] === '6284444444444'; });
+check('kirim ulang: terlalu cepat ditahan jeda minimum, tanpa antrean baru',
+    count($tooFastOut) === 0
+    && (strpos($tooFast['text'], 'detik') !== false)
+    && array_column($tooFast['buttons'] ?? [], 'id') === ['kirim ulang', 'menu']);
+// Lewat jeda minimum, perintah *kirim ulang* mengirim kode lagi.
+$resendState = json_decode((string)@file_get_contents(
+    $base . '/data/whatsapp_resend.json'), true);
+$resendState[hash('sha256', '6284444444444')] = time() - 61;
+file_put_contents($base . '/data/whatsapp_resend.json', json_encode($resendState));
+$againReply = mikhpay_wa_handle_message('6284444444444', 'kirim ulang');
+$againOut = null;
+foreach (mikhpay_wa_outbox_list() as $item) {
+    if ($item['number'] === '6284444444444') $againOut = $item;
+}
+check('kirim ulang: sesudah jeda, kode voucher lunas terakhir terkirim lagi',
+    array_column($againReply['buttons'] ?? [], 'id') === ['kirim ulang', 'menu']
+    && $againOut !== null && strpos($againOut['text'], 'rich1234') !== false
+    && array_column($againOut['buttons'] ?? [], 'id') === ['kirim ulang', 'menu']);
+if ($againOut) mikhpay_wa_outbox_ack([$againOut['id']]);
+$noPaid = mikhpay_wa_handle_message('6281111111111', 'kirim ulang');
+check('kirim ulang: belum pernah lunas dibalas sopan bertombol Menu',
+    (strpos($noPaid['text'], 'Belum ada') !== false
+        || strpos($noPaid['text'], 'belum pernah membeli') !== false)
+    && ($noPaid['buttons'][0]['id'] ?? '') === 'menu'
+    && count($noPaid['buttons']) === 1);
 // Pulihkan pesanan uji ke pending untuk uji batal/status berikutnya.
 $pendingRich['status'] = 'pending';
 unset($pendingRich['username'], $pendingRich['password']);
@@ -416,6 +447,7 @@ check('chat acak: daftar perintah lengkap, bukan paket',
     strpos($reply['text'], '*menu*') !== false
     && strpos($reply['text'], '*voucher saya*') !== false
     && strpos($reply['text'], '*status*') !== false
+    && strpos($reply['text'], '*kirim ulang*') !== false
     && strpos($reply['text'], '*batal*') !== false
     && strpos($reply['text'], '*hubungi admin*') !== false
     && strpos($reply['text'], '*bantuan*') !== false

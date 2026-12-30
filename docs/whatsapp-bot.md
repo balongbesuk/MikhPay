@@ -39,7 +39,11 @@ Pelanggan bisa membeli voucher hotspot langsung dari WhatsApp:
    tidak ada jalur verifikasi baru. Pembayaran ambigu tetap ditahan
    di panel **Pembayaran Ambigu** untuk review admin.
 5. Voucher dibuat di MikroTik dan kodenya dikirim otomatis ke chat
-   WhatsApp pelanggan sebagai teks biasa bertombol cepat **Menu**,
+   WhatsApp pelanggan sebagai teks biasa bertombol **Kirim Ulang**
+   dan **Menu** (bila pesan voucher terganggu, pelanggan mengetuk
+   **Kirim Ulang** atau mengetik `kirim ulang` untuk menerima ulang
+   kode voucher lunas terakhirnya; jeda minimum 60 detik per nomor
+   agar tidak spam),
    dan pesan pemesanan pelanggan diberi **reaksi ✅**. Selama bot
    menyiapkan balasan, pelanggan melihat indikator "sedang
    mengetik" dan pesannya ditandai terbaca.
@@ -57,7 +61,9 @@ lewat perintah `menu`/tombol Menu.
 
 Perintah pelanggan: `menu` (daftar paket), nomor/nama paket (pesan),
 `voucher saya` (voucher/pesanan yang dibeli nomor itu sendiri),
-`status` (cek pesanan / kirim ulang kode), `batal` (batalkan pesanan
+`status` (cek pesanan / kirim ulang kode), `kirim ulang` (kirim
+ulang kode voucher lunas terakhir; balasan `status` lunas juga
+bertombol **Kirim Ulang** + **Menu**), `batal` (batalkan pesanan
 pending), `hubungi admin` (nomor WhatsApp Support dari pengaturan
 portal), `bantuan` (semua perintah). Satu pesanan pending per nomor;
 pesanan hanya dibuat untuk nomor pengirim itu sendiri.
