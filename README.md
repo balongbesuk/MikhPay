@@ -8,7 +8,7 @@ MikhPay (Mikrotik Hotspot Monitor & Transaction System) adalah aplikasi web berb
 
 Aplikasi ini dikembangkan dan dimodifikasi dari kode sumber asli [Mikhmon v3 oleh Laksamadi Guko](https://github.com/laksa19/mikhmonv3) dan mengikuti lisensi GPL-3.0 dari proyek aslinya.
 
-**Versi saat ini: v3.2.125** — riwayat lengkap di [changelog.md](changelog.md).
+**Versi saat ini: v3.2.126** — riwayat lengkap di [changelog.md](changelog.md).
 
 ---
 
@@ -255,20 +255,24 @@ username bot, atau token yang tertanam di kode. Panduan lengkap
 1. **Aktifkan dari aplikasi**: buka menu **Pembayaran > Aplikasi
    WhatsApp**, baca peringatan, centang persetujuan, tekan
    **Aktifkan**, lalu salin token jembatan yang hanya tampil sekali.
-2. **Jalankan jembatan** di server yang sama (Node.js 20+):
+2. **Jalankan jembatan** di server yang sama (Node.js 20+,
+   22.5+ dianjurkan agar sesi memakai SQLite):
    `cd whatsapp-bridge && npm install`, lalu jalankan dengan
    `MIKHPAY_URL` dan `MIKHPAY_BRIDGE_TOKEN` (lihat
    [docs/whatsapp-bot.md](docs/whatsapp-bot.md)). Sesi WhatsApp
-   tersimpan di `whatsapp-bridge/auth-state/` — jangan di-commit
-   atau dibagikan.
+   tersimpan di `whatsapp-bridge/auth-state/` (`auth.db` SQLite;
+   sesi multi-file lama dimigrasi otomatis tanpa pairing ulang) —
+   jangan di-commit atau dibagikan.
 3. **Pairing**: scan QR yang muncul di menu Aplikasi WhatsApp dari
    HP nomor bot (Perangkat tertaut > Tautkan perangkat), **atau**
    pakai nomor HP: isi nomor khusus bot, tekan **Minta Kode**, lalu
    ketik kode 8 digit yang muncul di HP nomor bot (Perangkat
    tertaut > Tautkan dengan nomor telepon).
-4. **Pelanggan membeli**: chat `menu` → balas nomor paket → bot
-   mengirim gambar QRIS dengan nominal persis → bayar → kode
-   voucher dikirim otomatis ke chat pelanggan.
+4. **Pelanggan membeli**: chat `menu` → ketuk tombol paket (atau
+   balas nomor paket) → bot mengirim gambar QRIS dengan nominal
+   persis plus kartu salin nominal berhitung mundur → bayar → kode
+   voucher dikirim otomatis ke chat pelanggan dengan kartu salin
+   kode dan reaksi ✅ pada pesan pemesanan.
 
 Bot hanya membalas chat masuk (tidak broadcast), dengan jeda balasan
 acak dan batas laju per nomor untuk mengurangi risiko banned —

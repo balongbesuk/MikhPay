@@ -8,10 +8,10 @@
  * cocok (hash_equals terhadap hash tersimpan).
  *
  * Aksi (POST JSON):
- *   incoming {number, text}  -> balasan bot {reply:{text,image_base64}}
+ *   incoming {number, text, message_key} -> balasan bot {reply:{text,image_base64,buttons,list,copy_code,...}}
  *   outbox   {}              -> antrean pesan keluar (voucher/status)
  *                               + pairing_request pending bila ada
- *   ack      {ids:[...]}     -> hapus antrean yang sudah terkirim
+ *   ack      {ids:[...], scheduled:[{order_id,key}]} -> hapus antrean terkirim + simpan kunci terjadwal
  *   status   {state,number,qr} -> status koneksi/pairing untuk admin
  *   pairing_code {id,code|error} -> hasil requestPairingCode jembatan
  */
@@ -80,7 +80,7 @@ if ($action === 'outbox') {
 }
 if ($action === 'ack') {
     echo json_encode(['status' => 'ok',
-        'acked' => mikhpay_wa_outbox_ack($body['ids'] ?? [])]);
+        'acked' => mikhpay_wa_outbox_ack($body['ids'] ?? [], $body['scheduled'] ?? [])]);
     exit;
 }
 if ($action !== 'incoming') {
@@ -134,7 +134,7 @@ if ($rateLimited) {
 }
 
 try {
-    $reply = mikhpay_wa_handle_message($number, $text);
+    $reply = mikhpay_wa_handle_message($number, $text, $body['message_key'] ?? null);
 } catch (Throwable $e) {
     writeAppLog('WHATSAPP_BOT_ERROR', 'Gagal memproses pesan bot WhatsApp: ' . $e->getMessage());
     $reply = null;

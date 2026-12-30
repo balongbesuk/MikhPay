@@ -266,5 +266,81 @@ check('variasi: caption pembayaran berubah, nominal/order tetap',
     $payA !== $payB && strpos($payB, 'Rp 5.045') !== false
     && strpos($payB, 'MK-UJI-1') !== false && strpos($payB, '15 menit') !== false);
 
+
+// Fitur kaya Baileys v7: tombol menu, kartu salin, reaksi, terjadwal.
+$menuReply = mikhpay_wa_handle_message('6284444444444', 'menu');
+check('tombol: menu berisi quick-reply per paket',
+    isset($menuReply['buttons']) && count($menuReply['buttons']) === 2
+    && $menuReply['buttons'][1]['id'] === 'paket:1-Hari'
+    && strpos($menuReply['text'], '1. *2-Jam*') !== false);
+$manyProfiles = [];
+for ($i = 1; $i <= 12; $i++) {
+    $manyProfiles[] = ['name' => 'Paket-' . $i, 'price' => 1000 * $i, 'validity' => '1d'];
+}
+$listReply = mikhpay_wa_packages_reply($manyProfiles, '6284444444444');
+check('list: paket >10 memakai list maks 10 baris, teks tetap lengkap',
+    isset($listReply['list']) && count($listReply['list']['rows']) === 10
+    && strpos($listReply['text'], '12. *Paket-12*') !== false);
+$reply = mikhpay_wa_handle_message('6284444444444', 'paket:1-Hari',
+    ['id' => 'MSGKEY1', 'remoteJid' => '6284444444444@s.whatsapp.net']);
+check('tombol: klik paket membuat pesanan seperti ketik nomor',
+    strpos($reply['text'], 'Rp 5.045') !== false);
+check('kartu salin: nominal persis + kedaluwarsa 15 menit',
+    ($reply['copy_code'] ?? '') === '5045'
+    && ($reply['copy_expires_at'] ?? 0) > time()
+    && ($reply['copy_expires_at'] ?? 0) <= time() + MIKHPAY_ORDER_TTL);
+$pendingRich = mikhpay_wa_pending_order('6284444444444');
+check('reaksi: kunci pesan pemesan tersimpan di transaksi',
+    ($pendingRich['whatsapp_msg_key']['id'] ?? '') === 'MSGKEY1');
+$pendingRich['status'] = 'settlement';
+$pendingRich['username'] = 'rich1234';
+$pendingRich['password'] = 'rich1234';
+mikhpay_wa_deliver_voucher($pendingRich);
+$richOut = null;
+foreach (mikhpay_wa_outbox_list() as $item) {
+    if ($item['number'] === '6284444444444') $richOut = $item;
+}
+check('kartu salin+reaksi: antrean voucher memuat copy_code dan react_key',
+    $richOut !== null && ($richOut['copy_code'] ?? '') === 'rich1234'
+    && ($richOut['react_key']['id'] ?? '') === 'MSGKEY1');
+if ($richOut) mikhpay_wa_outbox_ack([$richOut['id']]);
+
+// Pengingat terjadwal: cron menentukan, kirim dijadwalkan ke WhatsApp.
+mikhpay_wa_reminder_optin_set('6284444444444', 'in');
+$now2 = time();
+writeTransactionFile($base . '/voucher/trans-MK-WA-SCHED-1.php', [
+    'status' => 'settlement', 'order_id' => 'MK-WA-SCHED-1', 'session' => 'sesi',
+    'profile' => '1-Hari', 'price' => 5045, 'validity' => '1d',
+    'created_at' => $now2 - 21 * 3600, 'paid_at' => $now2 - 21 * 3600,
+    'channel' => 'whatsapp', 'whatsapp_number' => '6284444444444',
+    'username' => 'sched123', 'password' => 'sched123',
+]);
+$GLOBALS['mikhpay_tg_voucher_expiry_override'] = function ($trans) use ($now2) {
+    return $now2 + 2 * 3600;
+};
+$sentSched = mikhpay_wa_send_expiry_reminders($now2);
+$schedItem = null;
+foreach (mikhpay_wa_outbox_list() as $item) {
+    if (($item['order_id'] ?? '') === 'MK-WA-SCHED-1') $schedItem = $item;
+}
+check('terjadwal: pengingat diantrekan dengan scheduled_at sebelum habis',
+    $sentSched >= 1 && $schedItem !== null
+    && ($schedItem['scheduled_at'] ?? 0) > $now2
+    && ($schedItem['scheduled_at'] ?? 0) < $now2 + 2 * 3600
+    && strpos($schedItem['text'], 'mau habis') !== false);
+// Ack kunci terjadwal tersimpan; STOP mengantrekan unschedule.
+mikhpay_wa_outbox_ack([$schedItem['id']], [[
+    'id' => $schedItem['id'], 'order_id' => 'MK-WA-SCHED-1',
+    'key' => ['id' => 'SCHEDKEY1', 'remoteJid' => '6284444444444@s.whatsapp.net'],
+]]);
+$reply = mikhpay_wa_handle_message('6284444444444', 'STOP');
+$unsched = null;
+foreach (mikhpay_wa_outbox_list() as $item) {
+    if (($item['type'] ?? '') === 'unschedule') $unsched = $item;
+}
+check('terjadwal: STOP mengantrekan unschedule dengan kunci tersimpan',
+    $unsched !== null && ($unsched['msg_key']['id'] ?? '') === 'SCHEDKEY1');
+unset($GLOBALS['mikhpay_tg_voucher_expiry_override']);
+
 echo $fail === 0 ? "\nSemua uji lulus.\n" : "\n$fail uji GAGAL.\n";
 exit($fail === 0 ? 0 : 1);

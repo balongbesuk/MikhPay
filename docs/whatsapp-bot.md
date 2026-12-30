@@ -22,17 +22,27 @@
 Pelanggan bisa membeli voucher hotspot langsung dari WhatsApp:
 
 1. Pelanggan chat ke nomor bot, misalnya ketik `menu`.
-2. Bot membalas daftar paket berbayar dari MikroTik beserta harga.
-3. Pelanggan membalas nomor paket (atau nama paket). Bot membuat
-   pesanan dan mengirim **gambar QRIS langsung di chat** dengan
-   nominal persis (harga paket + kode unik 1–99, sama seperti portal
-   web dan bot Telegram). Pesanan berlaku 15 menit.
+2. Bot membalas daftar paket berbayar dari MikroTik beserta harga,
+   lengkap dengan **tombol pilihan per paket** (list pilihan bila
+   paket lebih dari 10). Daftar teks bernomor tetap ada.
+3. Pelanggan mengetuk tombol paket (atau membalas nomor/nama paket).
+   Bot membuat pesanan dan mengirim **gambar QRIS langsung di chat**
+   dengan nominal persis (harga paket + kode unik 1–99, sama seperti
+   portal web dan bot Telegram), diikuti **kartu salin nominal**
+   satu ketuk dengan hitung mundur batas bayar. Pesanan berlaku
+   15 menit.
 4. Pelanggan membayar QRIS. Pembayaran terverifikasi oleh jalur yang
    sudah ada (aplikasi forwarder Android / sinkronisasi GoPay) —
    tidak ada jalur verifikasi baru. Pembayaran ambigu tetap ditahan
    di panel **Pembayaran Ambigu** untuk review admin.
 5. Voucher dibuat di MikroTik dan kodenya dikirim otomatis ke chat
-   WhatsApp pelanggan.
+   WhatsApp pelanggan dengan **kartu salin kode** satu ketuk, dan
+   pesan pemesanan pelanggan diberi **reaksi ✅**. Selama bot
+   menyiapkan balasan, pelanggan melihat indikator "sedang
+   mengetik" dan pesannya ditandai terbaca.
+
+Semua tampilan kaya (tombol, list, kartu salin) degradasi anggun ke
+teks biasa bila ditolak WhatsApp — isi pentingnya selalu sama.
 
 Perintah pelanggan: `menu` (daftar paket), nomor/nama paket (pesan),
 `voucher saya` (voucher/pesanan yang dibeli nomor itu sendiri),
@@ -47,11 +57,14 @@ Sesudah voucher terkirim, bot menawarkan pengingat masa habis.
 Hanya pelanggan yang membalas `YA` yang diingatkan — sekali per
 voucher, menjelang habis (waktu habis pasti dibaca dari MikroTik
 seperti pengingat bot Telegram; voucher yang belum pernah login
-tidak diingatkan), lewat antrean keluar yang sama dengan jeda acak
-jembatan dan batas jumlah per jalan cron. Balas `STOP` untuk
-berhenti. Tidak ada broadcast ke nomor yang tidak menyetujui.
-Pengingat berjalan lewat cron `process/cron_retry.php` yang sama
-dengan pengingat Telegram — jadwalkan tiap 5 menit.
+tidak diingatkan). Cron `process/cron_retry.php` (jadwalkan tiap
+5 menit, sama dengan pengingat Telegram) tetap penentu waktunya;
+pengirimannya dijadwalkan sebagai **pesan terjadwal WhatsApp**
+menjelang habis, sehingga tetap terkirim tepat waktu walau server/
+jembatan mati saat itu. Bila penjadwalan ditolak WhatsApp, pengingat
+dikirim langsung sebagai fallback. Balas `STOP` untuk berhenti —
+pengingat yang sudah terjadwal ikut dibatalkan. Tidak ada broadcast
+ke nomor yang tidak menyetujui.
 
 ## Notifikasi admin bila jembatan terputus
 
@@ -79,7 +92,8 @@ status di menu **Pembayaran > Aplikasi WhatsApp**.
    peringatan rawan banned, centang persetujuan, lalu tekan
    **Aktifkan**. Token jembatan tampil **sekali** — salin sekarang.
    Hanya hash token yang disimpan server.
-3. Di server yang sama, jalankan program jembatan (butuh Node.js 20+):
+3. Di server yang sama, jalankan program jembatan (butuh Node.js 20+;
+   22.5+ dianjurkan agar sesi memakai SQLite bawaan Node):
 
    ```bash
    cd whatsapp-bridge
@@ -90,9 +104,15 @@ status di menu **Pembayaran > Aplikasi WhatsApp**.
    ```
 
    Jalankan sebagai layanan tetap (mis. PM2/systemd) agar bot hidup
-   terus. Sesi WhatsApp tersimpan di folder `whatsapp-bridge/auth-state/`
-   — folder ini berisi kredensial sesi nomor bot: **jangan** di-commit,
-   jangan dibagikan, dan pastikan tidak bisa diakses dari web.
+   terus. Sesi WhatsApp tersimpan sebagai SQLite di
+   `whatsapp-bridge/auth-state/auth.db` — folder ini berisi
+   kredensial sesi nomor bot: **jangan** di-commit, jangan
+   dibagikan, dan pastikan tidak bisa diakses dari web. Instalasi
+   lama dengan sesi multi-file (`creds.json` dll.) dimigrasi
+   otomatis ke SQLite saat jembatan pertama jalan, tanpa pairing
+   ulang; berkas lama dipertahankan sebagai cadangan. Pada Node
+   lebih lama dari 22.5 (tanpa `node:sqlite`) jembatan otomatis
+   tetap memakai sesi multi-file seperti sebelumnya.
 4. Pairing dari HP nomor bot, pilih salah satu:
    - **Scan QR**: QR pairing muncul di menu **Aplikasi WhatsApp**.
      Scan dari HP nomor bot: WhatsApp > Perangkat tertaut >

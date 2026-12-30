@@ -10,7 +10,13 @@
  * Konfigurasi lewat environment:
  *   MIKHPAY_URL           URL publik MikhPay, mis. https://contoh.com
  *   MIKHPAY_BRIDGE_TOKEN  token jembatan dari menu admin Aplikasi WhatsApp
- *   MIKHPAY_WA_AUTH_DIR   folder sesi WhatsApp (default ./auth-state)
+ *   MIKHPAY_WA_AUTH_DIR   folder sesi WhatsApp (default ./auth-state);
+ *                         sesi disimpan SQLite (auth.db di folder itu,
+ *                         butuh Node >= 22.5 untuk node:sqlite; Node
+ *                         lebih lama otomatis fallback multi-file).
+ *                         Sesi multi-file lama dimigrasi otomatis ke
+ *                         SQLite tanpa pairing ulang, berkas lama
+ *                         dipertahankan sebagai cadangan.
  *
  * Perilaku anti-banned: hanya membalas chat masuk (tidak broadcast),
  * jeda balasan acak 2-6 detik, batas laju per nomor, abaikan grup,
@@ -28,7 +34,10 @@ import { fileURLToPath } from 'node:url';
 import makeWASocket, {
   DisconnectReason,
   fetchLatestBaileysVersion,
+  getInteractiveResponse,
+  migrateAuthState,
   useMultiFileAuthState,
+  useSqliteAuthState,
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
 
@@ -140,6 +149,151 @@ function extractText(message) {
     || '';
 }
 
+
+/**
+ * Susun konten Baileys dari balasan/antrean PHP. Semua fitur kaya
+ * (tombol, list, kartu salin) degradasi ke teks biasa di sendRich
+ * bila WhatsApp menolaknya; teks selalu memuat info yang sama.
+ * Mengembalikan daftar konten yang dikirim berurutan.
+ */
+function buildContents(item) {
+  const text = String((item && item.text) || '');
+  const contents = [];
+  if (item && item.image_base64) {
+    contents.push({
+      image: Buffer.from(item.image_base64, 'base64'),
+      caption: text,
+    });
+  }
+  const buttons = Array.isArray(item && item.buttons)
+    ? item.buttons.filter((b) => b && b.id && b.text).slice(0, 10) : [];
+  const rows = item && item.list && Array.isArray(item.list.rows)
+    ? item.list.rows.filter((r) => r && r.id && r.title).slice(0, 10) : [];
+  if (!item.image_base64 && buttons.length) {
+    contents.push({
+      interactive: {
+        body: text,
+        nativeFlow: {
+          buttons: buttons.map((b) => ({
+            type: 'quick_reply',
+            id: String(b.id),
+            text: String(b.text).slice(0, 20),
+          })),
+        },
+      },
+    });
+    return contents;
+  }
+  if (!item.image_base64 && rows.length) {
+    contents.push({
+      list: {
+        body: text,
+        buttonText: String(item.list.button_text || 'Pilih paket'),
+        sections: [{
+          title: 'Paket',
+          rows: rows.map((r) => ({
+            id: String(r.id),
+            title: String(r.title),
+            description: String(r.description || ''),
+          })),
+        }],
+      },
+    });
+    return contents;
+  }
+  if (item && item.copy_code) {
+    // Kartu salin satu ketuk (offer button): ketuk kartu menyalin
+    // kode; expirationTime menampilkan hitung mundur (mis. batas
+    // bayar QRIS). Bila ada gambar QRIS, kartu dikirim sesudahnya
+    // sebagai pesan pendek terpisah.
+    const offer = {
+      text: String(item.copy_title || item.copy_code),
+      copyCode: String(item.copy_code),
+    };
+    if (item.copy_expires_at) {
+      offer.expirationTime = Number(item.copy_expires_at) * 1000;
+    }
+    contents.push({
+      interactive: {
+        body: item.image_base64
+          ? 'Ketuk kartu di atas untuk menyalin nominal persisnya.'
+          : text,
+        nativeFlow: {
+          buttons: [{
+            type: 'cta_copy',
+            text: 'Salin kode',
+            code: String(item.copy_code),
+          }],
+          limitedTimeOffer: offer,
+        },
+      },
+    });
+    return contents;
+  }
+  if (!contents.length) contents.push({ text });
+  return contents;
+}
+
+function isRichContent(content) {
+  return Boolean(content && (content.interactive || content.list));
+}
+
+/**
+ * Kirim konten berurutan; konten kaya yang ditolak WhatsApp diganti
+ * teks biasa (sekali, hanya bila teksnya belum terkirim sebagai
+ * caption/pesan). Mengembalikan kunci pesan terakhir terkirim.
+ */
+async function sendRich(sock, jid, item) {
+  const contents = buildContents(item);
+  let lastKey = null;
+  let textSent = false;
+  for (const content of contents) {
+    try {
+      const sent = await sock.sendMessage(jid, content);
+      if (sent && sent.key) lastKey = sent.key;
+      if (content.text || content.caption
+        || (content.interactive && content.interactive.body === item.text)
+        || (content.list && content.list.body === item.text)) {
+        textSent = true;
+      }
+    } catch (e) {
+      console.error('Kirim pesan kaya gagal, fallback teks:', e.message);
+      if (isRichContent(content) && !textSent && item.text) {
+        const sent = await sock.sendMessage(jid, { text: item.text });
+        if (sent && sent.key) lastKey = sent.key;
+        textSent = true;
+      } else if (!isRichContent(content)) {
+        throw e;
+      }
+    }
+  }
+  return lastKey;
+}
+
+/** Teks masuk: klik tombol/list menjadi id-nya ('paket:<nama>'). */
+function extractIncomingText(msg) {
+  try {
+    const resp = getInteractiveResponse(msg);
+    if (resp && resp.id && String(resp.id).startsWith('paket:')) {
+      return String(resp.id);
+    }
+  } catch (e) { /* bukan respons interaktif */ }
+  return extractText(msg && msg.message) || '';
+}
+
+/** Kunci pesan bersih untuk reaksi/unschedule (id + remoteJid). */
+function cleanMsgKey(key) {
+  if (!key || !key.id || !key.remoteJid) return null;
+  if (!/^[0-9]+@(s\.whatsapp\.net|lid)$/.test(String(key.remoteJid))) {
+    return null;
+  }
+  return {
+    id: String(key.id).replace(/[^a-zA-Z0-9_-]/g, ''),
+    remoteJid: String(key.remoteJid),
+    fromMe: false,
+  };
+}
+
 /**
  * Tentukan pengirim chat pribadi dari key pesan Baileys.
  * Mengembalikan { number, replyJid } atau { ignore: alasan }.
@@ -244,14 +398,55 @@ async function clearAuthState() {
   lidByNumber.clear(); // pemetaan LID sesi lama ikut dibersihkan
 }
 
+
+let authClose = null;
+
+/**
+ * Muat sesi: SQLite (auth.db) sebagai utama. Bila SQLite masih kosong
+ * tetapi sesi multi-file lama ada (creds.json), sesi lama dimigrasi
+ * otomatis (migrateAuthState + saveCreds) tanpa pairing ulang dan
+ * berkas lama dipertahankan sebagai cadangan. Bila driver SQLite
+ * tidak tersedia (Node < 22.5 tanpa better-sqlite3), fallback ke
+ * multi-file seperti sebelumnya.
+ */
+async function loadAuthState() {
+  if (authClose) {
+    try { authClose(); } catch (e) { /* abaikan */ }
+    authClose = null;
+  }
+  fs.mkdirSync(AUTH_DIR, { recursive: true });
+  const dbPath = path.join(AUTH_DIR, 'auth.db');
+  try {
+    const sqlite = await useSqliteAuthState({ dbPath });
+    authClose = sqlite.close;
+    const hasCreds = Boolean(sqlite.state.creds
+      && (sqlite.state.creds.registered || sqlite.state.creds.me));
+    const legacyCreds = path.join(AUTH_DIR, 'creds.json');
+    if (!hasCreds && fs.existsSync(legacyCreds)) {
+      console.log('Memigrasi sesi lama (multi-file) ke SQLite…');
+      const legacy = await useMultiFileAuthState(AUTH_DIR);
+      const result = await migrateAuthState({
+        from: legacy.state, to: sqlite.state,
+      });
+      await sqlite.saveCreds();
+      console.log('Migrasi sesi ke SQLite selesai (terverifikasi: '
+        + (result.verified ? 'ya' : 'tidak') + '); berkas sesi lama '
+        + 'dipertahankan sebagai cadangan.');
+    }
+    return { state: sqlite.state, saveCreds: sqlite.saveCreds };
+  } catch (e) {
+    console.error('Auth state SQLite tidak tersedia (' + e.message
+      + '), memakai multi-file. Node >= 22.5 dianjurkan.');
+    authClose = null;
+    return useMultiFileAuthState(AUTH_DIR);
+  }
+}
+
 async function connect() {
   if (connecting) return;
   connecting = true;
   try {
-    // useMultiFileAuthState deprecated di v7.1+ (dianjurkan SQLite),
-    // tapi tetap didukung dan format sesi 6.7 kompatibel, jadi upgrade
-    // ini in-place tanpa pairing ulang. Migrasi SQLite langkah terpisah.
-    const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+    const { state, saveCreds } = await loadAuthState();
     const { version } = await fetchLatestBaileysVersion().catch(() => ({}));
     const sock = makeWASocket({
       version,
@@ -345,7 +540,7 @@ async function connect() {
             console.log('Pesan diabaikan: ' + sender.ignore);
             continue;
           }
-          const text = extractText(msg.message) || '';
+          const text = extractIncomingText(msg) || '';
           if (!text.trim()) {
             console.log('Pesan diabaikan: tanpa teks dari '
               + maskNumber(sender.number));
@@ -359,19 +554,28 @@ async function connect() {
               + maskNumber(sender.number));
             continue;
           }
-          const data = await post('incoming',
-            { number: sender.number, text: text.slice(0, 500) });
+          // Centang biru: tandai pesan pelanggan terbaca (gagal
+          // diam-diam bila privasi pelanggan mematikannya).
+          if (msg.key) {
+            sock.readMessages([msg.key]).catch(() => {});
+          }
+          const data = await post('incoming', {
+            number: sender.number,
+            text: text.slice(0, 500),
+            message_key: cleanMsgKey(msg.key),
+          });
           const reply = data && data.reply;
           if (!reply || !reply.text || !isActive(ctx)) continue;
+          // Indikator "sedang mengetik" selama jeda manusiawi.
+          sock.sendPresenceUpdate('composing', sender.replyJid)
+            .catch(() => {});
           await humanDelay();
           if (!isActive(ctx)) continue;
-          if (reply.image_base64) {
-            await sock.sendMessage(sender.replyJid, {
-              image: Buffer.from(reply.image_base64, 'base64'),
-              caption: reply.text,
-            });
-          } else {
-            await sock.sendMessage(sender.replyJid, { text: reply.text });
+          try {
+            await sendRich(sock, sender.replyJid, reply);
+          } finally {
+            sock.sendPresenceUpdate('paused', sender.replyJid)
+              .catch(() => {});
           }
         } catch (e) {
           console.error('Gagal memproses pesan masuk:', e.message);
@@ -413,19 +617,69 @@ async function pollLoop() {
           continue;
         }
         const acked = [];
+        const scheduledAcks = [];
         for (const item of messages) {
-          if (!isActive(ctx)) break;
-          await humanDelay();
           if (!isActive(ctx)) break;
           // Pakai jid @lid tersimpan bila nomor itu pernah chat masuk
           // lewat LID; selain itu nomor@s.whatsapp.net seperti biasa.
           const outNumber = String(item.number || '').replace(/\D/g, '');
           const outJid = lidByNumber.get(outNumber)
             || outNumber + '@s.whatsapp.net';
-          await ctx.sock.sendMessage(outJid, { text: item.text });
+          if (item.type === 'unschedule') {
+            // Batalkan pengingat terjadwal (pelanggan membalas STOP).
+            const key = cleanMsgKey(item.msg_key);
+            if (key) {
+              await ctx.sock.unscheduleMessage(outJid, key)
+                .catch((e) => console.error(
+                  'Gagal membatalkan pesan terjadwal:', e.message));
+            }
+            acked.push(item.id);
+            continue;
+          }
+          ctx.sock.sendPresenceUpdate('composing', outJid).catch(() => {});
+          await humanDelay();
+          if (!isActive(ctx)) break;
+          try {
+            const scheduledAt = Number(item.scheduled_at || 0);
+            if (scheduledAt > Math.floor(Date.now() / 1000) + 30) {
+              // Pesan terjadwal WhatsApp: terkirim sekarang dalam
+              // keadaan terenkripsi, server WhatsApp mempostingnya
+              // pada waktunya walau jembatan mati saat itu.
+              try {
+                const sent = await ctx.sock.sendMessage(
+                  outJid, { text: item.text },
+                  { scheduledTimestamp: scheduledAt });
+                if (sent && sent.key && item.order_id) {
+                  scheduledAcks.push({
+                    id: item.id, order_id: item.order_id,
+                    key: cleanMsgKey(sent.key),
+                  });
+                }
+              } catch (e) {
+                console.error('Penjadwalan pesan ditolak WhatsApp ('
+                  + e.message + '), dikirim langsung sebagai fallback.');
+                await sendRich(ctx.sock, outJid, item);
+              }
+            } else {
+              await sendRich(ctx.sock, outJid, item);
+            }
+            // Reaksi ✅ pada pesan pemesanan pelanggan (mis. voucher
+            // terkirim sesudah pembayaran terverifikasi).
+            const reactKey = cleanMsgKey(item.react_key);
+            if (reactKey) {
+              await ctx.sock.sendMessage(outJid, {
+                react: { text: '✅', key: reactKey },
+              }).catch((e) => console.error(
+                'Reaksi gagal (diabaikan):', e.message));
+            }
+          } finally {
+            ctx.sock.sendPresenceUpdate('paused', outJid).catch(() => {});
+          }
           acked.push(item.id);
         }
-        if (acked.length) await post('ack', { ids: acked });
+        if (acked.length) {
+          await post('ack', { ids: acked, scheduled: scheduledAcks });
+        }
       }
     } catch (e) {
       console.error('Gagal mengambil antrean keluar:', e.message);
@@ -448,4 +702,8 @@ const isMain = process.argv[1]
   && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) main().catch(fatal);
 
-export { extractText, maskNumber, rateAllow, resolveSender };
+export {
+  buildContents, cleanMsgKey, extractIncomingText, extractText,
+  isRichContent, loadAuthState, maskNumber, rateAllow, resolveSender,
+  sendRich,
+};
