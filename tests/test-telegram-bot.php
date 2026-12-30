@@ -11,6 +11,21 @@ mkdir($base . '/voucher', 0755, true);
 mkdir($base . '/data', 0755, true);
 $GLOBALS['mikhpay_tg_base_dir'] = $base;
 
+// Isolasi konfigurasi live: uji ini juga dijalankan di server yang bot
+// Telegram-nya aktif. Kosongkan env terkait SEBELUM env_config.php
+// memuat .env.php (pemuatnya tidak menimpa kunci yang sudah ada), dan
+// pakai override pengaturan kosong agar database live tidak terbaca.
+// Tanpa ini, "default mati tanpa env" dan "token salah ditolak" gagal
+// di server karena token+secret live membuat bot terbaca aktif.
+foreach (['TELEGRAM_BOT_TOKEN', 'TELEGRAM_WEBHOOK_SECRET',
+    'TELEGRAM_CHAT_ID', 'TELEGRAM_ROUTER_SESSION',
+    'MIKHPAY_PUBLIC_URL'] as $envKey) {
+    $_ENV[$envKey] = '';
+    $_SERVER[$envKey] = '';
+    putenv($envKey . '=');
+}
+$GLOBALS['mikhpay_tg_settings_override'] = [];
+
 require_once dirname(__DIR__) . '/include/env_config.php';
 require_once dirname(__DIR__) . '/include/telegram_bot.php';
 
