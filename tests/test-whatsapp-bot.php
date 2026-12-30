@@ -605,11 +605,22 @@ for ($i = 0; $i < 6; $i++) {
     }
 }
 check('audit10: footer bantuan menyebut tombol di semua varian', $helpFootersOk);
-// 10. Hubungi admin: nomor sama dengan bot / belum diatur = Menu/Bantuan.
+// 10. Hubungi admin: nomor sama dengan bot / belum diatur = Menu/Bantuan,
+// berbeda = satu tombol URL Chat Admin. Nomor bot ditetapkan sendiri di
+// sini (status uji di atas sudah dioffline-kan dengan nomor kosong),
+// agar hasil tidak bergantung urutan uji maupun konfigurasi live.
+mikhpay_wa_status_save(['state' => 'connected', 'number' => '6281234567890', 'qr' => '']);
 mikhpay_wa_setting_set('portal_support_wa', '6281234567890');
 $reply = mikhpay_wa_handle_message('6283333333341', 'hubungi admin');
 check('audit10: admin sama dengan bot = tombol Menu/Bantuan',
-    $btnIds($reply) === ['menu', 'bantuan']);
+    $btnIds($reply) === ['menu', 'bantuan']
+    && empty($reply['buttons'][0]['url']));
+mikhpay_wa_setting_set('portal_support_wa', '6287777777777');
+$reply = mikhpay_wa_handle_message('6283333333341', 'hubungi admin');
+check('audit10: admin beda dari bot = tombol URL Chat Admin',
+    count($reply['buttons']) === 1
+    && ($reply['buttons'][0]['text'] ?? '') === 'Chat Admin'
+    && ($reply['buttons'][0]['url'] ?? '') === 'https://wa.me/6287777777777');
 mikhpay_wa_setting_set('portal_support_wa', '');
 $reply = mikhpay_wa_handle_message('6283333333341', 'hubungi admin');
 check('audit10: admin belum diatur = tombol Menu/Bantuan',
