@@ -507,7 +507,19 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
   form.composer input { flex: 1; min-width: 0; min-height: 48px; padding: 11px 14px; border: 1.5px solid #c8d4cc; border-radius: 24px; font-size: 16px; }
   form.composer button { min-height: 48px; min-width: 72px; padding: 0 18px; border: 0; border-radius: 24px; background: <?= $portal_accent ?>; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
   button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+  /* Indikator bot sedang mengetik: tiga titik beranimasi di gelembung bot. */
+  .bubble.typing { display: inline-flex; gap: 5px; align-items: center; padding: 14px 16px; }
+  .bubble.typing .dot { width: 8px; height: 8px; border-radius: 50%; background: #7fa38d; animation: typing-bounce 1.2s infinite ease-in-out; }
+  .bubble.typing .dot:nth-child(2) { animation-delay: .15s; }
+  .bubble.typing .dot:nth-child(3) { animation-delay: .3s; }
+  @keyframes typing-bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: .45; }
+    30% { transform: translateY(-4px); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { scroll-behavior: auto !important; }
+    .bubble.typing .dot { animation: none; opacity: .7; }
+  }
 </style>
 </head>
 <body>
@@ -699,6 +711,61 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
     box.appendChild(d); scrollDown();
     return d;
   }
+  // --- Indikator bot sedang mengetik -----------------------------------
+  // Satu gelembung saja (hitungan referensi) walau beberapa proses
+  // berjalan berurutan/bersamaan; hilang begitu balasan tampil atau
+  // request error. Polling otomatis tidak memakai indikator ini agar
+  // pembayaran/voucher lunas tidak tertahan.
+  var typingEl = null, typingDepth = 0;
+  var reducedMotion = window.matchMedia
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function showTyping() {
+    typingDepth++;
+    if (typingEl) { scrollDown(); return; }
+    typingEl = document.createElement('div');
+    typingEl.className = 'bubble bot typing';
+    typingEl.setAttribute('role', 'status');
+    typingEl.setAttribute('aria-label', 'Bot sedang mengetik');
+    typingEl.innerHTML = '<span class="dot" aria-hidden="true"></span>'
+      + '<span class="dot" aria-hidden="true"></span>'
+      + '<span class="dot" aria-hidden="true"></span>';
+    box.appendChild(typingEl); scrollDown();
+  }
+  function hideTyping() {
+    typingDepth = Math.max(0, typingDepth - 1);
+    if (typingDepth === 0 && typingEl) { typingEl.remove(); typingEl = null; }
+  }
+  function typingDelay(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+  // Jalankan request sambil menampilkan indikator; bila respons datang
+  // terlalu cepat, indikator ditahan sebentar (minMs) agar tidak
+  // berkedip, tetapi tidak lebih dari itu. Error: indikator langsung
+  // hilang, tanpa menunggu minMs.
+  function withTyping(work, minMs) {
+    showTyping();
+    var started = Date.now();
+    var min = reducedMotion ? Math.min(minMs || 600, 250) : (minMs || 600);
+    return Promise.resolve().then(work).then(function (res) {
+      var wait = Math.max(0, min - (Date.now() - started));
+      return typingDelay(wait).then(function () { hideTyping(); return res; });
+    }, function (err) {
+      hideTyping();
+      throw err;
+    });
+  }
+  // Balasan lokal (tanpa request): tampilkan indikator sesaat dulu
+  // seperti bot WhatsApp/Telegram mengetik, baru balasannya tampil.
+  // Antrean menjaga urutan balasan bila pelanggan mengirim cepat.
+  var replyChain = Promise.resolve();
+  function replyLater(fn) {
+    replyChain = replyChain.then(function () {
+      showTyping();
+      var ms = reducedMotion ? 250 : 650 + Math.round(Math.random() * 300);
+      return typingDelay(ms).then(function () { hideTyping(); fn(); });
+    });
+    return replyChain;
+  }
   function actions(buttons) {
     var wrap = document.createElement('div');
     wrap.className = 'actions';
@@ -719,10 +786,10 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
   }
   function commandButtons() {
     actions([
-      { html: '📦 Paket', onClick: showPackages },
+      { html: '📦 Paket', onClick: function () { replyLater(showPackages); } },
       { html: '🎟️ Voucher Saya', onClick: function () { showMyVouchers(false); } },
       { html: '🧾 Cek Status', onClick: checkStatusManual },
-      { html: '❓ Bantuan', onClick: showHelp }
+      { html: '❓ Bantuan', onClick: function () { replyLater(showHelp); } }
     ]);
   }
   function showHelp() {
@@ -782,7 +849,7 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
   document.querySelectorAll('[data-faq]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       bubble(esc(btn.textContent.trim()), true);
-      faqAnswer(btn.getAttribute('data-faq'));
+      replyLater(function () { faqAnswer(btn.getAttribute('data-faq')); });
     });
   });
   function showPackages() {
@@ -816,13 +883,17 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
   }
   function buy(p, btn) {
     if (currentOrder && !currentOrder.ambiguous && !currentOrder.paidPending) {
-      warnPendingActive(p.name);
+      replyLater(function () { warnPendingActive(p.name); });
       return;
     }
-    if (currentOrder && currentOrder.ambiguous) { showAmbiguous(currentOrder, true); return; }
+    if (currentOrder && currentOrder.ambiguous) {
+      replyLater(function () { showAmbiguous(currentOrder, true); });
+      return;
+    }
     if (btn) btn.disabled = true;
     bubble('Saya pilih paket <b>' + esc(p.name) + '</b> (' + rupiah(p.price) + ')', true);
-    post({ action: 'buy', profile: p.name }).then(function (res) {
+    withTyping(function () { return post({ action: 'buy', profile: p.name }); }, 600)
+      .then(function (res) {
       if (btn) btn.disabled = false;
       if (res.status === 'pending') showOrder(res);
       else if (res.status === 'pending_exists') {
@@ -941,7 +1012,12 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
     if (statusInFlight) return;
     statusInFlight = true;
     var orderId = currentOrder.order_id;
-    post({ action: 'status', order_id: orderId, claim_token: claimFor(orderId) })
+    var statusWork = function () {
+      return post({ action: 'status', order_id: orderId, claim_token: claimFor(orderId) });
+    };
+    // Indikator hanya untuk cek manual; polling otomatis tanpa
+    // indikator agar voucher lunas tampil seketika.
+    (manual ? withTyping(statusWork, 600) : statusWork())
       .then(function (res) {
         statusInFlight = false;
         if (res.status === 'success') showVoucher(res);
@@ -1000,20 +1076,26 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
   }
   function cancelOrder() {
     if (!currentOrder) {
-      bubble(lastVoucher
-        ? 'Pesanan terakhirmu sudah lunas dan vouchernya sudah terbit, jadi tidak ada yang bisa dibatalkan.'
-        : 'Tidak ada pesanan aktif yang bisa dibatalkan.');
-      commandButtons();
+      replyLater(function () {
+        bubble(lastVoucher
+          ? 'Pesanan terakhirmu sudah lunas dan vouchernya sudah terbit, jadi tidak ada yang bisa dibatalkan.'
+          : 'Tidak ada pesanan aktif yang bisa dibatalkan.');
+        commandButtons();
+      });
       return;
     }
     if (currentOrder.ambiguous) {
-      bubble('Pesanan ini sedang dicek admin karena pembayarannya ambigu, jadi tidak bisa dibatalkan dari sini. Jangan bayar lagi ya.');
-      var admin = adminButton();
-      if (admin) actions([admin]);
+      replyLater(function () {
+        bubble('Pesanan ini sedang dicek admin karena pembayarannya ambigu, jadi tidak bisa dibatalkan dari sini. Jangan bayar lagi ya.');
+        var admin = adminButton();
+        if (admin) actions([admin]);
+      });
       return;
     }
     var id = currentOrder.order_id;
-    post({ action: 'cancel', order_id: id, claim_token: claimFor(id) }).then(function (res) {
+    withTyping(function () {
+      return post({ action: 'cancel', order_id: id, claim_token: claimFor(id) });
+    }, 600).then(function (res) {
       if (res.status === 'ambiguous_held') { showAmbiguous(res, true); return; }
       if (res.status === 'already_success') {
         bubble('⚠️ ' + esc(res.message || 'Pesanan sudah lunas.'));
@@ -1092,7 +1174,9 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
     }
   }
   function showMyVouchers(resendOnly) {
-    post({ action: 'vouchers', claims: JSON.stringify(loadClaims()) }).then(function (res) {
+    withTyping(function () {
+      return post({ action: 'vouchers', claims: JSON.stringify(loadClaims()) });
+    }, 600).then(function (res) {
       var orders = (res && res.orders) || [];
       orders.forEach(saveClaim);
       if (resendOnly) {
@@ -1161,6 +1245,7 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
     input.value = '';
     bubble(esc(text), true);
     var t = text.toLowerCase().replace(/\s+/g, ' ');
+    var handleText = function () {
     // Perintah persis didahulukan agar tidak tertukar nama paket.
     if (/^(ya|stop)$/.test(t)) {
       bubble('🔔 Chat web tidak bisa mengirim pengingat (tidak ada notifikasi push di sini), '
@@ -1216,6 +1301,17 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
     }
     bubble('Maaf, saya belum paham. Ini perintah yang bisa kamu pakai:');
     showHelp();
+    };
+    // Perintah yang langsung memicu request (beli/status/batal/voucher
+    // saya) sudah menampilkan indikator selama request berjalan, jadi
+    // tidak ditunda lagi di sini. Balasan lokal ditunda sesaat dengan
+    // indikator mengetik agar terasa seperti bot WhatsApp/Telegram.
+    var leadsAsync = /^(kirim ulang|kirimkan ulang|resend|voucher saya|voucherku|kode saya|status|cek status|cek|sudah bayar|batal|cancel)$/.test(t)
+      || (/^\d{1,2}$/.test(t) && !!PROFILES[parseInt(t, 10) - 1])
+      || PROFILES.some(function (p) {
+           return p.name.toLowerCase() === t.replace(/^(beli|pesan|order)\s+/, '');
+         });
+    if (leadsAsync) handleText(); else replyLater(handleText);
   });
 
   function afterRecovery(preselected) {
@@ -1265,7 +1361,9 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
     // termasuk bila datang dengan ?paket= dari portal.
     var claims = loadClaims();
     if (claims.length) {
-      post({ action: 'vouchers', claims: JSON.stringify(claims) }).then(function (res) {
+      withTyping(function () {
+        return post({ action: 'vouchers', claims: JSON.stringify(claims) });
+      }, 600).then(function (res) {
         var orders = (res && res.orders) || [];
         orders.forEach(saveClaim);
         var active = orders.filter(function (o) {
@@ -1289,7 +1387,7 @@ $gopay_recovered = mikhpay_chat_gopay_recovered($dbSettings);
         if (preselected) buy(preselected, null); else showPackages();
       });
     } else if (preselected) buy(preselected, null);
-    else showPackages();
+    else replyLater(showPackages);
   }
 })();
 </script>

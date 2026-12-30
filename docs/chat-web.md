@@ -52,3 +52,18 @@ Keadaan khusus yang ditampilkan apa adanya:
 
 Polling status berhenti saat panel chat portal tertutup atau tab
 tersembunyi, dan langsung mengecek lagi saat dibuka.
+
+## Indikator mengetik
+
+Saat bot menyiapkan balasan, tampil gelembung tiga titik beranimasi
+seperti bot WhatsApp/Telegram. Balasan lokal (perintah ketik bebas,
+chip FAQ, tombol Paket/Bantuan) tampil sesudah jeda singkat
+±0,65–0,95 detik; pilih paket, cek status manual, batal, dan
+Voucher Saya menampilkan indikator selama request berjalan, ditahan
+minimal 0,6 detik bila respons terlalu cepat agar tidak berkedip.
+Perintah ketik yang langsung memicu request tidak ditunda dobel, dan
+polling pembayaran otomatis tidak memakai indikator agar QRIS dan
+voucher lunas tidak tertahan. Indikatornya tunggal (tidak menumpuk),
+hilang saat balasan tampil atau request error, diam dan lebih singkat
+bila perangkat memakai `prefers-reduced-motion`, dan diumumkan sopan
+ke pembaca layar.

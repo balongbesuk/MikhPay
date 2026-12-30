@@ -235,6 +235,36 @@ check('audit10 chat: batas klaim 30 hari + tawaran bot pengingat',
     && strpos($chat, 'BOT_TG_URL') !== false
     && strpos($chat, 'Ingatkan Saya') !== false);
 
+// --- Indikator bot sedang mengetik (v3.2.141) ----------------------------
+check('mengetik: gelembung tiga titik beranimasi',
+    strpos($chat, '.bubble.typing .dot') !== false
+    && strpos($chat, '@keyframes typing-bounce') !== false
+    && substr_count($chat, 'class="dot"') === 3);
+check('mengetik: aria sopan + reduced-motion tanpa animasi',
+    strpos($chat, "setAttribute('role', 'status')") !== false
+    && strpos($chat, "setAttribute('aria-label', 'Bot sedang mengetik')") !== false
+    && strpos($chat, 'aria-hidden="true"') !== false
+    && strpos($chat, '.bubble.typing .dot { animation: none;') !== false
+    && strpos($chat, "matchMedia('(prefers-reduced-motion: reduce)')") !== false);
+check('mengetik: satu indikator saja, hilang saat error',
+    strpos($chat, 'typingDepth') !== false
+    && strpos($chat, 'if (typingEl) { scrollDown(); return; }') !== false
+    && strpos($chat, 'function withTyping(work, minMs)') !== false
+    && strpos($chat, 'hideTyping();' . "\n" . '      throw err;') !== false);
+check('mengetik: request beli/status manual/batal/voucher saya',
+    substr_count($chat, 'withTyping(function ()') >= 4
+    && strpos($chat, "post({ action: 'buy'") !== false
+    && strpos($chat, "post({ action: 'cancel'") !== false
+    && strpos($chat, "post({ action: 'vouchers'") !== false);
+check('mengetik: polling otomatis tanpa indikator',
+    strpos($chat, 'manual ? withTyping(statusWork, 600) : statusWork()') !== false
+    && strpos($chat, 'if (pollingVisible()) checkStatus(false);') !== false);
+check('mengetik: balasan lokal ditunda sesaat, request tidak dobel',
+    strpos($chat, 'function replyLater(fn)') !== false
+    && strpos($chat, 'replyLater(handleText)') !== false
+    && strpos($chat, 'leadsAsync') !== false
+    && strpos($chat, '650 + Math.round(Math.random() * 300)') !== false);
+
 
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n$fail GAGAL\n";
 exit($fail === 0 ? 0 : 1);
