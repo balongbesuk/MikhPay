@@ -974,13 +974,17 @@ if (!function_exists('mikhpay_wa_enabled')) {
                 'Batas bayarnya 15 menit. *status* untuk mengecek, *batal* bila berubah pikiran.',
                 'Selesaikan dalam 15 menit ya. Ketik *status* untuk cek pesanan, *batal* untuk membatalkannya.',
             ]);
+        // Nominal QRIS sudah terisi otomatis saat dipindai, jadi tidak
+        // perlu kartu salin nominal (dan offer card nominal terbukti
+        // tidak tampil di sebagian HP). Gantinya tombol Cek Status /
+        // Batal sesudah gambar QRIS; id-nya diproses handler sama
+        // seperti pelanggan mengetik status/batal.
         $reply = ['text' => $caption,
-            // Kartu salin nominal persis + hitung mundur batas bayar;
-            // jembatan mengirimnya sesudah gambar QRIS, fallback teks
-            // caption di atas tetap memuat nominal yang sama.
-            'copy_code' => (string)(int)$trans['price'],
-            'copy_title' => 'Bayar tepat ' . mikhpay_tg_rupiah($trans['price']),
-            'copy_expires_at' => (int)($trans['created_at'] ?? time()) + MIKHPAY_ORDER_TTL,
+            'buttons' => [
+                ['id' => 'status', 'text' => 'Cek Status'],
+                ['id' => 'batal', 'text' => 'Batal'],
+            ],
+            'buttons_body' => 'Sudah bayar atau berubah pikiran?',
         ];
         if (!empty($trans['qris_string'])) {
             include_once(__DIR__ . '/../lib/qr_png.php');

@@ -83,20 +83,27 @@ test('buildContents: kartu salin kode voucher', () => {
   assert.equal(flow.buttons[0].code, 'abcd1234');
 });
 
-test('buildContents: QRIS gambar lalu kartu salin nominal + countdown', () => {
+test('buildContents: QRIS gambar lalu tombol Cek Status/Batal', () => {
   const contents = buildContents({
     text: 'Bayar tepat Rp 5.045',
     image_base64: Buffer.from('png').toString('base64'),
-    copy_code: '5045',
-    copy_title: 'Bayar tepat Rp 5.045',
-    copy_expires_at: 1799999999,
+    buttons: [
+      { id: 'status', text: 'Cek Status' },
+      { id: 'batal', text: 'Batal' },
+    ],
+    buttons_body: 'Sudah bayar atau berubah pikiran?',
   });
   assert.equal(contents.length, 2);
   assert.ok(contents[0].image);
   assert.equal(contents[0].caption, 'Bayar tepat Rp 5.045');
-  const offer = contents[1].interactive.nativeFlow.limitedTimeOffer;
-  assert.equal(offer.copyCode, '5045');
-  assert.equal(offer.expirationTime, 1799999999000);
+  assert.equal(contents[1].interactive.body,
+    'Sudah bayar atau berubah pikiran?');
+  assert.deepEqual(contents[1].interactive.nativeFlow.buttons, [
+    { type: 'quick_reply', id: 'status', text: 'Cek Status' },
+    { type: 'quick_reply', id: 'batal', text: 'Batal' },
+  ]);
+  assert.equal(contents[1].interactive.nativeFlow.limitedTimeOffer,
+    undefined);
 });
 
 test('buildContents: teks biasa tanpa fitur kaya', () => {
@@ -130,6 +137,11 @@ test('extractIncomingText: klik tombol menjadi id paket', () => {
     },
   };
   assert.equal(extractIncomingText(msg), 'paket:1-Hari');
+  for (const id of ['status', 'batal']) {
+    assert.equal(extractIncomingText({ message: {
+      templateButtonReplyMessage: {
+        selectedId: id, selectedDisplayText: id } } }), id);
+  }
   assert.equal(
     extractIncomingText({ message: { conversation: 'menu' } }), 'menu');
 });

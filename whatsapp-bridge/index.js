@@ -169,10 +169,14 @@ function buildContents(item) {
     ? item.buttons.filter((b) => b && b.id && b.text).slice(0, 10) : [];
   const rows = item && item.list && Array.isArray(item.list.rows)
     ? item.list.rows.filter((r) => r && r.id && r.title).slice(0, 10) : [];
-  if (!item.image_base64 && buttons.length) {
+  if (buttons.length) {
+    // Tanpa gambar: tombol menempel pada teks utama. Dengan gambar
+    // (mis. QRIS): gambar+caption dulu, lalu pesan tombol terpisah
+    // ber-body pendek.
     contents.push({
       interactive: {
-        body: text,
+        body: item.image_base64
+          ? String(item.buttons_body || 'Pilih tindakan:') : text,
         nativeFlow: {
           buttons: buttons.map((b) => ({
             type: 'quick_reply',
@@ -215,9 +219,7 @@ function buildContents(item) {
     }
     contents.push({
       interactive: {
-        body: item.image_base64
-          ? 'Ketuk kartu di atas untuk menyalin nominal persisnya.'
-          : text,
+        body: text,
         nativeFlow: {
           buttons: [{
             type: 'cta_copy',
@@ -270,12 +272,13 @@ async function sendRich(sock, jid, item) {
   return lastKey;
 }
 
-/** Teks masuk: klik tombol/list menjadi id-nya ('paket:<nama>'). */
+/** Teks masuk: klik tombol/list menjadi id-nya ('paket:<nama>', 'status', 'batal'). */
 function extractIncomingText(msg) {
   try {
     const resp = getInteractiveResponse(msg);
-    if (resp && resp.id && String(resp.id).startsWith('paket:')) {
-      return String(resp.id);
+    const id = resp && resp.id ? String(resp.id) : '';
+    if (id.startsWith('paket:') || id === 'status' || id === 'batal') {
+      return id;
     }
   } catch (e) { /* bukan respons interaktif */ }
   return extractText(msg && msg.message) || '';

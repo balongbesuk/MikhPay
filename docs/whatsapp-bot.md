@@ -28,9 +28,9 @@ Pelanggan bisa membeli voucher hotspot langsung dari WhatsApp:
 3. Pelanggan mengetuk tombol paket (atau membalas nomor/nama paket).
    Bot membuat pesanan dan mengirim **gambar QRIS langsung di chat**
    dengan nominal persis (harga paket + kode unik 1–99, sama seperti
-   portal web dan bot Telegram), diikuti **kartu salin nominal**
-   satu ketuk dengan hitung mundur batas bayar. Pesanan berlaku
-   15 menit.
+   portal web dan bot Telegram; nominal terisi otomatis saat
+   dipindai), diikuti tombol **Cek Status** dan **Batal**.
+   Pesanan berlaku 15 menit.
 4. Pelanggan membayar QRIS. Pembayaran terverifikasi oleh jalur yang
    sudah ada (aplikasi forwarder Android / sinkronisasi GoPay) —
    tidak ada jalur verifikasi baru. Pembayaran ambigu tetap ditahan

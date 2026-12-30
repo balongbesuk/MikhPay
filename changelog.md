@@ -2,6 +2,9 @@
 
 Semua pembaruan penting pada modifikasi MikhPay ini akan dicatat di dokumen ini.
 
+### [MikhPay v3.2.127] - 2026-12-30
+- **Bot WhatsApp: tombol Cek Status/Batal menggantikan kartu salin nominal** — kartu salin nominal QRIS (offer button) terbukti tidak tampil di HP pelanggan dan nominal QRIS sudah terisi otomatis saat dipindai, jadi kartu nominal dihapus. Pesan pesanan kini gambar QRIS + caption diikuti tombol quick-reply **Cek Status** dan **Batal**; kliknya diproses sama seperti mengetik *status*/*batal*. Kartu salin kode voucher tetap dipertahankan.
+
 ### [MikhPay v3.2.126] - 2026-12-30
 - **Bot WhatsApp: enam fitur Baileys v7** — (1) menu paket kini berisi tombol quick-reply per paket (list pilihan bila paket lebih dari 10), klik tombol diproses sama seperti mengetik nomor/nama paket dan daftar teks bernomor tetap ada sebagai fallback; (2) kartu salin satu ketuk (offer button): kode voucher terkirim dengan kartu ketuk-untuk-salin, dan sesudah gambar QRIS ada kartu salin nominal persis dengan hitung mundur batas bayar 15 menit; (3) indikator "sedang mengetik" selama jeda balasan dan pesan pelanggan ditandai terbaca (centang biru); (4) reaksi ✅ pada pesan pemesanan pelanggan saat voucher terkirim sesudah pembayaran terverifikasi (kunci pesan pemesan disimpan di transaksi); (5) sesi jembatan pindah ke SQLite (`auth-state/auth.db`, Node.js 22.5+; Node lebih lama otomatis fallback multi-file) dengan migrasi otomatis sesi multi-file lama tanpa pairing ulang dan berkas lama dipertahankan sebagai cadangan; (6) pengingat voucher mau habis dikirim sebagai pesan terjadwal WhatsApp menjelang habis (cron tetap penentu waktu habis pasti dari MikroTik dan fallback-nya; membalas *STOP* membatalkan pesan terjadwal yang belum terkirim). Semua fitur kaya degradasi anggun ke teks biasa bila ditolak WhatsApp; perilaku anti-banned (reply-only, jeda acak, variasi kalimat, batas laju) tidak berubah. Peringatan rawan banned tidak berubah.
 

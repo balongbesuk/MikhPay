@@ -285,10 +285,17 @@ $reply = mikhpay_wa_handle_message('6284444444444', 'paket:1-Hari',
     ['id' => 'MSGKEY1', 'remoteJid' => '6284444444444@s.whatsapp.net']);
 check('tombol: klik paket membuat pesanan seperti ketik nomor',
     strpos($reply['text'], 'Rp 5.045') !== false);
-check('kartu salin: nominal persis + kedaluwarsa 15 menit',
-    ($reply['copy_code'] ?? '') === '5045'
-    && ($reply['copy_expires_at'] ?? 0) > time()
-    && ($reply['copy_expires_at'] ?? 0) <= time() + MIKHPAY_ORDER_TTL);
+check('pesanan: tanpa kartu salin nominal, tombol Cek Status/Batal',
+    !isset($reply['copy_code']) && !isset($reply['copy_expires_at'])
+    && ($reply['buttons'][0]['id'] ?? '') === 'status'
+    && ($reply['buttons'][0]['text'] ?? '') === 'Cek Status'
+    && ($reply['buttons'][1]['id'] ?? '') === 'batal'
+    && ($reply['buttons'][1]['text'] ?? '') === 'Batal'
+    && !empty($reply['buttons_body']));
+$replyStatus = mikhpay_wa_handle_message('6284444444444', 'status');
+check('tombol: klik Cek Status (id status) menampilkan pesanan aktif',
+    strpos($replyStatus['text'], 'Rp 5.045') !== false
+    && ($replyStatus['buttons'][1]['id'] ?? '') === 'batal');
 $pendingRich = mikhpay_wa_pending_order('6284444444444');
 check('reaksi: kunci pesan pemesan tersimpan di transaksi',
     ($pendingRich['whatsapp_msg_key']['id'] ?? '') === 'MSGKEY1');
